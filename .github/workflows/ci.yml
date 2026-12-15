@@ -1,5 +1,7 @@
 # Pruebas en cada push y pull request. En main, si todo pasa, publica una release
-# con el zip que descargan los usuarios y que actualizar.ps1 instala solo.
+# "n8n-ats-Passthrough vMAYOR.MENOR.PARCHE" con el zip que descargan los usuarios
+# y que actualizar.ps1 instala solo. El salto de versión sale de los commits
+# (ver .github/siguiente_version.js): [mayor], [menor] o, por defecto, parche.
 name: CI y release
 
 on:
@@ -8,6 +10,12 @@ on:
     paths-ignore: ['**.md', 'LICENSE']
   pull_request:
   workflow_dispatch:
+    inputs:
+      tipo:
+        description: 'Tipo de versión (auto la decide por los commits)'
+        type: choice
+        options: [auto, parche, menor, mayor]
+        default: auto
 
 permissions:
   contents: read
@@ -85,21 +93,39 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Calcular la versión
+        id: version
+        run: node .github/siguiente_version.js "${{ inputs.tipo || 'auto' }}" | tee -a "$GITHUB_OUTPUT"
 
       - name: Armar el zip
-        id: zip
+        if: steps.version.outputs.version != ''
         run: |
-          version="v$(date -u +%Y.%m.%d).${GITHUB_RUN_NUMBER}"
+          version="${{ steps.version.outputs.version }}"
           git archive --format=tar --prefix=n8n-cv-ats/ HEAD | tar -x
           echo "$version" > n8n-cv-ats/VERSION
           # Los .bat y .ps1 tienen que llegar con fin de línea de Windows
           grep -q $'\r' n8n-cv-ats/iniciar_n8n.bat
           zip -qr n8n-cv-ats.zip n8n-cv-ats
-          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Crear la release
+        if: steps.version.outputs.version != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TIPO: ${{ steps.version.outputs.tipo }}
+          ANTERIOR: ${{ steps.version.outputs.anterior }}
         run: |
-          gh release create "${{ steps.zip.outputs.version }}" n8n-cv-ats.zip \
-            --title "${{ steps.zip.outputs.version }}" --generate-notes --target "$GITHUB_SHA"
+          case "$TIPO" in
+            mayor) resumen="Versión mayor: trae cambios que pueden romper lo anterior." ;;
+            menor) resumen="Versión menor: funciones nuevas." ;;
+            parche) resumen="Parche: arreglos." ;;
+            *) resumen="Primera versión con numeración MAYOR.MENOR.PARCHE." ;;
+          esac
+          extra=()
+          if [ -n "$ANTERIOR" ]; then extra=(--notes-start-tag "$ANTERIOR"); fi
+          printf '%s\n\nSe instala sola al abrir iniciar_n8n.bat. Para instalar de cero, bajá n8n-cv-ats.zip.\n' "$resumen" > notas.md
+          gh release create "$VERSION" n8n-cv-ats.zip \
+            --title "n8n-ats-Passthrough $VERSION" --notes-file notas.md --generate-notes "${extra[@]}" --target "$GITHUB_SHA"
