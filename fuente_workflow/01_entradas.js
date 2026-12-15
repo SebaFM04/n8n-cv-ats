@@ -7,11 +7,12 @@ const config = {
 };
 
 const item = $input.first();
-const form = item.json;
-const modoTexto = String(form.modo || form['Qué querés hacer'] || 'Adaptar').toLowerCase();
-const modo = modoTexto.includes('convertir') ? 'convertir' : 'adaptar';
-const url = String(form.url || form['URL de la oferta'] || '').trim();
-const notas = String(form.notas || form['Notas para la IA'] || '').trim();
+// Llega desde la página web (webhook POST multipart): los campos de texto vienen en body
+const form = item.json.body || item.json;
+const modoTexto = String(form.modo || 'adaptar').toLowerCase();
+const modo = modoTexto.includes('convertir') ? 'convertir' : modoTexto.includes('detectar') ? 'detectar' : 'adaptar';
+const url = String(form.url || '').trim();
+const notas = String(form.notas || '').trim();
 
 // Clasifica los archivos subidos por extensión: .htm/.html = oferta, .md/.markdown/.txt = CV
 let html = '';
@@ -24,8 +25,8 @@ for (const [clave, info] of Object.entries(item.binary || {})) {
   else if (/\.html?$/.test(nombre)) html = texto;
 }
 
-if (modo === 'adaptar' && !html) {
-  if (!url) throw new Error('Para adaptar el CV, subí el HTML de la oferta o pegá la URL.');
+if (modo !== 'convertir' && !html) {
+  if (!url) throw new Error('Pegá la URL de la oferta o subí la página guardada (.html).');
   html = await this.helpers.httpRequest({
     method: 'GET',
     url,

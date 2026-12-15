@@ -33,7 +33,13 @@ ${resumen}
 Si falta algo, revisá que en el .md cada sección empiece con "## " y cada puesto o proyecto sea una línea con **negrita** y partes separadas por " | ".
 `;
 
+const respuesta = {
+  ok: true, modo: 'convertir', informe, nombre: cv.name, secciones: cv.sections.map(([t, items]) => ({ titulo: t, elementos: items.length })),
+  carpeta: carpeta.split('/salidas/')[1], carpetaVisible: c.carpetaVisible,
+  archivos: { pdf: `${base}.pdf`, docx: `${base}.docx`, informe: 'informe.md', json: 'cv.json' },
+};
 return [{ json: {
+  respuesta,
   carpeta, base, comandoMkdir: c.comandoMkdir, comando: c.comando, ats: '-', sospechosos: [],
   mensaje: `CV convertido sin cambios de contenido. Archivos en ${c.carpetaVisible} (PDF, DOCX, cv.json e informe.md).`,
   archivos: [

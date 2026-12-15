@@ -105,7 +105,15 @@ ${lista(inf.consejos)}
 const mensaje = `ATS detectado: ${o.ats} (confianza ${o.ats_confianza}). Archivos en ${c.carpetaVisible} (PDF, DOCX, cv.json e informe.md). `
   + (sospechosos.length ? `OJO: hay ${sospechosos.length} término(s) para revisar a mano en informe.md: ${sospechosos.slice(0, 8).join(', ')}.` : 'No aparecieron términos fuera de tu CV fuente.');
 
+const respuesta = {
+  ok: true, modo: 'adaptar', ats: o.atsInfo, oferta: { titulo: o.oferta.titulo, empresa, ubicacion: o.oferta.ubicacion },
+  avisos: o.avisos, sospechosos, cubiertas: inf.palabras_clave_cubiertas || [], faltantes: inf.palabras_clave_faltantes || [],
+  cambios: inf.cambios || [], consejos: inf.consejos || [], informe,
+  carpeta: o.carpeta.split('/salidas/')[1], carpetaVisible: c.carpetaVisible,
+  archivos: { pdf: `${base}.pdf`, docx: `${base}.docx`, informe: 'informe.md', json: 'cv.json' },
+};
 return [{ json: {
+  respuesta,
   carpeta: o.carpeta, base, comandoMkdir: c.comandoMkdir, comando: c.comando, mensaje, ats: o.ats, sospechosos,
   archivos: [
     { nombre: 'cv.json', contenido: JSON.stringify(cv, null, 1), mime: 'application/json' },
