@@ -31,6 +31,7 @@ const args = [
   '--system-prompt-file', archivoSistema,
   '--tools', '',                // sin herramientas: solo lee el pedido y responde
   '--restricted',               // ignora la configuración del usuario y del proyecto
+  '--safe-mode',                // sin CLAUDE.md, memoria, skills, plugins ni hooks (mantiene el login)
   '--strict-mcp-config',        // sin servidores MCP
   '--disable-slash-commands',   // sin skills
   '--no-session-persistence',   // no guarda la sesión

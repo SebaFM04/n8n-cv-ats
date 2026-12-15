@@ -57,6 +57,8 @@ const avisos = [...ats.avisos];
 if (posting && posting.title && titulo && !titulo.toLowerCase().includes(String(posting.title).toLowerCase().slice(0, 12)))
   avisos.push(`El título de la página ("${titulo}") no coincide con el JSON-LD ("${posting.title}"). Puede que la descripción completa no esté en el HTML.`);
 if (!posting) avisos.push('La página no trae JobPosting estructurado; usé el texto visible.');
+if (descripcion.replace(/--- Texto de la página ---/, '').trim().length < 800)
+  avisos.push('La oferta tiene muy poco texto: puede que la descripción se cargue después de abrir la página. Abrila en el navegador, guardala completa (Ctrl+S) y subí ese .html.');
 
 // Carpeta de salida (fecha y hora de Argentina para no pisar corridas anteriores)
 const slug = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);

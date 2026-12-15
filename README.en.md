@@ -1,0 +1,209 @@
+# ATS-ready CV with n8n
+
+*[Versión en español](README.md)*
+
+An [n8n](https://n8n.io) workflow that runs on your PC and helps you apply for jobs:
+
+1. **Detects which ATS a job posting uses** (Workday, Greenhouse, Lever, SuccessFactors, Teamtailor, HiringRoom and about 25 more), or whether it is posted on a job board such as LinkedIn or Computrabajo.
+2. **Tailors your CV to that posting with Claude**, using only what is in your CV. It does not invent experience, technologies or projects.
+3. **Generates the CV as ATS-friendly PDF and DOCX**: one column, no tables or images, embedded fonts and selectable text.
+4. **Writes a report** with the detected ATS, the evidence behind it, which keywords from the posting you cover, which ones you lack and which terms to check by hand.
+
+It also converts your Markdown CV to PDF and DOCX without using AI.
+
+> **Language:** the web page, the messages and the reports are in Spanish, and the tailored CV is written in Spanish (Rioplatense). The plain conversion keeps whatever language your CV is in.
+
+> Runs on Windows 10 or 11. To tailor the CV you need one of these: **Claude Code** with your own Claude subscription (Pro or Max), or an **Anthropic API key** (get one at [console.anthropic.com](https://console.anthropic.com)). ATS detection and conversion do not use AI.
+
+## Installation
+
+1. Download **`n8n-cv-ats.zip`** from the [latest release](https://github.com/SebaFM04/n8n-cv-ats/releases/latest) and unzip it anywhere (for example in `Documents`). Installing from there enables [automatic updates](#automatic-updates).
+2. Double-click **`instalar.bat`**. It installs whatever is missing (Node.js, Python, n8n and the PDF and DOCX libraries) and imports the workflow into n8n.
+3. If you will use the API, paste your API key when asked. If you just press Enter, you can add it later (see [Add or change the API key](#add-or-change-the-api-key)). If you will use your subscription, follow [Which Claude to use](#which-claude-to-use).
+4. If the installer says Node or Python "were installed but this window can't see them", close the window and run `instalar.bat` again.
+
+## Your CV
+
+The workflow uses **`cv_maestro.md`**, your CV in Markdown. If it does not exist, the installer copies `cv_ejemplo.md` to that name: open it with any text editor and replace the data with yours.
+
+That file is the **single source of truth**: the AI can pick, reorder and rewrite what is there, but it cannot add anything. If you did something new, add it yourself.
+
+`cv_maestro.md` is not committed to git (it is in `.gitignore`), so your data stays on your PC.
+
+### Format
+
+```markdown
+# FIRST LAST
+**Headline | Other detail**
+City
+Phone · email · [linkedin.com/in/user](https://www.linkedin.com/in/user/)
+
+## EXPERIENCIA LABORAL
+**Company** | Role | *Marzo 2025 – Diciembre 2025*
+- Achievement
+
+## PROYECTOS
+**Project name** | *Context* | Technologies
+- Detail
+
+## EDUCACIÓN
+- **Institution** | Degree | *2022 – 2024*
+
+## HABILIDADES TÉCNICAS
+- **Lenguajes:** C#, SQL
+
+<!-- NO_TENGO
+- Java: not in the CV, do not add it.
+-->
+```
+
+- The `<!-- NO_TENGO ... -->` block ("I don't have") tells the AI what not to add even if the posting asks for it. It does not appear in the PDF.
+- Section titles can be in Spanish or English (`EXPERIENCE`, `EDUCATION`, etc.), and so can month names.
+- Your name and contact details always come from your CV: the AI cannot change them.
+- When converting, Markdown formatting is removed, links become visible text, dates become MM/YYYY and long dashes become plain hyphens.
+
+## Usage
+
+1. Double-click **`iniciar_n8n.bat`** and leave that window open.
+2. After a few seconds the page **`http://localhost:5678/webhook/cv`** opens.
+3. Choose what you want to do:
+   - **Detectar ATS** (detect ATS): paste the posting URL or upload the saved page. It tells you which ATS it uses, with what confidence and why. Free: it does not use AI.
+   - **Adaptar mi CV** (tailor my CV): the same, plus your tailored CV as PDF and DOCX. It uses Claude: you choose Claude Code (your subscription) or the API key.
+   - **Convertir mi CV** (convert my CV): turns your Markdown CV into PDF and DOCX without changing anything. No AI.
+4. Optional: upload a different Markdown CV (otherwise `cv_maestro.md` is used) and write notes for the AI, for example "priorizá el backend" (focus on backend).
+5. When it finishes, the page shows the result and buttons to download the PDF, the DOCX and the report. Everything is also saved in `salidas\<date>_<time>_<company>_<role>\` (conversions go to `salidas\<date>_<time>_CV_convertido\`).
+
+**Before sending the CV, check the "Revisar antes de mandar" (review before sending) section**: it lists terms the AI added that are not in your CV.
+
+### URL or saved page?
+
+The URL is enough for most postings. Save the page and upload it when:
+- the posting requires you to log in (LinkedIn often does);
+- the description loads after the page opens. The report warns you if the posting has very little text.
+
+### Convert without opening n8n
+
+Drag any `.md` file onto **`convertir_md.bat`**. It creates the PDF and the DOCX next to the file.
+
+## How the ATS is detected
+
+It collects signals from the posting URL and its HTML, and gives more weight to the most reliable ones:
+
+| Signal | Example | Weight |
+|---|---|---|
+| The posting URL belongs to the ATS | `jobs.lever.co/...`, `...myworkdayjobs.com/...`, `?gh_jid=` | high |
+| The "Apply" button leads to the ATS | `<a href="https://boards.greenhouse.io/...">Postularme</a>` | high |
+| The page loads a script or iframe from the ATS | `boards.greenhouse.io/embed/...` | medium |
+| The page loads images or styles from the ATS | `teamtailor-cdn.com`, `ashbyprd.com` | medium |
+| The ATS name appears in the text | "experience with Workday" | low, not enough on its own |
+
+- If the posting is on a job board (LinkedIn, Computrabajo, Bumeran, ZonaJobs, Get on Board, Indeed, Glassdoor), it says so. If the page alone does not reach high confidence and the "Apply" button leads to another site, it opens that link once to look for the real ATS.
+- LinkedIn hides that link unless you are logged in: in that case the report asks you to paste the URL the button takes you to.
+- The report states the confidence (high, medium or low) and the signals it was based on.
+
+The list of ATSs and job boards is in [`scripts/ats_detector.js`](scripts/ats_detector.js).
+
+## Which Claude to use
+
+In **Adaptar mi CV** the page lets you choose. It remembers your last choice.
+
+**Claude Code with your subscription (Pro or Max).** No extra cost: it counts against your plan's usage limits, the same ones you use on claude.ai and in Claude Code.
+
+1. Install Claude Code following [code.claude.com](https://code.claude.com).
+2. In a terminal, run `claude auth login` and sign in with your Claude account.
+3. Done. Every time you tailor a CV, the workflow runs `claude -p` on your PC, in an empty folder, with no tools and in safe mode: it does not load your `CLAUDE.md` files, memories, skills, plugins, hooks or MCP servers. It receives your CV, the posting and the basic details Claude Code always adds (such as the operating system and the account you signed in with). If you hit your plan's limit, the page tells you; wait for it to reset or use the API.
+
+Each person uses their own Claude Code and their own account. This project does not share or provide any login.
+
+**Anthropic API key.** Pay per use, at API prices. Follow [Add or change the API key](#add-or-change-the-api-key).
+
+## Automatic updates
+
+Every time you open `iniciar_n8n.bat`, it checks [Releases](https://github.com/SebaFM04/n8n-cv-ats/releases) for a new version. If there is one, it downloads it, installs it and re-imports the workflow before starting n8n. It can take up to a minute. Without internet, it keeps the version you have.
+
+- **It does not touch** your `cv_maestro.md`, the `salidas\` folder or your API key (which lives inside n8n).
+- **To turn it off**, create an empty file named `no_actualizar.txt` in the project folder.
+- **If you cloned with git**, it does not update itself: use `git pull`.
+- If you edited any project file other than your CV, the update overwrites it.
+
+## Add or change the API key
+
+1. Open `http://localhost:5678`.
+2. Go to **Overview > Credentials > Anthropic API**.
+3. Paste your key in **Value** (the **Name** field must say `x-api-key`) and save.
+
+The key is stored encrypted inside n8n, never in the project folder.
+
+## Change the model
+
+The model (`claude-sonnet-5-5` by default) is at the top of [`fuente_workflow/01_entradas.js`](fuente_workflow/01_entradas.js). It is used both with the API and with Claude Code. If you change it, run `instalar.bat` again to re-import the workflow.
+
+## For developers
+
+The workflow is not edited inside n8n: the code of each node lives in `fuente_workflow\` and `assemble.py` builds `workflow_cv_ats.json`.
+
+1. Edit the `.js` files in `fuente_workflow\` or `scripts\`.
+2. Build the workflow: `python fuente_workflow\assemble.py workflow_cv_ats.json`
+3. With n8n stopped, import and publish it (with the same environment variables as `iniciar_n8n.bat`):
+   ```
+   n8n import:workflow --input=workflow_cv_ats.json
+   n8n publish:workflow --id=cvAtsWorkflow001
+   ```
+
+### Versions and releases
+
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the tests on Windows and Linux on every push and pull request. When something reaches `main` and the tests pass, it publishes the release **n8n-ats-Passthrough vMAJOR.MINOR.PATCH** with `n8n-cv-ats.zip`, which is what `actualizar.ps1` downloads. The release notes list the changes since the previous version, taken from the commit messages. Changes that only touch `.md` files do not produce a new version.
+
+The number goes up according to the commit messages since the last version ([`.github/siguiente_version.js`](.github/siguiente_version.js)):
+
+| In the commit message | Bumps | Example |
+|---|---|---|
+| `[mayor]`, `BREAKING CHANGE` or `type!:` | MAJOR, for changes that break something (for example, the CV format) | v1.4.2 to v2.0.0 |
+| `[menor]` or `feat:` | MINOR, for new features | v1.4.2 to v1.5.0 |
+| None of the above | PATCH, for fixes | v1.4.2 to v1.4.3 |
+
+You can also publish manually from **Actions > CI y release > Run workflow**, choosing the type.
+
+### Tests
+
+- **ATS detection**: `node pruebas\probar_ats.js` (`-v` shows the evidence). It uses real posting pages that are not committed; download them with `node pruebas\descargar_ats.js`. Postings expire: if one returns 404, change its URL in `pruebas\ats\urls.tsv`.
+- **Full workflow without spending on the API**: `python pruebas\mock_claude.py` starts a fake Claude API on `127.0.0.1:9999`. Build a copy of the workflow that points there with `python fuente_workflow\assemble.py pruebas\workflow_prueba.json http://127.0.0.1:9999/v1/messages` and import it. The fake response includes "Go" and "MCP" on purpose: the report must flag them.
+- **Claude Code mode without using your plan**: `node pruebas\probar_claude_code.js` tests `scripts\claude_code.js` with a fake Claude Code (`pruebas\claude_falso\`). To use it with n8n, set `CV_CLAUDE_BIN` to the path of `pruebas\claude_falso\claude.cmd` before starting it.
+- **Built workflow**: `node pruebas\verificar_workflow.js` checks that every node's code compiles and that the connections are valid.
+- **Without a browser**: the page calls `POST /webhook/cv/procesar` (multipart with `modo` = `detectar`, `adaptar` or `convertir`, `motor` = `claude_code` or `api`, `url`, `notas` and the files `oferta` and `cv`) and gets JSON back. For example:
+  ```
+  curl -X POST http://localhost:5678/webhook/cv/procesar -F modo=detectar -F url=https://jobs.lever.co/company/123
+  ```
+
+### Structure
+
+| Path | Purpose |
+|---|---|
+| `web\index.html` | The web page (served by n8n at `/webhook/cv`) |
+| `fuente_workflow\` | Code of the workflow nodes and `assemble.py`, which builds the workflow |
+| `scripts\ats_detector.js` | ATS and job board detection |
+| `scripts\md_parser.js`, `md_a_cvjson.js` | Turn the Markdown CV into the intermediate `cv.json` format |
+| `scripts\render_pdf.py`, `render_docx.js` | Generate the PDF and the DOCX from `cv.json` |
+| `render.bat`, `convertir_md.bat` | Shortcuts to generate the files |
+| `scripts\claude_code.js` | Calls Claude Code (`claude -p`) with your subscription |
+| `instalar.bat`, `instalar.ps1`, `iniciar_n8n.bat` | Installation and startup |
+| `actualizar.ps1` | Downloads and installs the latest release |
+| `.github\` | Tests, releases and version calculation |
+| `cv_ejemplo.md` | Sample CV with made-up data |
+| `pruebas\` | Fake APIs, detection tests and the list of test postings |
+| `salidas\` | One folder per application (not committed to git) |
+
+## Troubleshooting
+
+- **"Unrecognized node type: executeCommand"**: you started n8n without `iniciar_n8n.bat`. That file enables the node that generates the PDF.
+- **Error 401 in "Claude API"**: the API key is wrong or missing.
+- **"Claude Code no tiene la sesión iniciada"** (Claude Code is not signed in): run `claude auth login` in a terminal. If it says it cannot find it, install it or set the path to its executable in the `CV_CLAUDE_BIN` environment variable.
+- **"Llegaste al límite de uso de tu plan"** (you reached your plan's usage limit): it is your Claude subscription's limit. Wait for it to reset or choose the API key.
+- **"Access to the file is not allowed"**: n8n can only write inside the project folder. If you moved it, run `instalar.bat` again.
+- **The page does not open or says "webhook not registered"**: in the editor (`http://localhost:5678`), open the workflow "CV adaptado a ATS" and make sure it is published.
+- **The page shows an error**: it says which step failed. For details, open **Executions** in the editor.
+- **The n8n install fails with a Visual Studio error**: the installer already avoids it. If you install n8n by hand with Node 26, use `npm install -g n8n --ignore-scripts` and see the `Instalar-Nativos` function in `instalar.ps1`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
