@@ -1,0 +1,29 @@
+# Datos personales: nunca van al repo
+cv_maestro.md
+*.cv.md
+_obsoleto/
+salidas/*
+!salidas/.gitkeep
+CLAUDE.md
+.claude/
+
+# Secretos
+.env
+*.env
+credenciales*.json
+cred_*.json
+
+# Se generan en cada PC
+node_modules/
+python_path.txt
+workflow_cv_ats.json
+pruebas/workflow_prueba.json
+pruebas/ultimo_pedido.json
+pruebas/respuesta_claude_local.json
+
+# Páginas de ofertas de terceros (se bajan con pruebas/descargar_ats.js)
+pruebas/oferta.html
+pruebas/ats/*.html
+
+__pycache__/
+*.pyc

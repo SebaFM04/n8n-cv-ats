@@ -1,0 +1,77 @@
+// Detecta el ATS por huellas en el HTML y extrae la descripción de la oferta.
+const d = $('Obtener entradas').first().json;
+const html = d.html || '';
+
+/*ATS*/
+
+// Detecta el ATS por URL y HTML; si hay un botón "Postularme" a otro sitio, lo sigue una vez.
+const descargar = async u => {
+  const r = await this.helpers.httpRequest({
+    method: 'GET', url: u, json: false, timeout: 15000,
+    headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Accept-Language': 'es-AR,es;q=0.9,en;q=0.8' },
+  });
+  return typeof r === 'string' ? r : JSON.stringify(r);
+};
+const ats = await detectarSiguiendoEnlace({ url: d.url, html }, descargar);
+
+// Texto plano desde HTML
+const decode = s => s
+  .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+  .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+  .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
+const toText = h => decode(String(h || '')
+  .replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ')
+  .replace(/<(br|\/p|\/li|\/h\d|\/div|li)[^>]*>/gi, '\n').replace(/<[^>]+>/g, ' '))
+  .replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+
+// JobPosting en JSON-LD (lo traen casi todos los ATS)
+let posting = null;
+for (const m of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+  try {
+    let data = JSON.parse(m[1].trim());
+    const lista = Array.isArray(data) ? data : (data['@graph'] || [data]);
+    const jp = lista.find(x => x && String(x['@type']).includes('JobPosting'));
+    if (jp) { posting = jp; break; }
+  } catch (e) { /* JSON-LD inválido: se ignora */ }
+}
+
+const meta = name => {
+  const r = new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]*content=["']([^"']*)["']`, 'i');
+  const m = html.match(r);
+  return m ? decode(m[1]) : '';
+};
+const tituloHtml = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '';
+
+const titulo = (meta('og:title') || toText(tituloHtml) || (posting && posting.title) || '').trim();
+const empresa = (posting && posting.hiringOrganization && posting.hiringOrganization.name) || meta('og:site_name') || '';
+let descripcion = posting && posting.description ? toText(posting.description) : '';
+const cuerpo = toText((html.match(/<body[\s\S]*<\/body>/i) || [html])[0]);
+if (descripcion.length < 600) descripcion = (descripcion + '\n\n--- Texto de la página ---\n' + cuerpo).trim();
+descripcion = descripcion.slice(0, 15000);
+
+const ubic = posting && posting.jobLocation
+  ? [].concat(posting.jobLocation).map(l => l.address && [l.address.addressLocality, l.address.addressCountry].filter(Boolean).join(', ')).filter(Boolean).join(' / ')
+  : '';
+
+const avisos = [...ats.avisos];
+if (posting && posting.title && titulo && !titulo.toLowerCase().includes(String(posting.title).toLowerCase().slice(0, 12)))
+  avisos.push(`El título de la página ("${titulo}") no coincide con el JSON-LD ("${posting.title}"). Puede que la descripción completa no esté en el HTML.`);
+if (!posting) avisos.push('La página no trae JobPosting estructurado; usé el texto visible.');
+
+// Carpeta de salida (fecha y hora de Argentina para no pisar corridas anteriores)
+const slug = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
+const ahora = new Date(Date.now() - 3 * 3600 * 1000).toISOString();
+const sello = ahora.slice(0, 10) + '_' + ahora.slice(11, 19).replace(/:/g, '');
+// El título del JSON-LD es solo el puesto; el de la página a veces empieza con la empresa
+const puestoCorto = (posting && posting.title) || titulo.split(/\s[-|–]\s/).find(p => !empresa || !p.includes(empresa)) || titulo;
+const carpeta = `${d.proyecto}/salidas/${sello}_${slug(empresa) || 'Empresa'}_${slug(puestoCorto) || 'Puesto'}`;
+const base = `CV_${slug(empresa) || 'Empresa'}`;
+return [{ json: {
+  carpeta, base,
+  proyecto: d.proyecto, modelo: d.modelo, sistema: d.sistema, notas: d.notas, url: d.url, origen: d.origen,
+  ats: ats.nombre, ats_tipo: ats.tipo, ats_confianza: ats.confianza, ats_evidencia: ats.evidencia, ats_tips: ats.tips,
+  portal: ats.portal, enlace_postulacion: ats.enlacePostulacion,
+  otros_ats: ats.otros.map(x => x.nombre),
+  oferta: { titulo, empresa, ubicacion: ubic, tipo: posting ? posting.employmentType || '' : '', descripcion },
+  avisos,
+} }];

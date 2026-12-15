@@ -1,0 +1,83 @@
+// Prueba la detección de ATS contra las páginas reales de pruebas\ats\.
+// Uso: node pruebas\probar_ats.js        (agregá -v para ver la evidencia)
+// Las páginas no se suben a git: bajalas con node pruebas\descargar_ats.js
+const fs = require('fs');
+const path = require('path');
+const { detectarAts } = require('../scripts/ats_detector.js');
+
+const dir = path.join(__dirname, 'ats');
+const urls = Object.fromEntries(fs.readFileSync(path.join(dir, 'urls.tsv'), 'utf8').trim().split(/\r?\n/)
+  .map(l => l.split('\t')).map(([k, u]) => [k, /^https?:/.test(u) ? u : '']));
+
+// archivo: [nombre esperado con URL, confianza mínima con URL, nombre esperado subiendo solo el HTML]
+const ESPERADO = {
+  greenhouse_sitio_empresa: ['Greenhouse', 'alta', 'Greenhouse'],
+  greenhouse: ['Greenhouse', 'alta', 'Greenhouse'],
+  lever: ['Lever', 'alta', 'Lever'],
+  ashby: ['Ashby', 'alta', 'Ashby'],
+  workday: ['Workday', 'alta', 'Workday'],
+  smartrecruiters: ['SmartRecruiters', 'alta', 'SmartRecruiters'],
+  linkedin_externo: ['LinkedIn', 'ninguna', 'LinkedIn'],
+  linkedin_sin_offsite: ['LinkedIn', 'ninguna', 'LinkedIn'],
+  computrabajo: ['Computrabajo', 'ninguna', 'Computrabajo'],
+  getonboard: ['Get on Board', 'ninguna', 'Get on Board'],
+  teamtailor: ['Teamtailor', 'alta', 'Teamtailor'],
+};
+const NIVEL = { ninguna: 0, baja: 1, media: 2, alta: 3 };
+const verbose = process.argv.includes('-v');
+
+let fallas = 0;
+for (const [archivo, [esperado, minConf, esperadoSinUrl]] of Object.entries(ESPERADO)) {
+  const archivoHtml = path.join(dir, archivo + '.html');
+  if (!fs.existsSync(archivoHtml)) { console.log(`--    ${archivo.padEnd(25)} falta la página (node pruebas\\descargar_ats.js)`); continue; }
+  const html = fs.readFileSync(archivoHtml, 'utf8');
+  for (const [modo, url, esp, min] of [['con URL', urls[archivo] || '', esperado, minConf], ['solo HTML', '', esperadoSinUrl, 'ninguna']]) {
+    const r = detectarAts({ url, html });
+    const ok = r.nombre === esp && NIVEL[r.confianza] >= NIVEL[min];
+    if (!ok) fallas++;
+    console.log(`${ok ? 'OK  ' : 'FALLA'} ${archivo.padEnd(25)} ${modo.padEnd(9)} -> ${r.nombre} (${r.tipo}, confianza ${r.confianza}, ${r.puntaje} pts)`
+      + (ok ? '' : `  esperaba ${esp} >= ${min}`)
+      + (r.otros.length ? `  otros: ${r.otros.map(o => `${o.nombre} ${o.puntaje}`).join(', ')}` : ''));
+    if (verbose || !ok) {
+      for (const e of r.evidencia) console.log('        · ' + e);
+      for (const a of r.avisos) console.log('        ! ' + a);
+      if (r.enlacePostulacion) console.log('        > postulación: ' + r.enlacePostulacion);
+    }
+  }
+}
+// Casos armados a mano: trampas que antes daban falsos positivos y el seguimiento del botón "Postularme"
+const { detectarSiguiendoEnlace } = require('../scripts/ats_detector.js');
+const pagina = cuerpo => `<html><head><title>Oferta</title></head><body>${cuerpo}</body></html>`;
+const leverHtml = fs.existsSync(path.join(dir, 'lever.html')) ? fs.readFileSync(path.join(dir, 'lever.html'), 'utf8')
+  : '<html><head><meta property="og:url" content="https://jobs.lever.co/empresa/123"></head></html>';
+const SINTETICOS = [
+  ['compartir en LinkedIn y pixel licdn', 'https://empresa.com.ar/empleos/dev',
+    pagina('<a href="https://www.linkedin.com/sharing/share-offsite/?url=x">Compartir</a><script src="https://snap.licdn.com/li.lms-analytics/insight.min.js"></script>'),
+    'No identificado'],
+  ['"Workday" mencionado en el texto', 'https://empresa.com.ar/empleos/dev',
+    pagina('<p>Experiencia con Workday y Taleo como usuario de RR.HH.</p><a href="https://workday.com">Workday</a>'),
+    'No identificado'],
+  ['sitio de la empresa con botón a Greenhouse', 'https://empresa.com.ar/empleos/dev',
+    pagina('<a class="btn" href="https://boards.greenhouse.io/empresa/jobs/123">Postularme</a>'),
+    'Greenhouse', 'alta'],
+  ['botón a sitio desconocido que es Lever (se sigue)', 'https://empresa.com.ar/empleos/dev',
+    pagina('<a href="https://careers.empresa.com/apply/123">Apply now</a>'),
+    'Lever', 'alta', async u => (u.includes('careers.empresa.com') ? leverHtml : '')],
+  ['botón que no se puede abrir', 'https://empresa.com.ar/empleos/dev',
+    pagina('<a href="https://careers.empresa.com/apply/123">Postulate</a>'),
+    'No identificado', 'ninguna', async () => { throw new Error('timeout'); }],
+];
+(async () => {
+  for (const [desc, url, html, esp, min = 'ninguna', descargar] of SINTETICOS) {
+    const r = await detectarSiguiendoEnlace({ url, html }, descargar || (async () => ''));
+    const ok = r.nombre === esp && NIVEL[r.confianza] >= NIVEL[min];
+    if (!ok) fallas++;
+    console.log(`${ok ? 'OK  ' : 'FALLA'} [sintético] ${desc} -> ${r.nombre} (confianza ${r.confianza})${ok ? '' : `  esperaba ${esp} >= ${min}`}`);
+    if (verbose || !ok) {
+      for (const e of r.evidencia) console.log('        · ' + e);
+      for (const a of r.avisos) console.log('        ! ' + a);
+    }
+  }
+  console.log(fallas ? `\n${fallas} falla(s)` : '\nTodo OK');
+  process.exit(fallas ? 1 : 0);
+})();

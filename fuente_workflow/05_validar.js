@@ -1,0 +1,114 @@
+// Valida la respuesta de Claude, fija nombre y contacto, y marca términos que no están en tu CV fuente.
+const resp = $input.first().json;
+const f = $('Preparar CV fuente').first().json;
+const o = $('Detectar ATS y extraer oferta').first().json;
+
+/*COMANDOS*/
+
+const texto = (resp.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+if (!texto) throw new Error('La API de Claude no devolvió texto: ' + JSON.stringify(resp).slice(0, 500));
+let r;
+try { r = JSON.parse(texto.slice(texto.indexOf('{'), texto.lastIndexOf('}') + 1)); }
+catch (err) { throw new Error('La respuesta de Claude no es JSON válido. Probá de nuevo. Inicio: ' + texto.slice(0, 300)); }
+
+const cv = r.cv;
+const inf = r.informe || {};
+if (!cv || !Array.isArray(cv.sections)) throw new Error('La respuesta no tiene cv.sections.');
+
+// Nombre y contacto SIEMPRE salen del CV fuente (la IA no los puede tocar)
+cv.name = f.cvBase.name;
+cv.contact = f.cvBase.contact;
+
+// Sin guiones largos
+const limpiar = s => String(s).replace(/\s*—\s*/g, ', ').replace(/\s*–\s*/g, ' - ');
+cv.headline = limpiar(cv.headline || '');
+cv.sections = cv.sections.map(([t, items]) => [limpiar(t), (items || []).map(it => it.map(limpiar))]);
+
+// Control anti-invento: términos técnicos que no aparecen en el CV fuente
+const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const fuente = norm(f.fuenteTexto + ' ' + JSON.stringify(f.cvBase));
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Palabra completa (no substring): "Go" no matchea dentro de "código"; acepta plural simple (APIs -> API)
+const enFuente = w => {
+  const n = norm(w);
+  const prueba = t => new RegExp(`(^|[^a-z0-9])${escRe(t)}($|[^a-z0-9])`).test(fuente);
+  return prueba(n) || (n.length > 3 && /s$/.test(n) && prueba(n.slice(0, -1)));
+};
+const TECH = new Set(['react', 'java', 'python', 'docker', 'kubernetes', 'azure', 'aws', 'gcp', 'node', 'vue', 'spring', 'django',
+  'laravel', 'php', 'ruby', 'go', 'golang', 'kotlin', 'swift', 'flutter', 'terraform', 'linux', 'mongodb', 'postgresql', 'oracle',
+  'redis', 'kafka', 'graphql', 'blazor', 'razor', 'mvc', 'entity', 'linq', 'dapper', 'bootstrap', 'tailwind', 'sass', 'figma',
+  'postman', 'swagger', 'cypress', 'playwright', 'appium', 'sap', 'abap', 'salesforce', 'excel', 'nestjs', 'express', 'nextjs',
+  'redux', 'rabbitmq', 'microservicios', 'microservices', 'mcp', 'langchain', 'llm', 'llms', 'rag', 'scrum', 'kanban', 'jenkins', 'git']);
+const textos = [cv.headline];
+for (const [, items] of cv.sections) for (const it of items) textos.push(...it.slice(1));
+const setSosp = new Set();
+for (const t of textos) {
+  const s = String(t);
+  for (const m of s.matchAll(/[A-Za-zÁÉÍÓÚáéíóúÑñ0-9#+./-]+/g)) {
+    const w = m[0].replace(/^[./-]+|[.,/-]+$/g, '');
+    if (w.length < 2) continue;
+    const antes = s.slice(0, m.index).trimEnd();
+    const inicioFrase = antes === '' || /[.:;!?|]$/.test(antes);
+    const tecnico = /.[A-Z]/.test(w) || /\d/.test(w) || /[#+.\/]/.test(w) || (/^[A-ZÁÉÍÓÚ]/.test(w) && !inicioFrase) || TECH.has(norm(w));
+    if (tecnico && !enFuente(w)) setSosp.add(w);
+  }
+}
+const ignorar = new Set(['jr', 'jr.', 'junior', 'trainee']);
+const sospechosos = [...setSosp].filter(w => !ignorar.has(norm(w)) && !/^\d{2}\/\d{4}$/.test(w));
+
+// Empresas de experiencia: tienen que existir en el CV fuente
+const empresas = [];
+for (const [, items] of f.cvBase.sections) for (const it of items) if (it[0] === 'job') empresas.push(norm(it[2] || it[1]));
+for (const [, items] of cv.sections) for (const it of items) {
+  if (it[0] === 'job' && !empresas.some(e => e && (norm(it[2]).includes(e) || norm(it[1]).includes(e)))) sospechosos.push(`Empresa no reconocida: ${it[2]}`);
+}
+
+const empresa = o.oferta.empresa || inf.empresa || 'Empresa';
+const base = `${slugArchivo(nombrePropio(cv.name))}_${o.base}`;
+const c = comandos(o.sistema, o.proyecto, o.carpeta, base);
+const hoy = o.carpeta.split('/salidas/')[1].slice(0, 10);
+
+const lista = a => (a && a.length ? a.map(x => `- ${x}`).join('\n') : '- (ninguno)');
+const informe = `# Informe de adaptación de CV
+
+**Oferta:** ${o.oferta.titulo}
+**Empresa:** ${empresa}
+**Origen de la oferta:** ${o.origen}${o.url ? ` (${o.url})` : ''}
+**CV fuente:** ${f.origenCv}
+**Fecha:** ${hoy}
+
+## ATS detectado: ${o.ats}${o.ats_tipo === 'portal' ? ' (portal de empleo)' : ''}
+- Confianza: ${o.ats_confianza}
+${o.portal && o.portal !== o.ats ? `- Oferta publicada en: ${o.portal}\n` : ''}${o.enlace_postulacion ? `- Enlace de postulación: ${o.enlace_postulacion}\n` : ''}- En qué me basé:
+${o.ats_evidencia.length ? o.ats_evidencia.map(x => `  - ${x}`).join('\n') : '  - nada concluyente'}
+${o.otros_ats.length ? `- Otras señales más débiles: ${o.otros_ats.join(', ')}\n` : ''}- Consejo: ${o.ats_tips}
+
+## Avisos de la extracción
+${lista(o.avisos)}
+
+## REVISAR A MANO: términos que no están en tu CV fuente
+${sospechosos.length ? lista(sospechosos) + '\n\nSi alguno es falso, sacalo del CV o corregí el CV fuente y volvé a correr el flow.' : '- Ninguno. Todo lo técnico del CV sale de tu CV fuente.'}
+
+## Palabras clave del aviso que SÍ cubrís
+${lista(inf.palabras_clave_cubiertas)}
+
+## Requisitos del aviso que NO tenés (no se agregaron)
+${lista(inf.palabras_clave_faltantes)}
+
+## Cambios hechos
+${lista(inf.cambios)}
+
+## Consejos
+${lista(inf.consejos)}
+`;
+
+const mensaje = `ATS detectado: ${o.ats} (confianza ${o.ats_confianza}). Archivos en ${c.carpetaVisible} (PDF, DOCX, cv.json e informe.md). `
+  + (sospechosos.length ? `OJO: hay ${sospechosos.length} término(s) para revisar a mano en informe.md: ${sospechosos.slice(0, 8).join(', ')}.` : 'No aparecieron términos fuera de tu CV fuente.');
+
+return [{ json: {
+  carpeta: o.carpeta, base, comandoMkdir: c.comandoMkdir, comando: c.comando, mensaje, ats: o.ats, sospechosos,
+  archivos: [
+    { nombre: 'cv.json', contenido: JSON.stringify(cv, null, 1), mime: 'application/json' },
+    { nombre: 'informe.md', contenido: informe, mime: 'text/markdown' },
+  ],
+} }];
