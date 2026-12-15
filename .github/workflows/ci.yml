@@ -24,13 +24,13 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
 
@@ -70,6 +70,8 @@ jobs:
         if: runner.os == 'Windows'
         shell: cmd
         run: |
+          rem Igual que el instalador: render.bat usa el Python guardado en python_path.txt
+          python -c "import sys; print(chr(34) + sys.executable + chr(34))" > python_path.txt
           call render.bat prueba_salida\cv.json prueba_salida\cv2.pdf prueba_salida\cv2.docx
           if not exist prueba_salida\cv2.pdf exit /b 1
           if not exist prueba_salida\cv2.docx exit /b 1
@@ -82,7 +84,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Armar el zip
         id: zip
