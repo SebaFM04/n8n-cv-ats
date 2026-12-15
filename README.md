@@ -147,7 +147,17 @@ El flujo no se edita en n8n: el código de cada nodo está en `fuente_workflow\`
 
 ### Versiones y releases
 
-GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) corre las pruebas en Windows y Linux en cada push y pull request. Cuando algo llega a `main` y las pruebas pasan, publica una release (`vAAAA.MM.DD.N`) con `n8n-cv-ats.zip`, que es lo que baja `actualizar.ps1`. Los cambios que solo tocan archivos `.md` no generan versión nueva.
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) corre las pruebas en Windows y Linux en cada push y pull request. Cuando algo llega a `main` y las pruebas pasan, publica la release **n8n-ats-Passthrough vMAYOR.MENOR.PARCHE** con `n8n-cv-ats.zip`, que es lo que baja `actualizar.ps1`. Los cambios que solo tocan archivos `.md` no generan versión nueva.
+
+El número sube según los mensajes de commit desde la última versión ([`.github/siguiente_version.js`](.github/siguiente_version.js)):
+
+| En el mensaje del commit | Sube | Ejemplo |
+|---|---|---|
+| `[mayor]`, `BREAKING CHANGE` o `tipo!:` | MAYOR, para cambios que rompen algo (por ejemplo, el formato del CV) | v1.4.2 a v2.0.0 |
+| `[menor]` o `feat:` | MENOR, para funciones nuevas | v1.4.2 a v1.5.0 |
+| Nada de lo anterior | PARCHE, para arreglos | v1.4.2 a v1.4.3 |
+
+También se puede publicar a mano desde **Actions > CI y release > Run workflow**, eligiendo el tipo.
 
 ### Pruebas
 
