@@ -93,7 +93,7 @@ function buscarEnLista(lista, partes) {
 // URL de la página: la que pegó el usuario, o la que el HTML guardado dice que tiene.
 function urlsDeLaPagina(url, html) {
   const out = [];
-  if (url) out.push({ url, origen: 'URL pegada en el formulario' });
+  if (url) out.push({ url, origen: 'URL pegada' });
   const canon = html.match(/<link[^>]+rel=["']canonical["'][^>]*href=["']([^"']+)["']/i) || html.match(/<link[^>]+href=["']([^"']+)["'][^>]*rel=["']canonical["']/i);
   if (canon) out.push({ url: canon[1], origen: 'link canonical' });
   const og = html.match(/<meta[^>]+property=["']og:url["'][^>]*content=["']([^"']+)["']/i);

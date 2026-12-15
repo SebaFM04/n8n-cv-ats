@@ -66,7 +66,11 @@ const sello = ahora.slice(0, 10) + '_' + ahora.slice(11, 19).replace(/:/g, '');
 const puestoCorto = (posting && posting.title) || titulo.split(/\s[-|–]\s/).find(p => !empresa || !p.includes(empresa)) || titulo;
 const carpeta = `${d.proyecto}/salidas/${sello}_${slug(empresa) || 'Empresa'}_${slug(puestoCorto) || 'Puesto'}`;
 const base = `CV_${slug(empresa) || 'Empresa'}`;
+const atsInfo = { nombre: ats.nombre, tipo: ats.tipo, confianza: ats.confianza, evidencia: ats.evidencia, portal: ats.portal,
+  enlace: ats.enlacePostulacion, tips: ats.tips, otros: ats.otros.map(x => x.nombre) };
+const respuesta = { ok: true, modo: 'detectar', ats: atsInfo, oferta: { titulo, empresa, ubicacion: ubic }, avisos };
 return [{ json: {
+  respuesta, atsInfo,
   carpeta, base,
   proyecto: d.proyecto, modelo: d.modelo, sistema: d.sistema, notas: d.notas, url: d.url, origen: d.origen,
   ats: ats.nombre, ats_tipo: ats.tipo, ats_confianza: ats.confianza, ats_evidencia: ats.evidencia, ats_tips: ats.tips,

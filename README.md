@@ -60,14 +60,15 @@ Teléfono · email · [linkedin.com/in/usuario](https://www.linkedin.com/in/usua
 ## Uso
 
 1. Doble clic en **`iniciar_n8n.bat`** y dejá esa ventana abierta.
-2. Se abre el formulario en `http://localhost:5678/form/cv-ats`.
+2. En unos segundos se abre la página **`http://localhost:5678/webhook/cv`**.
 3. Elegí qué querés hacer:
-   - **Adaptar mi CV a una oferta**: pegá la URL de la oferta o subí la página guardada (Ctrl+S en el navegador, "Página web completa").
-   - **Solo convertir mi CV .md a PDF**: no hace falta oferta ni API key.
+   - **Detectar ATS**: pegá la URL de la oferta o subí la página guardada. Te dice qué ATS usa, con qué confianza y en qué se basó. Es gratis: no usa la API.
+   - **Adaptar mi CV**: lo mismo, más tu CV adaptado en PDF y DOCX. Usa la API de Claude.
+   - **Convertir mi CV**: pasa tu CV en Markdown a PDF y DOCX sin cambiar nada. No usa IA.
 4. Opcional: subí otro CV en Markdown (si no, se usa `cv_maestro.md`) y escribí notas para la IA, por ejemplo "priorizá el backend".
-5. Esperá entre 30 y 90 segundos. Los archivos quedan en `salidas\<fecha>_<hora>_<empresa>_<puesto>\`.
+5. Al terminar, la página muestra el resultado y los botones para bajar el PDF, el DOCX y el informe. Todo queda guardado también en `salidas\<fecha>_<hora>_<empresa>_<puesto>\`.
 
-**Antes de mandar el CV, leé siempre `informe.md`.** La sección "REVISAR A MANO" lista los términos que puso la IA y que no están en tu CV.
+**Antes de mandar el CV, mirá la sección "Revisar antes de mandar"**: lista los términos que puso la IA y que no están en tu CV.
 
 ### ¿URL o página guardada?
 
@@ -125,11 +126,16 @@ El flujo no se edita en n8n: el código de cada nodo está en `fuente_workflow\`
 
 - **Detección de ATS**: `node pruebas\probar_ats.js` (con `-v` muestra la evidencia). Usa páginas reales de ofertas que no se suben al repo; bajalas con `node pruebas\descargar_ats.js`. Las ofertas vencen: si alguna da 404, cambiá la URL en `pruebas\ats\urls.tsv`.
 - **Flujo completo sin gastar API**: `python pruebas\mock_claude.py` levanta una API de Claude simulada en `127.0.0.1:9999`. Armá una copia del workflow que apunte ahí con `python fuente_workflow\assemble.py pruebas\workflow_prueba.json http://127.0.0.1:9999/v1/messages` e importala. La respuesta simulada trae "Go" y "MCP" inventados a propósito: el informe tiene que marcarlos.
+- **Sin navegador**: la página llama a `POST /webhook/cv/procesar` (multipart con `modo` = `detectar`, `adaptar` o `convertir`, `url`, `notas` y los archivos `oferta` y `cv`) y responde JSON. Por ejemplo:
+  ```
+  curl -X POST http://localhost:5678/webhook/cv/procesar -F modo=detectar -F url=https://jobs.lever.co/empresa/123
+  ```
 
 ### Estructura
 
 | Ruta | Para qué sirve |
 |---|---|
+| `web\index.html` | La página web (la sirve n8n en `/webhook/cv`) |
 | `fuente_workflow\` | Código de los nodos del flujo y `assemble.py`, que arma el workflow |
 | `scripts\ats_detector.js` | Detección del ATS y del portal |
 | `scripts\md_parser.js`, `md_a_cvjson.js` | Pasan el CV en Markdown al formato intermedio `cv.json` |
@@ -145,7 +151,8 @@ El flujo no se edita en n8n: el código de cada nodo está en `fuente_workflow\`
 - **"Unrecognized node type: executeCommand"**: abriste n8n sin `iniciar_n8n.bat`. Ese archivo habilita el nodo que genera el PDF.
 - **Error 401 en "Claude API"**: la API key está mal o no está cargada.
 - **"Access to the file is not allowed"**: n8n solo puede escribir dentro de la carpeta del proyecto. Si la moviste, corré `instalar.bat` de nuevo.
-- **El formulario no abre**: en el editor, entrá al workflow "CV adaptado a ATS" y fijate que esté publicado.
+- **La página no abre o dice "webhook not registered"**: en el editor (`http://localhost:5678`), entrá al workflow "CV adaptado a ATS" y fijate que esté publicado.
+- **La página muestra un error**: dice en qué paso falló. Para ver el detalle, en el editor entrá a **Executions**.
 - **Falla la instalación de n8n con un error de Visual Studio**: el instalador ya lo evita. Si instalás n8n a mano con Node 26, usá `npm install -g n8n --ignore-scripts` y mirá la función `Instalar-Nativos` en `instalar.ps1`.
 
 ## Licencia

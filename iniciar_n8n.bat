@@ -11,10 +11,10 @@ set "N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=false"
 set "N8N_DIAGNOSTICS_ENABLED=false"
 set "GENERIC_TIMEZONE=America/Argentina/Buenos_Aires"
 echo.
-echo  n8n arrancando. En unos segundos se abre el formulario:
-echo    http://localhost:5678/form/cv-ats
+echo  n8n arrancando. En unos segundos se abre la pagina:
+echo    http://localhost:5678/webhook/cv
 echo  Editor de n8n: http://localhost:5678
 echo  Para apagarlo, cerra esta ventana o apreta Ctrl+C.
 echo.
-start "" cmd /c "timeout /t 20 >nul & start http://localhost:5678/form/cv-ats"
+start "" cmd /c "timeout /t 20 >nul & start http://localhost:5678/webhook/cv"
 call n8n start

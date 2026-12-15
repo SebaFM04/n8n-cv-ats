@@ -39,38 +39,65 @@ def code_node(name, f, y=0):
     return node(name, "n8n-nodes-base.code", 2, {"jsCode": code(f)}, y)
 
 
-form = node("Formulario", "n8n-nodes-base.formTrigger", 2.7, {
-    "formTitle": "CV para postulaciones",
-    "formDescription": "Adaptá tu CV a una oferta o convertí tu CV en Markdown a PDF apto para ATS. Si no subís un CV, se usa cv_maestro.md.",
-    "formFields": {"values": [
-        {"fieldLabel": "Qué querés hacer", "fieldName": "modo", "fieldType": "radio", "requiredField": True,
-         "defaultValue": "Adaptar mi CV a una oferta",
-         "fieldOptions": {"values": [{"option": "Adaptar mi CV a una oferta"}, {"option": "Solo convertir mi CV .md a PDF"}]}},
-        {"fieldLabel": "URL de la oferta", "fieldName": "url", "placeholder": "https://..."},
-        {"fieldLabel": "Archivo HTML de la oferta", "fieldName": "archivo", "fieldType": "file",
-         "multipleFiles": False, "acceptFileTypes": ".htm,.html"},
-        {"fieldLabel": "Tu CV en Markdown (opcional)", "fieldName": "cv_md", "fieldType": "file",
-         "multipleFiles": False, "acceptFileTypes": ".md,.markdown,.txt"},
-        {"fieldLabel": "Notas para la IA", "fieldName": "notas", "fieldType": "textarea",
-         "placeholder": "Opcional. Ej: es full time, priorizá el backend."},
-    ]},
-    "responseMode": "lastNode",
-    "options": {"path": "cv-ats", "buttonLabel": "Generar CV", "appendAttribution": False},
-}, webhookId=str(uuid.uuid4()))
 
+def webhook(name, method, path, y=0):
+    return node(name, "n8n-nodes-base.webhook", 2, {
+        "httpMethod": method, "path": path, "responseMode": "responseNode", "options": {}}, y, webhookId=str(uuid.uuid4()))
+
+
+def responder_json(name, expr, y=0):
+    return node(name, "n8n-nodes-base.respondToWebhook", 1.1, {
+        "respondWith": "json", "responseBody": "={{ JSON.stringify(" + expr + ") }}", "options": {}}, y)
+
+
+def leer(name, ruta, y=0):
+    return node(name, "n8n-nodes-base.readWriteFile", 1.1, {"operation": "read", "fileSelector": ruta, "options": {}}, y)
+
+
+def responder_binario(name, headers, y=0):
+    return node(name, "n8n-nodes-base.respondToWebhook", 1.1, {
+        "respondWith": "binary", "inputDataFieldName": "data",
+        "options": {"responseHeaders": {"entries": [{"name": k, "value": v} for k, v in headers]}}}, y)
+
+
+# Página web: GET /webhook/cv
+pagina = webhook("Página web", "GET", "cv", -480)
+leer_pagina = leer("Leer página", proyecto + "/web/index.html", -480)
+resp_pagina = responder_binario("Mostrar página", [("Content-Type", "text/html; charset=utf-8"), ("Cache-Control", "no-store")], -480)
+x = iter(range(0, 100000, 240))
+
+# Descargas: GET /webhook/cv/archivo?carpeta=...&nombre=...
+archivo = webhook("Pedido de archivo", "GET", "cv/archivo", -300)
+validar_archivo = code_node("Validar archivo pedido", "07_archivo.js", -300)
+leer_archivo = leer("Leer archivo", "={{ $json.ruta }}", -300)
+resp_archivo = responder_binario("Descargar archivo", [
+    ("Content-Type", "={{ $('Validar archivo pedido').first().json.tipo }}"),
+    ("Content-Disposition", "=attachment; filename=\"{{ $('Validar archivo pedido').first().json.nombre }}\"")], -300)
+x = iter(range(0, 100000, 240))
+
+# Procesar: POST /webhook/cv/procesar (multipart: modo, url, notas, archivos)
+procesar = webhook("Pedido de la página", "POST", "cv/procesar")
 entradas = code_node("Obtener entradas", "01_entradas.js")
-leer = node("Leer cv_maestro.md", "n8n-nodes-base.readWriteFile", 1.1, {
-    "operation": "read", "fileSelector": "={{ $json.proyecto }}/cv_maestro.md", "options": {}})
+leer_cv = leer("Leer cv_maestro.md", "={{ $json.proyecto }}/cv_maestro.md")
 fuente = code_node("Preparar CV fuente", "02_fuente.js")
-si = node("¿Adaptar a una oferta?", "n8n-nodes-base.if", 2.2, {
+si = node("¿Hay oferta?", "n8n-nodes-base.if", 2.2, {
     "conditions": {
         "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 2},
-        "conditions": [{"id": str(uuid.uuid4()), "leftValue": "={{ $json.modo }}", "rightValue": "adaptar",
-                        "operator": {"type": "string", "operation": "equals"}}],
+        "conditions": [{"id": str(uuid.uuid4()), "leftValue": "={{ $('Obtener entradas').first().json.modo }}", "rightValue": "convertir",
+                        "operator": {"type": "string", "operation": "notEquals"}}],
         "combinator": "and"},
     "options": {}})
 pos_if = next(x)
 ats = code_node("Detectar ATS y extraer oferta", "03_ats.js", -120)
+solo = node("¿Solo detectar?", "n8n-nodes-base.if", 2.2, {
+    "conditions": {
+        "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 2},
+        "conditions": [{"id": str(uuid.uuid4()), "leftValue": "={{ $('Obtener entradas').first().json.modo }}", "rightValue": "detectar",
+                        "operator": {"type": "string", "operation": "equals"}}],
+        "combinator": "and"},
+    "options": {}}, -120)
+resp_deteccion = responder_json("Responder detección", "$json.respuesta", -240)
+resp_deteccion["position"] = [solo["position"][0] + 240, -300]
 prompt = code_node("Armar pedido a Claude", "04_prompt.js", -120)
 claude = node("Claude API", "n8n-nodes-base.httpRequest", 4.2, {
     "method": "POST", "url": anthropic_url,
@@ -92,12 +119,23 @@ guardar = node("Guardar cv.json e informe.md", "n8n-nodes-base.readWriteFile", 1
     "operation": "write", "fileName": "={{ $json.ruta }}", "dataPropertyName": "data", "options": {}})
 render = node("Generar PDF y DOCX", "n8n-nodes-base.executeCommand", 1,
               {"executeOnce": True, "command": "={{ " + U + ".comando }}"})
-listo = node("Listo", "n8n-nodes-base.form", 2.6, {
-    "operation": "completion", "respondWith": "text", "completionTitle": "CV listo",
-    "completionMessage": "={{ " + U + ".mensaje }}", "options": {"appendAttribution": False},
-}, webhookId=str(uuid.uuid4()))
+listo = responder_json("Responder resultado", U + ".respuesta")
+listo["executeOnce"] = True
 
-nodes = [form, entradas, leer, fuente, si, ats, prompt, claude, validar, convertir, unificar, mkdir, archivos, guardar, render, listo]
+# Si falla un paso, la página recibe el motivo en vez de "Error in workflow"
+error_resp = node("Responder error", "n8n-nodes-base.respondToWebhook", 1.1, {
+    "respondWith": "json",
+    "responseBody": "={{ JSON.stringify({ ok: false, paso: $prevNode.name, message: String((typeof $json.error === 'string' ? $json.error"
+                    " : ($json.error && ($json.error.message || JSON.stringify($json.error)))) || 'Error desconocido').replace(/ \\[line \\d+\\]$/, '') }) }}",
+    "options": {"responseCode": 500}}, 300)
+error_resp["executeOnce"] = True
+con_error = [entradas, leer_cv, fuente, ats, claude, validar, convertir, mkdir, render]
+for n in con_error:
+    n["onError"] = "continueErrorOutput"
+
+nodes = [pagina, leer_pagina, resp_pagina, archivo, validar_archivo, leer_archivo, resp_archivo,
+         procesar, entradas, leer_cv, fuente, si, ats, solo, resp_deteccion, prompt, claude, validar, convertir,
+         unificar, mkdir, archivos, guardar, render, listo, error_resp]
 
 
 def link(*names):
@@ -105,11 +143,16 @@ def link(*names):
 
 
 conn = {}
-for a, b in [(form, entradas), (entradas, leer), (leer, fuente), (fuente, si), (ats, prompt), (prompt, claude),
+for a, b in [(pagina, leer_pagina), (leer_pagina, resp_pagina),
+             (archivo, validar_archivo), (validar_archivo, leer_archivo), (leer_archivo, resp_archivo),
+             (procesar, entradas), (entradas, leer_cv), (leer_cv, fuente), (fuente, si), (ats, solo), (prompt, claude),
              (claude, validar), (validar, unificar), (convertir, unificar), (unificar, mkdir), (mkdir, archivos),
              (archivos, guardar), (guardar, render), (render, listo)]:
     conn[a["name"]] = {"main": link(b["name"])}
 conn[si["name"]] = {"main": link(ats["name"], convertir["name"])}
+conn[solo["name"]] = {"main": link(resp_deteccion["name"], prompt["name"])}
+for n in con_error:
+    conn[n["name"]]["main"].append([{"node": error_resp["name"], "type": "main", "index": 0}])
 
 wf = {"id": "cvAtsWorkflow001", "name": "CV adaptado a ATS", "nodes": nodes, "connections": conn,
       "settings": {"executionOrder": "v1"}, "pinData": {}}

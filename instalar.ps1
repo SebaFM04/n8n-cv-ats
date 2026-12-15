@@ -128,5 +128,5 @@ if ($LASTEXITCODE -ne 0) { throw "No se pudo armar el workflow." }
 & n8n.cmd publish:workflow --id=cvAtsWorkflow001
 
 Write-Host ""
-Write-Host "Listo. Ahora abri iniciar_n8n.bat y usa el formulario:" -ForegroundColor Green
-Write-Host "  http://localhost:5678/form/cv-ats" -ForegroundColor Green
+Write-Host "Listo. Ahora abri iniciar_n8n.bat y usa la pagina:" -ForegroundColor Green
+Write-Host "  http://localhost:5678/webhook/cv" -ForegroundColor Green
