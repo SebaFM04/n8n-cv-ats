@@ -1,0 +1,8 @@
+{
+  "name": "n8n-cv-ats",
+  "private": true,
+  "description": "Scripts que generan el CV en PDF y DOCX para el flow de n8n",
+  "dependencies": {
+    "docx": "^9.16.2"
+  }
+}

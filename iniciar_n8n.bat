@@ -1,0 +1,20 @@
+@echo off
+chcp 65001 >nul
+rem Arranca n8n con la configuracion que necesita el flow de CV.
+set "PROJ=%~dp0"
+set "PROJ=%PROJ:~0,-1%"
+rem Habilita el nodo Execute Command (n8n 2.x lo trae apagado)
+set "NODES_EXCLUDE=[]"
+rem n8n solo puede leer y escribir archivos dentro de esta carpeta
+set "N8N_RESTRICT_FILE_ACCESS_TO=%PROJ%"
+set "N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=false"
+set "N8N_DIAGNOSTICS_ENABLED=false"
+set "GENERIC_TIMEZONE=America/Argentina/Buenos_Aires"
+echo.
+echo  n8n arrancando. En unos segundos se abre el formulario:
+echo    http://localhost:5678/form/cv-ats
+echo  Editor de n8n: http://localhost:5678
+echo  Para apagarlo, cerra esta ventana o apreta Ctrl+C.
+echo.
+start "" cmd /c "timeout /t 20 >nul & start http://localhost:5678/form/cv-ats"
+call n8n start

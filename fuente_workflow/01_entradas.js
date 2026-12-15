@@ -1,0 +1,41 @@
+// ⚙️ CONFIGURACIÓN: cambiá estos valores si querés otro modelo.
+// proyecto: assemble.py pone acá la ruta de la carpeta del proyecto al armar el workflow.
+const config = {
+  proyecto: '__CARPETA_PROYECTO__',
+  modelo: 'claude-sonnet-5-5',
+  sistema: 'windows', // 'windows' o 'linux'
+};
+
+const item = $input.first();
+const form = item.json;
+const modoTexto = String(form.modo || form['Qué querés hacer'] || 'Adaptar').toLowerCase();
+const modo = modoTexto.includes('convertir') ? 'convertir' : 'adaptar';
+const url = String(form.url || form['URL de la oferta'] || '').trim();
+const notas = String(form.notas || form['Notas para la IA'] || '').trim();
+
+// Clasifica los archivos subidos por extensión: .htm/.html = oferta, .md/.markdown/.txt = CV
+let html = '';
+let md = '';
+let mdNombre = '';
+for (const [clave, info] of Object.entries(item.binary || {})) {
+  const nombre = String(info.fileName || '').toLowerCase();
+  const texto = (await this.helpers.getBinaryDataBuffer(0, clave)).toString('utf8');
+  if (/\.(md|markdown|txt)$/.test(nombre)) { md = texto; mdNombre = info.fileName; }
+  else if (/\.html?$/.test(nombre)) html = texto;
+}
+
+if (modo === 'adaptar' && !html) {
+  if (!url) throw new Error('Para adaptar el CV, subí el HTML de la oferta o pegá la URL.');
+  html = await this.helpers.httpRequest({
+    method: 'GET',
+    url,
+    headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Accept-Language': 'es-AR,es;q=0.9,en;q=0.8' },
+    json: false,
+  });
+  html = typeof html === 'string' ? html : JSON.stringify(html);
+}
+
+return [{ json: {
+  ...config, modo, url, notas, html, md, mdNombre,
+  origen: html ? (url && !Object.keys(item.binary || {}).some(k => /\.html?$/i.test(item.binary[k].fileName || '')) ? 'URL' : 'archivo HTML') : '',
+} }];

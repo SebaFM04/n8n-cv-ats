@@ -1,0 +1,66 @@
+// Arma el pedido a la API de Claude con tu CV fuente (Markdown) y la oferta.
+const f = $('Preparar CV fuente').first().json;
+const o = $('Detectar ATS y extraer oferta').first().json;
+
+const system = `Sos un especialista en CVs y sistemas ATS que trabaja para un candidato de Argentina.
+Tu tarea: adaptar el CV del candidato a una oferta laboral para que pase el filtro ATS y lo encuentre el reclutador.
+
+REGLAS INNEGOCIABLES (si rompés una, el CV no sirve):
+1. Solo podés usar hechos que estén en el CV FUENTE. Podés elegir, ordenar, resumir y reescribir, pero NUNCA agregar tecnologías, proyectos, empresas, logros, fechas, métricas, certificaciones ni años de experiencia que no estén ahí.
+2. Respetá la lista LO QUE NO TENGO: esas cosas no van como experiencia ni como habilidad.
+3. Si la oferta pide algo que el candidato no tiene, NO lo pongas. Anotalo en "palabras_clave_faltantes".
+4. Fechas en formato MM/AAAA o AAAA (por ejemplo "08/2026 - 10/2026").
+5. Español rioplatense neutro y profesional, en el mismo tono que el CV fuente. No uses guiones largos (—) en ningún texto.
+6. Títulos de sección estándar en mayúsculas (PERFIL PROFESIONAL, HABILIDADES TÉCNICAS, EXPERIENCIA LABORAL, PROYECTOS, EDUCACIÓN, CURSOS Y CERTIFICACIONES, IDIOMAS).
+7. Usá las mismas palabras que el aviso cuando el candidato realmente tiene eso (por ejemplo, si el aviso dice "APIs" y el CV dice "API", usá "APIs").
+8. El titular (headline) puede usar el nombre del puesto buscado agregando "Jr." o "Trainee" si corresponde, más el stack real del candidato.
+9. Ordená secciones y viñetas según lo que más le importa a la oferta. Podés omitir proyectos o cursos irrelevantes. Máximo 2 páginas.
+10. Una entrada de experiencia es ["job", "Puesto", "Empresa", "Fechas"]. No cambies puestos ni empresas.
+
+FORMATO DE RESPUESTA: devolvé SOLO un objeto JSON válido, sin texto antes ni después, sin bloque de código, con esta forma exacta:
+{
+  "cv": {
+    "headline": "string",
+    "sections": [
+      ["PERFIL PROFESIONAL", [["p", "párrafo"]]],
+      ["HABILIDADES TÉCNICAS", [["kv", "Categoría", "item, item, item"]]],
+      ["EXPERIENCIA LABORAL", [["job", "Puesto", "Empresa", "MM/AAAA - MM/AAAA"], ["b", "viñeta"]]],
+      ["PROYECTOS", [["proj", "Nombre | Tecnologías", "Contexto"], ["b", "viñeta"]]],
+      ["EDUCACIÓN", [["edu", "Título", "Institución", "Fechas"]]],
+      ["CURSOS Y CERTIFICACIONES", [["b", "texto"]]],
+      ["IDIOMAS", [["kv", "Idioma", "nivel"]]]
+    ],
+    "keywords": "palabras clave separadas por coma para los metadatos del PDF"
+  },
+  "informe": {
+    "puesto": "nombre corto del puesto",
+    "empresa": "nombre de la empresa",
+    "palabras_clave_cubiertas": ["..."],
+    "palabras_clave_faltantes": ["requisitos del aviso que el candidato no tiene"],
+    "cambios": ["qué cambiaste y por qué, en frases cortas"],
+    "consejos": ["consejos concretos para esta postulación y este ATS"]
+  }
+}
+Tipos de ítem permitidos: "p" (párrafo), "kv" (categoría: valores), "job", "proj", "edu", "b" (viñeta).`;
+
+const user = `ATS DETECTADO: ${o.ats}${o.ats_tipo === 'portal' ? ' (portal de empleo)' : ''} (confianza ${o.ats_confianza})
+Consejos del ATS: ${o.ats_tips}
+Avisos de la extracción: ${o.avisos.join(' ') || 'ninguno'}
+
+OFERTA
+Título: ${o.oferta.titulo}
+Empresa: ${o.oferta.empresa}
+Ubicación: ${o.oferta.ubicacion}
+Tipo: ${o.oferta.tipo}
+Descripción:
+${o.oferta.descripcion}
+
+NOTAS DEL CANDIDATO PARA ESTA POSTULACIÓN: ${o.notas || 'ninguna'}
+
+LO QUE NO TENGO (no agregar):
+${f.noTengo.length ? f.noTengo.map(x => '- ' + x).join('\n') : '- (sin lista)'}
+
+CV FUENTE EN MARKDOWN (única fuente de verdad):
+${f.fuenteTexto}`;
+
+return [{ json: { body: { model: o.modelo, max_tokens: 8000, system, messages: [{ role: 'user', content: user }] } } }];

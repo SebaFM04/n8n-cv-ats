@@ -1,0 +1,20 @@
+// Comandos de sistema para crear la carpeta y generar PDF y DOCX
+function comandos(sistema, proyecto, carpeta, base) {
+  const pdf = `${carpeta}/${base}.pdf`;
+  const docx = `${carpeta}/${base}.docx`;
+  const win = p => p.replace(/\//g, '\\');
+  if (sistema === 'windows') {
+    return {
+      comandoMkdir: `if not exist "${win(carpeta)}" mkdir "${win(carpeta)}"`,
+      comando: `"${win(proyecto)}\\render.bat" "${win(carpeta)}\\cv.json" "${win(pdf)}" "${win(docx)}"`,
+      carpetaVisible: win(carpeta),
+    };
+  }
+  return {
+    comandoMkdir: `mkdir -p "${carpeta}"`,
+    comando: `sh "${proyecto}/render.sh" "${carpeta}/cv.json" "${pdf}" "${docx}"`,
+    carpetaVisible: carpeta,
+  };
+}
+const slugArchivo = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+const nombrePropio = s => String(s || '').toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
