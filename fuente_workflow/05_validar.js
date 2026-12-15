@@ -75,6 +75,7 @@ const informe = `# Informe de adaptación de CV
 **Empresa:** ${empresa}
 **Origen de la oferta:** ${o.origen}${o.url ? ` (${o.url})` : ''}
 **CV fuente:** ${f.origenCv}
+**Generado con:** ${$('Obtener entradas').first().json.motor === 'claude_code' ? 'Claude Code (tu suscripción)' : 'API de Anthropic'}
 **Fecha:** ${hoy}
 
 ## ATS detectado: ${o.ats}${o.ats_tipo === 'portal' ? ' (portal de empleo)' : ''}

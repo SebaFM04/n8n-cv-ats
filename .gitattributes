@@ -1,0 +1,9 @@
+# Los scripts de Windows van con CRLF, también en el zip de las releases
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+# Sin la carpeta de GitHub en el zip
+.github export-ignore
+.gitattributes export-ignore
+# El Claude falso de Linux tiene que quedar con LF
+pruebas/claude_falso/claude text eol=lf

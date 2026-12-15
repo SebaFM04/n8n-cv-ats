@@ -9,13 +9,13 @@ Un flujo de [n8n](https://n8n.io) que corre en tu PC y te ayuda a postularte a t
 
 También convierte tu CV en Markdown a PDF y DOCX sin usar IA.
 
-> Funciona en Windows 10 u 11. Necesitás una API key de Anthropic (se saca en [console.anthropic.com](https://console.anthropic.com)) solo para el modo que adapta el CV.
+> Funciona en Windows 10 u 11. Para adaptar el CV necesitás una de estas dos cosas: **Claude Code** con tu propia suscripción de Claude (Pro o Max), o una **API key de Anthropic** (se saca en [console.anthropic.com](https://console.anthropic.com)). Detectar el ATS y convertir el CV no usan IA.
 
 ## Instalación
 
-1. Bajá el proyecto: botón verde **Code > Download ZIP** y descomprimilo, o `git clone` si usás git.
+1. Bajá **`n8n-cv-ats.zip`** de la [última versión](https://github.com/SebaFM04/n8n-cv-ats/releases/latest) y descomprimilo donde quieras (por ejemplo en `Documentos`). Bajándolo de ahí se [actualiza solo](#actualizaciones-automáticas).
 2. Doble clic en **`instalar.bat`**. Instala lo que falte (Node.js, Python, n8n y las librerías para el PDF y el DOCX) e importa el flujo en n8n.
-3. Cuando te lo pida, pegá tu API key de Anthropic. Si apretás Enter sin pegar nada, la podés cargar después (ver [Cargar la API key](#cargar-o-cambiar-la-api-key)).
+3. Si vas a usar la API, pegá tu API key cuando te la pida. Si apretás Enter sin pegar nada, la podés cargar después (ver [Cargar la API key](#cargar-o-cambiar-la-api-key)). Si vas a usar tu suscripción, seguí [Con qué Claude](#con-qué-claude-adaptar-el-cv).
 4. Si el instalador dice que Node o Python "se instalaron pero esta ventana no los ve", cerrá la ventana y corré `instalar.bat` de nuevo.
 
 ## Tu CV
@@ -63,7 +63,7 @@ Teléfono · email · [linkedin.com/in/usuario](https://www.linkedin.com/in/usua
 2. En unos segundos se abre la página **`http://localhost:5678/webhook/cv`**.
 3. Elegí qué querés hacer:
    - **Detectar ATS**: pegá la URL de la oferta o subí la página guardada. Te dice qué ATS usa, con qué confianza y en qué se basó. Es gratis: no usa la API.
-   - **Adaptar mi CV**: lo mismo, más tu CV adaptado en PDF y DOCX. Usa la API de Claude.
+   - **Adaptar mi CV**: lo mismo, más tu CV adaptado en PDF y DOCX. Usa Claude: elegís si con Claude Code (tu suscripción) o con la API key.
    - **Convertir mi CV**: pasa tu CV en Markdown a PDF y DOCX sin cambiar nada. No usa IA.
 4. Opcional: subí otro CV en Markdown (si no, se usa `cv_maestro.md`) y escribí notas para la IA, por ejemplo "priorizá el backend".
 5. Al terminar, la página muestra el resultado y los botones para bajar el PDF, el DOCX y el informe. Todo queda guardado también en `salidas\<fecha>_<hora>_<empresa>_<puesto>\`.
@@ -98,6 +98,29 @@ Junta señales de la URL y del HTML de la oferta, y les da más peso a las más 
 
 La lista de ATS y portales está en [`scripts/ats_detector.js`](scripts/ats_detector.js).
 
+## Con qué Claude adaptar el CV
+
+En **Adaptar mi CV** la página te deja elegir. Recuerda tu última elección.
+
+**Claude Code con tu suscripción (Pro o Max).** No pagás aparte: usa los límites de uso de tu plan, los mismos que usás en claude.ai y en Claude Code.
+
+1. Instalá Claude Code siguiendo [code.claude.com](https://code.claude.com).
+2. En una terminal, corré `claude auth login` e iniciá sesión con tu cuenta de Claude.
+3. Listo. Cada vez que adaptás un CV, el flujo corre `claude -p` en tu PC, sin herramientas, sin tu configuración de Claude Code y en una carpeta vacía: solo recibe tu CV y la oferta. Si llegaste al límite de tu plan, la página te lo dice; esperá a que se renueve o usá la API.
+
+Cada persona usa su propio Claude Code y su propia cuenta. Este proyecto no comparte ni ofrece ningún login.
+
+**API key de Anthropic.** Se paga por uso, según los precios de la API. Seguí [Cargar o cambiar la API key](#cargar-o-cambiar-la-api-key).
+
+## Actualizaciones automáticas
+
+Cada vez que abrís `iniciar_n8n.bat`, se fija si hay una versión nueva en [Releases](https://github.com/SebaFM04/n8n-cv-ats/releases). Si la hay, la baja, la instala y reimporta el flujo antes de arrancar n8n. Tarda unos segundos y sin internet sigue con la versión que tenés.
+
+- **No toca** tu `cv_maestro.md`, la carpeta `salidas\` ni tu API key (que vive dentro de n8n).
+- **Para desactivarlo**, creá un archivo vacío llamado `no_actualizar.txt` en la carpeta del proyecto.
+- **Si clonaste con git** no se actualiza solo: usá `git pull`.
+- Si cambiaste a mano algún archivo del proyecto que no sea tu CV, la actualización lo pisa.
+
 ## Cargar o cambiar la API key
 
 1. Abrí `http://localhost:5678`.
@@ -122,11 +145,17 @@ El flujo no se edita en n8n: el código de cada nodo está en `fuente_workflow\`
    n8n publish:workflow --id=cvAtsWorkflow001
    ```
 
+### Versiones y releases
+
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) corre las pruebas en Windows y Linux en cada push y pull request. Cuando algo llega a `main` y las pruebas pasan, publica una release (`vAAAA.MM.DD.N`) con `n8n-cv-ats.zip`, que es lo que baja `actualizar.ps1`. Los cambios que solo tocan archivos `.md` no generan versión nueva.
+
 ### Pruebas
 
 - **Detección de ATS**: `node pruebas\probar_ats.js` (con `-v` muestra la evidencia). Usa páginas reales de ofertas que no se suben al repo; bajalas con `node pruebas\descargar_ats.js`. Las ofertas vencen: si alguna da 404, cambiá la URL en `pruebas\ats\urls.tsv`.
 - **Flujo completo sin gastar API**: `python pruebas\mock_claude.py` levanta una API de Claude simulada en `127.0.0.1:9999`. Armá una copia del workflow que apunte ahí con `python fuente_workflow\assemble.py pruebas\workflow_prueba.json http://127.0.0.1:9999/v1/messages` e importala. La respuesta simulada trae "Go" y "MCP" inventados a propósito: el informe tiene que marcarlos.
-- **Sin navegador**: la página llama a `POST /webhook/cv/procesar` (multipart con `modo` = `detectar`, `adaptar` o `convertir`, `url`, `notas` y los archivos `oferta` y `cv`) y responde JSON. Por ejemplo:
+- **Modo Claude Code sin gastar tu plan**: `node pruebas\probar_claude_code.js` prueba `scripts\claude_code.js` con un Claude Code falso (`pruebas\claude_falso\`). Para usarlo con n8n, definí `CV_CLAUDE_BIN` con la ruta a `pruebas\claude_falso\claude.cmd` antes de iniciarlo.
+- **Workflow armado**: `node pruebas\verificar_workflow.js` revisa que compile el código de cada nodo y que las conexiones estén bien.
+- **Sin navegador**: la página llama a `POST /webhook/cv/procesar` (multipart con `modo` = `detectar`, `adaptar` o `convertir`, `motor` = `claude_code` o `api`, `url`, `notas` y los archivos `oferta` y `cv`) y responde JSON. Por ejemplo:
   ```
   curl -X POST http://localhost:5678/webhook/cv/procesar -F modo=detectar -F url=https://jobs.lever.co/empresa/123
   ```
@@ -141,7 +170,10 @@ El flujo no se edita en n8n: el código de cada nodo está en `fuente_workflow\`
 | `scripts\md_parser.js`, `md_a_cvjson.js` | Pasan el CV en Markdown al formato intermedio `cv.json` |
 | `scripts\render_pdf.py`, `render_docx.js` | Generan el PDF y el DOCX desde `cv.json` |
 | `render.bat`, `convertir_md.bat` | Atajos para generar los archivos |
+| `scripts\claude_code.js` | Llama a Claude Code (`claude -p`) con tu suscripción |
 | `instalar.bat`, `instalar.ps1`, `iniciar_n8n.bat` | Instalación y arranque |
+| `actualizar.ps1` | Baja e instala la última release |
+| `.github\workflows\` | Pruebas y releases automáticas |
 | `cv_ejemplo.md` | CV de ejemplo con datos inventados |
 | `pruebas\` | API simulada, pruebas de detección y lista de ofertas de prueba |
 | `salidas\` | Una carpeta por postulación (no se sube a git) |
@@ -150,6 +182,8 @@ El flujo no se edita en n8n: el código de cada nodo está en `fuente_workflow\`
 
 - **"Unrecognized node type: executeCommand"**: abriste n8n sin `iniciar_n8n.bat`. Ese archivo habilita el nodo que genera el PDF.
 - **Error 401 en "Claude API"**: la API key está mal o no está cargada.
+- **"Claude Code no tiene la sesión iniciada"**: corré `claude auth login` en una terminal. Si dice que no lo encuentra, instalalo o indicá la ruta del ejecutable en la variable de entorno `CV_CLAUDE_BIN`.
+- **"Llegaste al límite de uso de tu plan"**: es el límite de tu suscripción de Claude. Esperá a que se renueve o elegí la API key.
 - **"Access to the file is not allowed"**: n8n solo puede escribir dentro de la carpeta del proyecto. Si la moviste, corré `instalar.bat` de nuevo.
 - **La página no abre o dice "webhook not registered"**: en el editor (`http://localhost:5678`), entrá al workflow "CV adaptado a ATS" y fijate que esté publicado.
 - **La página muestra un error**: dice en qué paso falló. Para ver el detalle, en el editor entrá a **Executions**.

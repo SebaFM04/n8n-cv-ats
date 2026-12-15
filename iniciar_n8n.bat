@@ -10,6 +10,15 @@ set "N8N_RESTRICT_FILE_ACCESS_TO=%PROJ%"
 set "N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=false"
 set "N8N_DIAGNOSTICS_ENABLED=false"
 set "GENERIC_TIMEZONE=America/Argentina/Buenos_Aires"
+rem Busca una version nueva en GitHub y la instala antes de arrancar.
+rem Va en un bloque entre parentesis porque cmd lo lee entero antes de correrlo:
+rem asi no importa que la actualizacion cambie este mismo archivo.
+if not "%~1"=="ya" (
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%PROJ%\actualizar.ps1"
+  if errorlevel 10 (
+    "%~f0" ya
+  )
+)
 echo.
 echo  n8n arrancando. En unos segundos se abre la pagina:
 echo    http://localhost:5678/webhook/cv

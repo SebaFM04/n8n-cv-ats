@@ -1,0 +1,103 @@
+# Pruebas en cada push y pull request. En main, si todo pasa, publica una release
+# con el zip que descargan los usuarios y que actualizar.ps1 instala solo.
+name: CI y release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'LICENSE']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    name: Pruebas (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Instalar dependencias
+        run: |
+          npm ci
+          python -m pip install --quiet reportlab
+          if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get install -y -qq fonts-liberation; fi
+
+      - name: Nada privado en el repo
+        run: |
+          prohibidos=$(git ls-files | grep -E '^(cv_maestro\.md|CLAUDE\.md|python_path\.txt|workflow_cv_ats\.json|pruebas/respuesta_claude_local\.json)$|^salidas/.+' | grep -v '^salidas/\.gitkeep$' || true)
+          if [ -n "$prohibidos" ]; then echo "Archivos que no deberían estar en git:"; echo "$prohibidos"; exit 1; fi
+          if git grep -nE 'sk-ant-[A-Za-z0-9_-]{20,}'; then echo "Hay algo que parece una API key"; exit 1; fi
+
+      - name: Armar y verificar el workflow
+        run: |
+          python fuente_workflow/assemble.py workflow_cv_ats.json
+          node pruebas/verificar_workflow.js workflow_cv_ats.json
+
+      - name: Detección de ATS
+        run: node pruebas/probar_ats.js
+
+      - name: Modo Claude Code (con un Claude falso)
+        run: node pruebas/probar_claude_code.js
+
+      - name: Convertir el CV de ejemplo a PDF y DOCX
+        run: |
+          mkdir -p prueba_salida
+          node scripts/md_a_cvjson.js cv_ejemplo.md prueba_salida/cv.json
+          python scripts/render_pdf.py prueba_salida/cv.json prueba_salida/cv.pdf
+          node scripts/render_docx.js prueba_salida/cv.json prueba_salida/cv.docx
+          head -c 5 prueba_salida/cv.pdf | grep -q '%PDF-'
+          test -s prueba_salida/cv.docx
+
+      - name: render.bat (como lo llama n8n)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          call render.bat prueba_salida\cv.json prueba_salida\cv2.pdf prueba_salida\cv2.docx
+          if not exist prueba_salida\cv2.pdf exit /b 1
+          if not exist prueba_salida\cv2.docx exit /b 1
+
+  release:
+    name: Publicar versión
+    needs: pruebas
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Armar el zip
+        id: zip
+        run: |
+          version="v$(date -u +%Y.%m.%d).${GITHUB_RUN_NUMBER}"
+          git archive --format=tar --prefix=n8n-cv-ats/ HEAD | tar -x
+          echo "$version" > n8n-cv-ats/VERSION
+          # Los .bat y .ps1 tienen que llegar con fin de línea de Windows
+          grep -q $'\r' n8n-cv-ats/iniciar_n8n.bat
+          zip -qr n8n-cv-ats.zip n8n-cv-ats
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Crear la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.zip.outputs.version }}" n8n-cv-ats.zip \
+            --title "${{ steps.zip.outputs.version }}" --generate-notes --target "$GITHUB_SHA"
