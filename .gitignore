@@ -27,3 +27,7 @@ pruebas/ats/*.html
 
 __pycache__/
 *.pyc
+pruebas/claude_falso/ultima_llamada.json
+no_actualizar.txt
+VERSION
+prueba_salida/

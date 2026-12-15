@@ -127,6 +127,15 @@ if ($LASTEXITCODE -ne 0) { throw "No se pudo armar el workflow." }
 & n8n.cmd import:workflow --input="$Proj\workflow_cv_ats.json"
 & n8n.cmd publish:workflow --id=cvAtsWorkflow001
 
+Paso "Claude Code (para adaptar el CV con tu suscripcion)"
+if (Tiene "claude") {
+    Write-Host "Claude Code esta instalado. Si todavia no iniciaste sesion, corre: claude auth login"
+} else {
+    Write-Host "No encontre Claude Code. Si queres adaptar el CV con tu suscripcion de Claude (Pro o Max)," -ForegroundColor Yellow
+    Write-Host "instalalo desde https://code.claude.com y despues corre: claude auth login" -ForegroundColor Yellow
+    Write-Host "Si vas a usar la API key, no hace falta."
+}
+
 Write-Host ""
 Write-Host "Listo. Ahora abri iniciar_n8n.bat y usa la pagina:" -ForegroundColor Green
 Write-Host "  http://localhost:5678/webhook/cv" -ForegroundColor Green

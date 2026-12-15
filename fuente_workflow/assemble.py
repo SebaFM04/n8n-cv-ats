@@ -108,6 +108,20 @@ claude = node("Claude API", "n8n-nodes-base.httpRequest", 4.2, {
     "options": {"timeout": 300000},
 }, -120, credentials={"httpHeaderAuth": {"id": "anthropicHeaderAuth", "name": "Anthropic API"}},
     retryOnFail=True, maxTries=2, waitBetweenTries=5000)
+# Claude Code (suscripción): guarda el pedido, corre claude -p y deja la respuesta con el formato de la API
+con_cc = node("¿Con Claude Code?", "n8n-nodes-base.if", 2.2, {
+    "conditions": {
+        "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 2},
+        "conditions": [{"id": str(uuid.uuid4()), "leftValue": "={{ $json.motor }}", "rightValue": "claude_code",
+                        "operator": {"type": "string", "operation": "equals"}}],
+        "combinator": "and"},
+    "options": {}}, -120)
+guardar_pedido = node("Guardar pedido para Claude Code", "n8n-nodes-base.readWriteFile", 1.1, {
+    "operation": "write", "fileName": "={{ $json.ruta }}", "dataPropertyName": "data", "options": {}}, -300)
+correr_cc = node("Claude Code", "n8n-nodes-base.executeCommand", 1,
+                 {"executeOnce": True, "command": "={{ $('Armar pedido a Claude').first().json.comando }}"}, -300)
+leer_cc = code_node("Leer respuesta de Claude Code", "09_claude_code.js", -300)
+claude["position"] = [correr_cc["position"][0], -120]
 validar = code_node("Validar respuesta de Claude", "05_validar.js", -120)
 convertir = code_node("Convertir MD sin cambios", "06_convertir.js", 120)
 convertir["position"] = [ats["position"][0], 120]
@@ -129,12 +143,13 @@ error_resp = node("Responder error", "n8n-nodes-base.respondToWebhook", 1.1, {
                     " : ($json.error && ($json.error.message || JSON.stringify($json.error)))) || 'Error desconocido').replace(/ \\[line \\d+\\]$/, '') }) }}",
     "options": {"responseCode": 500}}, 300)
 error_resp["executeOnce"] = True
-con_error = [entradas, leer_cv, fuente, ats, claude, validar, convertir, mkdir, render]
+con_error = [entradas, leer_cv, fuente, ats, claude, guardar_pedido, correr_cc, leer_cc, validar, convertir, mkdir, render]
 for n in con_error:
     n["onError"] = "continueErrorOutput"
 
 nodes = [pagina, leer_pagina, resp_pagina, archivo, validar_archivo, leer_archivo, resp_archivo,
-         procesar, entradas, leer_cv, fuente, si, ats, solo, resp_deteccion, prompt, claude, validar, convertir,
+         procesar, entradas, leer_cv, fuente, si, ats, solo, resp_deteccion, prompt, con_cc, guardar_pedido, correr_cc,
+         leer_cc, claude, validar, convertir,
          unificar, mkdir, archivos, guardar, render, listo, error_resp]
 
 
@@ -145,12 +160,14 @@ def link(*names):
 conn = {}
 for a, b in [(pagina, leer_pagina), (leer_pagina, resp_pagina),
              (archivo, validar_archivo), (validar_archivo, leer_archivo), (leer_archivo, resp_archivo),
-             (procesar, entradas), (entradas, leer_cv), (leer_cv, fuente), (fuente, si), (ats, solo), (prompt, claude),
+             (procesar, entradas), (entradas, leer_cv), (leer_cv, fuente), (fuente, si), (ats, solo), (prompt, con_cc),
+             (guardar_pedido, correr_cc), (correr_cc, leer_cc), (leer_cc, validar),
              (claude, validar), (validar, unificar), (convertir, unificar), (unificar, mkdir), (mkdir, archivos),
              (archivos, guardar), (guardar, render), (render, listo)]:
     conn[a["name"]] = {"main": link(b["name"])}
 conn[si["name"]] = {"main": link(ats["name"], convertir["name"])}
 conn[solo["name"]] = {"main": link(resp_deteccion["name"], prompt["name"])}
+conn[con_cc["name"]] = {"main": link(guardar_pedido["name"], claude["name"])}
 for n in con_error:
     conn[n["name"]]["main"].append([{"node": error_resp["name"], "type": "main", "index": 0}])
 

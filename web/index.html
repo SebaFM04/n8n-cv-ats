@@ -78,6 +78,10 @@
   summary { cursor: pointer; color: var(--acento); }
   pre { white-space: pre-wrap; background: var(--fondo); border: 1px solid var(--borde); border-radius: 8px; padding: 14px; font-size: 13px; max-height: 480px; overflow: auto; }
   a { color: var(--acento); }
+  .opciones { display: grid; gap: 8px; }
+  .opcion { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--borde); border-radius: 8px; padding: 10px 12px; cursor: pointer; }
+  .opcion:has(input:checked) { border-color: var(--acento); background: var(--acento-suave); }
+  .opcion input { margin-top: 4px; }
   [hidden] { display: none !important; }
   @media (max-width: 620px) { .modos { grid-template-columns: 1fr; } }
 </style>
@@ -113,6 +117,16 @@
       </label>
     </section>
 
+    <section id="bloque-motor" hidden>
+      <h2>Con qué Claude</h2>
+      <div class="opciones" role="radiogroup" aria-label="Con qué Claude">
+        <label class="opcion"><input type="radio" name="motor" value="claude_code" checked>
+          <span><b>Claude Code</b> con tu suscripción (Pro o Max). Sin costo extra. Necesita Claude Code instalado y con sesión iniciada.</span></label>
+        <label class="opcion"><input type="radio" name="motor" value="api">
+          <span><b>API key de Anthropic</b> cargada en n8n. Se paga por uso.</span></label>
+      </div>
+    </section>
+
     <section id="bloque-notas" hidden>
       <label class="campo" for="notas">Notas para la IA <span class="ayuda">(opcional)</span></label>
       <textarea id="notas" name="notas" placeholder="Ej: es full time, priorizá el backend."></textarea>
@@ -146,9 +160,16 @@ function elegirModo(m) {
   $('bloque-oferta').hidden = m === 'convertir';
   $('bloque-cv').hidden = m === 'detectar';
   $('bloque-notas').hidden = m !== 'adaptar';
+  $('bloque-motor').hidden = m !== 'adaptar';
   $('enviar-texto').textContent = TEXTOS[m].boton;
 }
 document.querySelectorAll('.modo').forEach(b => b.addEventListener('click', () => elegirModo(b.dataset.modo)));
+
+// Recordar con qué Claude prefiere trabajar
+const motorGuardado = localStorage.getItem('motor');
+if (motorGuardado) document.querySelectorAll('input[name=motor]').forEach(r => { r.checked = r.value === motorGuardado; });
+document.querySelectorAll('input[name=motor]').forEach(r => r.addEventListener('change', () => localStorage.setItem('motor', r.value)));
+const motorElegido = () => (document.querySelector('input[name=motor]:checked') || {}).value || 'claude_code';
 
 // Zonas para soltar archivos
 function prepararZona(zonaId, inputId) {
@@ -183,7 +204,7 @@ $('form').addEventListener('submit', async e => {
   datos.append('modo', modo);
   if (modo !== 'convertir') { datos.append('url', url); if (oferta) datos.append('oferta', oferta); }
   if (modo !== 'detectar' && $('archivo-cv').files[0]) datos.append('cv', $('archivo-cv').files[0]);
-  if (modo === 'adaptar') datos.append('notas', $('notas').value.trim());
+  if (modo === 'adaptar') { datos.append('notas', $('notas').value.trim()); datos.append('motor', motorElegido()); }
 
   const boton = $('enviar');
   boton.disabled = true;

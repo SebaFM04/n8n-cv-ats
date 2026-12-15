@@ -11,6 +11,8 @@ const item = $input.first();
 const form = item.json.body || item.json;
 const modoTexto = String(form.modo || 'adaptar').toLowerCase();
 const modo = modoTexto.includes('convertir') ? 'convertir' : modoTexto.includes('detectar') ? 'detectar' : 'adaptar';
+// Con qué Claude se adapta el CV: 'claude_code' (tu suscripción, vía claude -p) o 'api' (API key en n8n)
+const motor = String(form.motor || '').toLowerCase() === 'claude_code' ? 'claude_code' : 'api';
 const url = String(form.url || '').trim();
 const notas = String(form.notas || '').trim();
 
@@ -37,6 +39,6 @@ if (modo !== 'convertir' && !html) {
 }
 
 return [{ json: {
-  ...config, modo, url, notas, html, md, mdNombre,
+  ...config, modo, motor, url, notas, html, md, mdNombre,
   origen: html ? (url && !Object.keys(item.binary || {}).some(k => /\.html?$/i.test(item.binary[k].fileName || '')) ? 'URL' : 'archivo HTML') : '',
 } }];

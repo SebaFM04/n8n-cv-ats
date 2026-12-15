@@ -63,4 +63,35 @@ ${f.noTengo.length ? f.noTengo.map(x => '- ' + x).join('\n') : '- (sin lista)'}
 CV FUENTE EN MARKDOWN (única fuente de verdad):
 ${f.fuenteTexto}`;
 
-return [{ json: { body: { model: o.modelo, max_tokens: 8000, system, messages: [{ role: 'user', content: user }] } } }];
+const e = $('Obtener entradas').first().json;
+const body = { model: o.modelo, max_tokens: 8000, system, messages: [{ role: 'user', content: user }] };
+if (e.motor !== 'claude_code') return [{ json: { motor: 'api', body } }];
+
+// Claude Code (suscripción): el pedido viaja en un archivo que scripts/claude_code.js lee y borra
+const lista = { type: 'array', items: { type: 'string' } };
+const item = { type: 'array', items: { type: 'string' }, minItems: 2 };
+const schema = {
+  type: 'object', additionalProperties: false, required: ['cv', 'informe'],
+  properties: {
+    cv: { type: 'object', additionalProperties: false, required: ['headline', 'sections', 'keywords'], properties: {
+      headline: { type: 'string' },
+      keywords: { type: 'string' },
+      sections: { type: 'array', items: { type: 'array', minItems: 2, maxItems: 2,
+        items: { anyOf: [{ type: 'string' }, { type: 'array', items: item }] } } },
+    } },
+    informe: { type: 'object', additionalProperties: false,
+      required: ['puesto', 'empresa', 'palabras_clave_cubiertas', 'palabras_clave_faltantes', 'cambios', 'consejos'],
+      properties: { puesto: { type: 'string' }, empresa: { type: 'string' }, palabras_clave_cubiertas: lista,
+        palabras_clave_faltantes: lista, cambios: lista, consejos: lista } },
+  },
+};
+const ruta = `${o.proyecto}/salidas/.pedido_${Date.now()}.json`;
+const win = x => x.replace(/\//g, '\\');
+const comando = o.sistema === 'windows'
+  ? `node "${win(o.proyecto)}\\scripts\\claude_code.js" "${win(ruta)}"`
+  : `node "${o.proyecto}/scripts/claude_code.js" "${ruta}"`;
+const pedido = JSON.stringify({ system, user, schema, model: o.modelo });
+return [{
+  json: { motor: 'claude_code', ruta, comando },
+  binary: { data: await this.helpers.prepareBinaryData(Buffer.from(pedido, 'utf8'), 'pedido.json', 'application/json') },
+}];
