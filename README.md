@@ -1,5 +1,7 @@
 # CV adaptado a ATS con n8n
 
+*[English version](README.en.md)*
+
 Un flujo de [n8n](https://n8n.io) que corre en tu PC y te ayuda a postularte a trabajos:
 
 1. **Detecta qué ATS usa la oferta** (Workday, Greenhouse, Lever, SuccessFactors, Teamtailor, HiringRoom y unos 25 más), o si está publicada en un portal como LinkedIn o Computrabajo.
@@ -54,6 +56,7 @@ Teléfono · email · [linkedin.com/in/usuario](https://www.linkedin.com/in/usua
 ```
 
 - El bloque `<!-- NO_TENGO ... -->` le dice a la IA qué no poner aunque el aviso lo pida. No aparece en el PDF.
+- Los títulos de sección y los meses pueden estar en español o en inglés (`EXPERIENCE`, `EDUCATION`, etc.).
 - El nombre y los datos de contacto siempre salen de tu CV: la IA no los puede tocar.
 - Al convertir, se saca el formato Markdown, los enlaces quedan como texto visible, las fechas pasan a MM/AAAA y los guiones largos a guiones simples.
 
@@ -62,11 +65,11 @@ Teléfono · email · [linkedin.com/in/usuario](https://www.linkedin.com/in/usua
 1. Doble clic en **`iniciar_n8n.bat`** y dejá esa ventana abierta.
 2. En unos segundos se abre la página **`http://localhost:5678/webhook/cv`**.
 3. Elegí qué querés hacer:
-   - **Detectar ATS**: pegá la URL de la oferta o subí la página guardada. Te dice qué ATS usa, con qué confianza y en qué se basó. Es gratis: no usa la API.
+   - **Detectar ATS**: pegá la URL de la oferta o subí la página guardada. Te dice qué ATS usa, con qué confianza y en qué se basó. Es gratis: no usa IA.
    - **Adaptar mi CV**: lo mismo, más tu CV adaptado en PDF y DOCX. Usa Claude: elegís si con Claude Code (tu suscripción) o con la API key.
    - **Convertir mi CV**: pasa tu CV en Markdown a PDF y DOCX sin cambiar nada. No usa IA.
 4. Opcional: subí otro CV en Markdown (si no, se usa `cv_maestro.md`) y escribí notas para la IA, por ejemplo "priorizá el backend".
-5. Al terminar, la página muestra el resultado y los botones para bajar el PDF, el DOCX y el informe. Todo queda guardado también en `salidas\<fecha>_<hora>_<empresa>_<puesto>\`.
+5. Al terminar, la página muestra el resultado y los botones para bajar el PDF, el DOCX y el informe. Todo queda guardado también en `salidas\<fecha>_<hora>_<empresa>_<puesto>\` (al convertir, en `salidas\<fecha>_<hora>_CV_convertido\`).
 
 **Antes de mandar el CV, mirá la sección "Revisar antes de mandar"**: lista los términos que puso la IA y que no están en tu CV.
 
@@ -92,7 +95,7 @@ Junta señales de la URL y del HTML de la oferta, y les da más peso a las más 
 | La página carga imágenes o estilos del ATS | `teamtailor-cdn.com`, `ashbyprd.com` | medio |
 | El nombre del ATS aparece en el texto | "experiencia con Workday" | bajo, solo no alcanza |
 
-- Si la oferta está en un portal (LinkedIn, Computrabajo, Bumeran, ZonaJobs, Get on Board, Indeed, Glassdoor), lo indica. Si el botón "Postularme" lleva a otro sitio, lo abre una vez para buscar el ATS real.
+- Si la oferta está en un portal (LinkedIn, Computrabajo, Bumeran, ZonaJobs, Get on Board, Indeed, Glassdoor), lo indica. Si con la página sola no llega a confianza alta y el botón "Postularme" lleva a otro sitio, abre ese enlace una vez para buscar el ATS real.
 - LinkedIn no muestra ese enlace sin iniciar sesión: en ese caso el informe te pide que pegues la URL a la que te lleva el botón.
 - El informe dice la confianza (alta, media o baja) y en qué señales se basó.
 
@@ -106,7 +109,7 @@ En **Adaptar mi CV** la página te deja elegir. Recuerda tu última elección.
 
 1. Instalá Claude Code siguiendo [code.claude.com](https://code.claude.com).
 2. En una terminal, corré `claude auth login` e iniciá sesión con tu cuenta de Claude.
-3. Listo. Cada vez que adaptás un CV, el flujo corre `claude -p` en tu PC, sin herramientas, sin tu configuración de Claude Code y en una carpeta vacía: solo recibe tu CV y la oferta. Si llegaste al límite de tu plan, la página te lo dice; esperá a que se renueve o usá la API.
+3. Listo. Cada vez que adaptás un CV, el flujo corre `claude -p` en tu PC, en una carpeta vacía, sin herramientas y en modo seguro: no carga tus `CLAUDE.md`, memorias, skills, plugins, hooks ni servidores MCP. Recibe tu CV, la oferta y los datos básicos que Claude Code agrega siempre (como el sistema operativo y la cuenta con la que iniciaste sesión). Si llegaste al límite de tu plan, la página te lo dice; esperá a que se renueve o usá la API.
 
 Cada persona usa su propio Claude Code y su propia cuenta. Este proyecto no comparte ni ofrece ningún login.
 
@@ -114,7 +117,7 @@ Cada persona usa su propio Claude Code y su propia cuenta. Este proyecto no comp
 
 ## Actualizaciones automáticas
 
-Cada vez que abrís `iniciar_n8n.bat`, se fija si hay una versión nueva en [Releases](https://github.com/SebaFM04/n8n-cv-ats/releases). Si la hay, la baja, la instala y reimporta el flujo antes de arrancar n8n. Tarda unos segundos y sin internet sigue con la versión que tenés.
+Cada vez que abrís `iniciar_n8n.bat`, se fija si hay una versión nueva en [Releases](https://github.com/SebaFM04/n8n-cv-ats/releases). Si la hay, la baja, la instala y reimporta el flujo antes de arrancar n8n. Puede tardar hasta un minuto. Sin internet, sigue con la versión que tenés.
 
 - **No toca** tu `cv_maestro.md`, la carpeta `salidas\` ni tu API key (que vive dentro de n8n).
 - **Para desactivarlo**, creá un archivo vacío llamado `no_actualizar.txt` en la carpeta del proyecto.
@@ -131,7 +134,7 @@ La key queda cifrada dentro de n8n, nunca en la carpeta del proyecto.
 
 ## Cambiar el modelo
 
-El modelo (por defecto `claude-sonnet-5-5`) está arriba de todo en [`fuente_workflow/01_entradas.js`](fuente_workflow/01_entradas.js). Si lo cambiás, volvé a correr `instalar.bat` para reimportar el flujo.
+El modelo (por defecto `claude-sonnet-5-5`) está arriba de todo en [`fuente_workflow/01_entradas.js`](fuente_workflow/01_entradas.js). Se usa tanto con la API como con Claude Code. Si lo cambiás, volvé a correr `instalar.bat` para reimportar el flujo.
 
 ## Para desarrolladores
 
@@ -147,7 +150,7 @@ El flujo no se edita en n8n: el código de cada nodo está en `fuente_workflow\`
 
 ### Versiones y releases
 
-GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) corre las pruebas en Windows y Linux en cada push y pull request. Cuando algo llega a `main` y las pruebas pasan, publica la release **n8n-ats-Passthrough vMAYOR.MENOR.PARCHE** con `n8n-cv-ats.zip`, que es lo que baja `actualizar.ps1`. Los cambios que solo tocan archivos `.md` no generan versión nueva.
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) corre las pruebas en Windows y Linux en cada push y pull request. Cuando algo llega a `main` y las pruebas pasan, publica la release **n8n-ats-Passthrough vMAYOR.MENOR.PARCHE** con `n8n-cv-ats.zip`, que es lo que baja `actualizar.ps1`. Las notas de cada release listan los cambios desde la versión anterior, tomados de los mensajes de commit. Los cambios que solo tocan archivos `.md` no generan versión nueva.
 
 El número sube según los mensajes de commit desde la última versión ([`.github/siguiente_version.js`](.github/siguiente_version.js)):
 
@@ -183,7 +186,7 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 | `scripts\claude_code.js` | Llama a Claude Code (`claude -p`) con tu suscripción |
 | `instalar.bat`, `instalar.ps1`, `iniciar_n8n.bat` | Instalación y arranque |
 | `actualizar.ps1` | Baja e instala la última release |
-| `.github\workflows\` | Pruebas y releases automáticas |
+| `.github\` | Pruebas, releases y cálculo de la versión |
 | `cv_ejemplo.md` | CV de ejemplo con datos inventados |
 | `pruebas\` | API simulada, pruebas de detección y lista de ofertas de prueba |
 | `salidas\` | Una carpeta por postulación (no se sube a git) |
