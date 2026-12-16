@@ -78,6 +78,24 @@ const SINTETICOS = [
       for (const a of r.avisos) console.log('        ! ' + a);
     }
   }
+  // ATS que no está en la lista: candidatos para agregarlo, y la lista propia del usuario (ats_propios.json)
+  const chequear = (desc, ok, detalle) => { if (!ok) fallas++; console.log(`${ok ? 'OK  ' : 'FALLA'} [lista propia] ${desc}${ok ? '' : `  ${detalle}`}`); };
+  const desconocida = pagina('<link href="https://fonts.googleapis.com/css2?family=Inter" rel="stylesheet">'
+    + '<script src="https://www.googletagmanager.com/gtag/js"></script><form action="https://api.ejemplo-ats.io/apply/123"><button>Enviar</button></form>');
+  const urlDesconocida = 'https://jobs.ejemplo-ats.io/empresa/oferta/1';
+  let r = detectarAts({ url: urlDesconocida, html: desconocida });
+  chequear('ATS desconocido da "No identificado"', r.nombre === 'No identificado', r.nombre);
+  chequear('propone el dominio como candidato', r.candidatos.some(c => c.dominio === 'ejemplo-ats.io'), JSON.stringify(r.candidatos));
+  chequear('no propone CDNs ni analítica', !r.candidatos.some(c => /google/.test(c.dominio)), JSON.stringify(r.candidatos));
+  const propios = [{ nombre: 'Ejemplo ATS', dominios: ['ejemplo-ats.io'] }];
+  r = detectarAts({ url: urlDesconocida, html: desconocida, propios });
+  chequear('con la lista propia lo reconoce', r.nombre === 'Ejemplo ATS' && r.confianza === 'alta' && r.propio, `${r.nombre} ${r.confianza} propio=${r.propio}`);
+  chequear('un ATS reconocido no trae candidatos', r.candidatos.length === 0, JSON.stringify(r.candidatos));
+  r = detectarAts({ url: 'https://jobs.orbioai.co/sites/ypf/analista/0eb865e6', html: '' });
+  chequear('Orbio AI está en la lista', r.nombre === 'Orbio AI', r.nombre);
+  r = detectarAts({ url: urlDesconocida, html: desconocida, propios: [{ nombre: 'Roto' }, null, 'x'] });
+  chequear('una lista propia mal armada no rompe nada', r.nombre === 'No identificado', r.nombre);
+
   console.log(fallas ? `\n${fallas} falla(s)` : '\nTodo OK');
   process.exit(fallas ? 1 : 0);
 })();

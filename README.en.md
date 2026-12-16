@@ -71,6 +71,7 @@ Phone · email · [linkedin.com/in/user](https://www.linkedin.com/in/user/)
 3. Choose what you want to do in the menu on the left (each section keeps its last result while the page is open):
    - **Detectar ATS** (detect ATS): paste the posting URL or upload the saved page. It tells you which ATS it uses, with what confidence and why. Free: it does not use AI.
    - **Adaptar mi CV** (tailor my CV): the same, plus your tailored CV as PDF and DOCX. It uses Claude: you choose Claude Code (your subscription) or the API key.
+   - **Mis ATS** (my ATSs): the systems you added yourself when a posting came out "No identificado".
    - **Editar mi CV** (edit my CV): change your master CV with the form. **Guardar y ver PDF** (save and view PDF) saves it and creates the PDF and the DOCX.
    - **Convertir mi CV** (convert my CV): turns your Markdown CV into PDF and DOCX without changing anything. No AI.
 4. Optional: upload a different Markdown CV (otherwise `cv_maestro.md` is used) and write notes for the AI, for example "priorizá el backend" (focus on backend).
@@ -107,6 +108,14 @@ It collects signals from the posting URL and its HTML, and gives more weight to 
 - The report states the confidence (high, medium or low) and the signals it was based on.
 
 The list of ATSs and job boards is in [`scripts/ats_detector.js`](scripts/ats_detector.js).
+
+### When it says "No identificado" (not identified)
+
+There are many small ATSs the list does not know. If you know which one it is:
+
+- Below the result you get **¿Sabés qué ATS es?** (do you know which ATS it is?), with the posting's domains that could be the ATS (the URL, the apply button, forms and scripts from other sites, ignoring fonts, analytics and CDNs). Pick one, type the name and click **Guardar en mi lista** (save to my list). From then on, detection recognizes it with high confidence.
+- Your list is saved in `ats_propios.json` (not committed) and you can view, add to or clean it in **Mis ATS** (my ATSs), in the menu.
+- **Proponer para todos** (suggest for everyone) opens GitHub with a prefilled issue to add it to the built-in list. It only carries the name and the domain, never the posting URL (it may contain codes tied to you). You send it yourself, with your account.
 
 ## Which Claude to use
 
@@ -177,10 +186,11 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 - **Posting download**: `node pruebas\probar_descarga.js` starts a local server with sample pages (static, JavaScript-loaded and anti-bot) and tests `scripts\descargar_pagina.js` without internet.
 - **Claude Code mode without using your plan**: `node pruebas\probar_claude_code.js` tests `scripts\claude_code.js` with a fake Claude Code (`pruebas\claude_falso\`). To use it with n8n, set `CV_CLAUDE_BIN` to the path of `pruebas\claude_falso\claude.cmd` before starting it.
 - **Built workflow**: `node pruebas\verificar_workflow.js` checks that every node's code compiles and that the connections are valid.
-- **Without a browser**: the page calls `POST /webhook/cv/procesar` (multipart with `modo` = `detectar`, `adaptar` or `convertir`, `motor` = `claude_code` or `api`, `url`, `notas` and the files `oferta` and `cv`) and gets JSON back. For example: The CV editor uses `GET /webhook/cv/maestro` (returns `{ok, existe, md}`) and `POST /webhook/cv/maestro` (multipart with `md`; backs up the previous version in `historial_cv\`).
+- **Without a browser**: the page calls `POST /webhook/cv/procesar` (multipart with `modo` = `detectar`, `adaptar` or `convertir`, `motor` = `claude_code` or `api`, `url`, `notas` and the files `oferta` and `cv`) and gets JSON back. For example:
   ```
   curl -X POST http://localhost:5678/webhook/cv/procesar -F modo=detectar -F url=https://jobs.lever.co/company/123
   ```
+  The CV editor uses `GET /webhook/cv/maestro` (returns `{ok, existe, md}`) and `POST /webhook/cv/maestro` (multipart with `md`; backs up the previous version in `historial_cv\`). Your ATS list uses `GET /webhook/cv/ats` and `POST /webhook/cv/ats` (multipart with `accion` = `agregar` or `borrar`, `nombre`, `dominio` and `tips`).
 
 ### Structure
 
@@ -200,6 +210,7 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 | `cv_ejemplo.md` | Sample CV with made-up data |
 | `pruebas\` | Fake APIs, detection tests and the list of test postings |
 | `salidas\` | One folder per application (not committed to git) |
+| `ats_propios.json` | Your ATS list, the one you build from the page (not committed) |
 | `historial_cv\` | Previous versions of your CV, one each time you save from the page (not committed) |
 
 ## Troubleshooting

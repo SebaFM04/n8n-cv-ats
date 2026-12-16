@@ -1,6 +1,7 @@
 # Datos personales: nunca van al repo
 cv_maestro.md
 historial_cv/
+ats_propios.json
 *.cv.md
 _obsoleto/
 salidas/*
