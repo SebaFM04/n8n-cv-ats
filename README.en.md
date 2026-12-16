@@ -116,6 +116,30 @@ There are many small ATSs the list does not know. If you know which one it is:
 - Below the result you get **¿Sabés qué ATS es?** (do you know which ATS it is?), with the posting's domains that could be the ATS (the URL, the apply button, forms and scripts from other sites, ignoring fonts, analytics and CDNs). Pick one, type the name and click **Guardar en mi lista** (save to my list). From then on, detection recognizes it with high confidence.
 - Your list is saved in `ats_propios.json` (not committed) and you can view, add to or clean it in **Mis ATS** (my ATSs), in the menu.
 - **Proponer para todos** (suggest for everyone) opens GitHub with a prefilled issue to add it to the built-in list. It only carries the name and the domain, never the posting URL (it may contain codes tied to you). You send it yourself, with your account.
+- When adding it you can pick **how it works** (see profiles below). If you don't know, it stays on the standard format.
+
+### Profiles: how the CV is written for each ATS
+
+Each ATS has a profile, and the profile's rules go into the request to Claude, always below the rule of not making anything up:
+
+| Profile | ATSs | What changes in the CV |
+|---|---|---|
+| Classic parser and exact keyword search | Workday, SAP SuccessFactors, iCIMS, Oracle Taleo, Avature, Jobvite, BrassRing, UKG | The posting's words in the exact same form, acronyms with their long form ("Integración Continua (CI/CD)"), each keyword in skills and in a bullet, minimal format. Upload the DOCX. |
+| AI skill matching | Eightfold AI, Orbio AI, Manatal, Gupy | Each skill next to what you did with it, a summary of how you fit, skills grouped by category. |
+| Candidate database the recruiter searches and reads | Greenhouse, Lever, Teamtailor, Ashby, Workable, SmartRecruiters, HiringRoom and others | Keywords in the headline and summary (top third of the page), short bullets starting with a verb, one page if possible. |
+| Job board | LinkedIn, Computrabajo, Bumeran, ZonaJobs, Get on Board, Indeed, Glassdoor | Headline matching the posting's job title so it matches your profile on the platform. |
+| Standard format | Unidentified ATS | A bit of everything, so it works anywhere. |
+
+The page shows the profile in the detection result, with the rules passed to Claude.
+
+### Posting keyword coverage
+
+Without AI, the flow looks in the posting for the technologies and skills in a dictionary (with synonyms and acronyms: "unit testing" is "pruebas unitarias", "RESTful" is "REST") and compares them with your CV:
+
+- **In Detectar** (detect): how many your master CV has and which it didn't find. If you know one and didn't list it, add it in **Editar mi CV** before tailoring.
+- **In Adaptar** (tailor): of the ones you have, how many made it into the tailored CV, and which were lost. It also passes both lists to Claude, so it knows what to use and what not to add.
+
+The dictionary is in [`scripts/cobertura.js`](scripts/cobertura.js). It only groups true synonyms: "Scrum" does not count as "agile methodologies" and "NUnit" does not count as "unit tests".
 
 ## Which Claude to use
 
@@ -182,6 +206,7 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 
 - **ATS detection**: `node pruebas\probar_ats.js` (`-v` shows the evidence). It uses real posting pages that are not committed; download them with `node pruebas\descargar_ats.js`. Postings expire: if one returns 404, change its URL in `pruebas\ats\urls.tsv`.
 - **Full workflow without spending on the API**: `python pruebas\mock_claude.py` starts a fake Claude API on `127.0.0.1:9999`. Build a copy of the workflow that points there with `python fuente_workflow\assemble.py pruebas\workflow_prueba.json http://127.0.0.1:9999/v1/messages` and import it. The fake response includes "Go" and "MCP" on purpose: the report must flag them.
+- **Coverage**: `node pruebas\probar_cobertura.js` tests the keyword dictionary, synonyms and common words that are not technologies ("the rest of the team" is not REST).
 - **CV editor**: `node pruebas\probar_editor_cv.js` checks that moving the CV into the form and back to Markdown changes nothing in the PDF (with `cv_ejemplo.md` and, if present, your `cv_maestro.md`, without printing its content).
 - **Posting download**: `node pruebas\probar_descarga.js` starts a local server with sample pages (static, JavaScript-loaded and anti-bot) and tests `scripts\descargar_pagina.js` without internet.
 - **Claude Code mode without using your plan**: `node pruebas\probar_claude_code.js` tests `scripts\claude_code.js` with a fake Claude Code (`pruebas\claude_falso\`). To use it with n8n, set `CV_CLAUDE_BIN` to the path of `pruebas\claude_falso\claude.cmd` before starting it.
@@ -198,7 +223,8 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 |---|---|
 | `web\index.html` | The web page (served by n8n at `/webhook/cv`) |
 | `fuente_workflow\` | Code of the workflow nodes and `assemble.py`, which builds the workflow |
-| `scripts\ats_detector.js` | ATS and job board detection |
+| `scripts\ats_detector.js` | ATS and job board detection, and each one's profile |
+| `scripts\cobertura.js` | Posting keywords and how many your CV covers |
 | `scripts\md_parser.js`, `md_a_cvjson.js` | Turn the Markdown CV into the intermediate `cv.json` format |
 | `scripts\render_pdf.py`, `render_docx.js` | Generate the PDF and the DOCX from `cv.json` |
 | `render.bat`, `convertir_md.bat` | Shortcuts to generate the files |

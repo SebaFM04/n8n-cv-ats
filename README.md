@@ -114,6 +114,30 @@ Hay muchos ATS chicos que la lista no conoce. Si sabés cuál es:
 - Debajo del resultado aparece **¿Sabés qué ATS es?**, con los dominios de la oferta que podrían ser el ATS (la URL, el botón de postulación, formularios y scripts de otros sitios, sin contar fuentes, analítica ni CDNs). Elegí uno, poné el nombre y tocá **Guardar en mi lista**. Desde ahí, la detección lo reconoce con confianza alta.
 - Tu lista se guarda en `ats_propios.json` (no se sube a git) y la ves, completás o limpiás en **Mis ATS**, en el menú.
 - **Proponer para todos** abre GitHub con un pedido ya escrito para sumarlo a la lista de siempre. Solo lleva el nombre y el dominio, nunca la URL de la oferta (puede traer códigos tuyos). Lo mandás vos, con tu cuenta.
+- Al agregarlo podés elegir **cómo trabaja** (ver perfiles abajo). Si no sabés, queda en formato estándar.
+
+### Perfiles: cómo se escribe el CV según el ATS
+
+Cada ATS tiene un perfil, y las reglas del perfil van en el pedido a Claude, siempre por debajo de la regla de no inventar nada:
+
+| Perfil | ATS | Qué cambia en el CV |
+|---|---|---|
+| Parser clásico y búsqueda por palabras exactas | Workday, SAP SuccessFactors, iCIMS, Oracle Taleo, Avature, Jobvite, BrassRing, UKG | Palabras del aviso con la misma forma exacta, siglas con su forma larga ("Integración Continua (CI/CD)"), cada palabra clave en habilidades y en una viñeta, formato mínimo. Conviene subir el DOCX. |
+| Matching por habilidades con IA | Eightfold AI, Orbio AI, Manatal, Gupy | Cada habilidad junto con lo que hiciste con ella, perfil que resume cómo encajás, habilidades agrupadas por categoría. |
+| Base de candidatos que el reclutador busca y lee | Greenhouse, Lever, Teamtailor, Ashby, Workable, SmartRecruiters, HiringRoom y otros | Palabras clave en el titular y el perfil (primer tercio de la hoja), viñetas cortas con verbo, una página si se puede. |
+| Portal de empleo | LinkedIn, Computrabajo, Bumeran, ZonaJobs, Get on Board, Indeed, Glassdoor | Titular igual al puesto del aviso para que coincida con tu perfil de la plataforma. |
+| Formato estándar | ATS no identificado | Un poco de todo, para que sirva en cualquiera. |
+
+La página muestra el perfil en el resultado de la detección, con las reglas que se le pasan a Claude.
+
+### Cobertura de palabras del aviso
+
+Sin usar IA, el flujo busca en el aviso las tecnologías y habilidades de un diccionario (con sinónimos y siglas: "unit testing" es "pruebas unitarias", "RESTful" es "REST") y las compara con tu CV:
+
+- **En Detectar**: cuántas tiene tu CV maestro y cuáles no encontró. Si sabés alguna y no la pusiste, agregala en **Editar mi CV** antes de adaptar.
+- **En Adaptar**: de las que tenés, cuántas quedaron en el CV adaptado, y cuáles se perdieron. También le pasa a Claude las dos listas, así sabe qué usar y qué no agregar.
+
+El diccionario está en [`scripts/cobertura.js`](scripts/cobertura.js). Solo junta sinónimos de verdad: "Scrum" no cuenta como "metodologías ágiles" ni "NUnit" como "pruebas unitarias".
 
 ## Con qué Claude adaptar el CV
 
@@ -180,6 +204,7 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 
 - **Detección de ATS**: `node pruebas\probar_ats.js` (con `-v` muestra la evidencia). Usa páginas reales de ofertas que no se suben al repo; bajalas con `node pruebas\descargar_ats.js`. Las ofertas vencen: si alguna da 404, cambiá la URL en `pruebas\ats\urls.tsv`.
 - **Flujo completo sin gastar API**: `python pruebas\mock_claude.py` levanta una API de Claude simulada en `127.0.0.1:9999`. Armá una copia del workflow que apunte ahí con `python fuente_workflow\assemble.py pruebas\workflow_prueba.json http://127.0.0.1:9999/v1/messages` e importala. La respuesta simulada trae "Go" y "MCP" inventados a propósito: el informe tiene que marcarlos.
+- **Cobertura**: `node pruebas\probar_cobertura.js` prueba el diccionario de palabras clave, sinónimos y palabras comunes que no son tecnologías ("the rest of the team" no es REST).
 - **Editor del CV**: `node pruebas\probar_editor_cv.js` prueba que pasar el CV al formulario y volver a Markdown no cambie nada del PDF (con `cv_ejemplo.md` y, si existe, con tu `cv_maestro.md`, sin mostrar su contenido).
 - **Descarga de ofertas**: `node pruebas\probar_descarga.js` levanta un servidor local con páginas de ejemplo (estática, con JavaScript y con control anti-bots) y prueba `scripts\descargar_pagina.js` sin internet.
 - **Modo Claude Code sin gastar tu plan**: `node pruebas\probar_claude_code.js` prueba `scripts\claude_code.js` con un Claude Code falso (`pruebas\claude_falso\`). Para usarlo con n8n, definí `CV_CLAUDE_BIN` con la ruta a `pruebas\claude_falso\claude.cmd` antes de iniciarlo.
@@ -196,7 +221,8 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 |---|---|
 | `web\index.html` | La página web (la sirve n8n en `/webhook/cv`) |
 | `fuente_workflow\` | Código de los nodos del flujo y `assemble.py`, que arma el workflow |
-| `scripts\ats_detector.js` | Detección del ATS y del portal |
+| `scripts\ats_detector.js` | Detección del ATS y del portal, y perfil de cada uno |
+| `scripts\cobertura.js` | Palabras clave del aviso y cuántas cubre tu CV |
 | `scripts\md_parser.js`, `md_a_cvjson.js` | Pasan el CV en Markdown al formato intermedio `cv.json` |
 | `scripts\render_pdf.py`, `render_docx.js` | Generan el PDF y el DOCX desde `cv.json` |
 | `render.bat`, `convertir_md.bat` | Atajos para generar los archivos |

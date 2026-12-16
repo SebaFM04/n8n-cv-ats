@@ -72,6 +72,11 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip { padding: 3px 10px; border-radius: 99px; font-size: 13px; background: var(--gris-suave); }
   .chip.si { background: var(--ok-suave); color: var(--ok); }
+  .chip.perdida { background: var(--alerta-suave); color: var(--alerta); }
+  .barra-cob { height: 8px; border-radius: 99px; background: var(--gris-suave); overflow: hidden; margin: 8px 0 14px; }
+  .barra-cob span { display: block; height: 100%; background: var(--ok); }
+  .cifra { font-size: 28px; font-weight: 700; }
+  .ed-campo select { width: 100%; padding: 9px 10px; border: 1px solid var(--borde); border-radius: 8px; font: inherit; background: var(--tarjeta); color: var(--texto); }
   .descargas { display: flex; gap: 10px; flex-wrap: wrap; }
   .ruta { font-family: Consolas, monospace; font-size: 13px; color: var(--suave); word-break: break-all; margin-top: 10px; }
   details { margin-top: 14px; }
@@ -235,6 +240,8 @@
         <div class="ed-grilla">
           <div class="ed-campo"><label>Nombre del ATS</label><input type="text" data-campo="nombre" placeholder="Ej: Orbio AI"></div>
           <div class="ed-campo"><label>Dominio</label><input type="text" data-campo="dominio" placeholder="Ej: orbioai.co o la URL de la oferta"></div>
+          <div class="ed-campo ancho"><label>Cómo trabaja (cambia cómo se escribe el CV)</label><select data-campo="perfil" id="ats-perfil">
+            <option value="estandar">No sé: formato estándar</option></select></div>
           <div class="ed-campo ancho"><label>Consejo para tu CV (opcional)</label><textarea data-campo="tips" rows="2" placeholder="Ej: Autocompleta el formulario desde el CV: revisá cada campo."></textarea></div>
         </div>
         <div class="acciones"><button type="button" class="boton" data-ats-guardar>Guardar en mi lista</button>
@@ -641,8 +648,37 @@ function bloqueAts(a, oferta, avisos) {
   if (a.enlace) h += `<p>Enlace de postulación: <a href="${esc(a.enlace)}" target="_blank" rel="noopener">${esc(a.enlace)}</a></p>`;
   if (a.evidencia && a.evidencia.length) h += `<h3>En qué me basé</h3>${lista(a.evidencia)}`;
   if (a.tips) h += `<h3>Consejo para este sistema</h3><p>${esc(a.tips)}</p>`;
+  if (a.perfil) h += `<h3>Cómo escribo tu CV para este sistema</h3><p><b>${esc(a.perfil.nombre)}.</b> ${esc(a.perfil.resumen)}</p>
+    <details><summary>Ver las reglas que le paso a Claude</summary>${lista(a.perfil.reglas)}</details>
+    <p class="ayuda">${esc(a.perfil.aviso_formato)}</p>`;
   for (const av of avisos || []) h += `<div class="aviso">${esc(av)}</div>`;
   if (a.tipo !== 'ats') h += recuadroAts(a);
+  return h + '</section>';
+}
+
+// Cobertura de palabras del aviso. Sin CV adaptado (detectar): cuántas tiene tu CV maestro.
+// Con CV adaptado: de las que tenés, cuántas quedaron.
+function bloqueCobertura(c) {
+  if (!c) return '';
+  let h = '<section class="tarjeta"><h3>Palabras clave del aviso</h3>';
+  if (!c.total) return h + '<p>El aviso no nombra tecnologías de mi lista. Revisá a mano qué pide.</p></section>';
+  const chips = (arr, clase) => `<div class="chips">${arr.map(t => `<span class="chip ${clase}">${esc(t)}</span>`).join('')}</div>`;
+  const tiene = c.terminos.filter(t => t.enFuente);
+  if (c.quedaron === null) {
+    h += `<div><span class="cifra">${c.tenes} de ${c.total}</span> están en tu CV</div>
+      <div class="barra-cob"><span style="width:${c.porcentaje}%"></span></div>`;
+    if (tiene.length) h += `<h3>Ya las tenés</h3>${chips(tiene.map(t => t.enAviso), 'si')}`;
+    if (c.faltan.length) h += `<h3>No las encontré en tu CV</h3>${chips(c.faltan, '')}
+      <p class="ayuda">Si sabés alguna y no la pusiste, agregala en <a href="#mi-cv">Editar mi CV</a> antes de adaptar. Solo lo que sea cierto: la IA nunca agrega lo que no está en tu CV.</p>`;
+  } else {
+    h += `<div><span class="cifra">${c.quedaron} de ${c.tenes}</span> de las que tenés quedaron en el CV adaptado</div>
+      <div class="barra-cob"><span style="width:${c.porcentaje || 0}%"></span></div>`;
+    const quedaron = tiene.filter(t => t.enAdaptado);
+    if (quedaron.length) h += `<h3>Quedaron</h3>${chips(quedaron.map(t => t.enAviso), 'si')}`;
+    if (c.perdidos.length) h += `<h3>Las tenés pero no quedaron</h3>${chips(c.perdidos, 'perdida')}
+      <p class="ayuda">Si importan para el puesto, volvé a generar o agregalas a mano en el DOCX.</p>`;
+    if (c.faltan.length) h += `<h3>El aviso las pide y no están en tu CV</h3>${chips(c.faltan, '')}`;
+  }
   return h + '</section>';
 }
 
@@ -717,10 +753,10 @@ document.addEventListener('click', async e => {
     guardar.disabled = true;
     estado.textContent = 'Guardando...';
     try {
-      const j = await pedirAts({ accion: 'agregar', nombre: campoRecuadro(r, 'nombre'), dominio: campoRecuadro(r, 'dominio'), tips: campoRecuadro(r, 'tips') });
+      const j = await pedirAts({ accion: 'agregar', nombre: campoRecuadro(r, 'nombre'), dominio: campoRecuadro(r, 'dominio'), tips: campoRecuadro(r, 'tips'), perfil: campoRecuadro(r, 'perfil') || 'estandar' });
       estado.textContent = j.mensaje;
       misAts.cargado = false;
-      if (r.closest('#mis-ats')) { r.querySelectorAll('[data-campo]').forEach(x => { x.value = ''; }); abrirMisAts(); }
+      if (r.closest('#mis-ats')) { r.querySelectorAll('input[data-campo], textarea[data-campo]').forEach(x => { x.value = ''; }); $('ats-perfil').value = 'estandar'; abrirMisAts(); }
     } catch (err) {
       estado.textContent = `No pude guardarlo: ${err.message}`;
     } finally {
@@ -747,9 +783,11 @@ function dibujarMisAts(j) {
   $('ats-aviso').innerHTML = j.aviso ? `<div class="aviso">${esc(j.aviso)}</div>` : '';
   $('ats-lista').innerHTML = j.propios.length
     ? j.propios.map(a => `<div class="ats-propio"><div><b>${esc(a.nombre)}</b> <span class="dom">${esc(a.dominios.join(', '))}</span>
+        <div class="ayuda">${esc((j.perfiles || []).find(p => p.id === a.perfil)?.nombre || 'Formato estándar')}</div>
         ${a.tips ? `<div class="ayuda">${esc(a.tips)}</div>` : ''}</div>
         <button type="button" class="ed-mini borrar" data-ats-borrar="${esc(a.nombre)}" title="Sacar de la lista">✕</button></div>`).join('')
     : '<p class="ayuda">Todavía no agregaste ninguno. Cuando una oferta salga "No identificado", vas a poder agregarlo desde el resultado.</p>';
+  if (j.perfiles) $('ats-perfil').innerHTML = j.perfiles.map(p => `<option value="${esc(p.id)}" title="${esc(p.resumen)}">${esc(p.id === 'estandar' ? 'No sé: formato estándar' : p.nombre)}</option>`).join('');
   $('ats-conocidos-titulo').textContent = `ATS que ya reconozco (${j.conocidos.length})`;
   $('ats-conocidos').innerHTML = j.conocidos.map(n => `<span class="chip">${esc(n)}</span>`).join('');
 }
@@ -785,7 +823,7 @@ function bloqueArchivos(j) {
 function mostrarResultado(j, m = modo) {
   let h = '';
   if (j.modo === 'detectar') {
-    h = bloqueAts(j.ats, j.oferta, j.avisos);
+    h = bloqueAts(j.ats, j.oferta, j.avisos) + bloqueCobertura(j.cobertura);
   } else if (j.modo === 'adaptar') {
     h += `<section class="tarjeta"><h3>Revisar antes de mandar</h3>` + (j.sospechosos.length
       ? `<div class="peligro"><b>Estos términos no están en tu CV fuente.</b> Si alguno no corresponde, sacalo del CV o corregí tu CV y volvé a generar.${lista(j.sospechosos)}</div>`
@@ -794,6 +832,7 @@ function mostrarResultado(j, m = modo) {
     if (j.faltantes.length) h += `<h3>Lo que pide y no tenés (no se agregó)</h3><div class="chips">${j.faltantes.map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div>`;
     if (j.consejos.length) h += `<h3>Consejos</h3>${lista(j.consejos)}`;
     h += '</section>';
+    h += bloqueCobertura(j.cobertura);
     h += bloqueArchivos(j);
     h += bloqueAts(j.ats, j.oferta, j.avisos);
   } else {

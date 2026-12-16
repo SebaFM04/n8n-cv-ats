@@ -16,12 +16,13 @@ proyecto = B.parent.resolve().as_posix()
 parser = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "md_parser.js").read_text(encoding="utf-8"))
 helpers = (B / "comandos.js").read_text(encoding="utf-8")
 detector = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "ats_detector.js").read_text(encoding="utf-8"))
+cobertura = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "cobertura.js").read_text(encoding="utf-8"))
 
 
 def code(f):
     s = (B / f).read_text(encoding="utf-8")
     s = s.replace("__CARPETA_PROYECTO__", proyecto)
-    return s.replace("/*PARSER*/", parser.strip()).replace("/*COMANDOS*/", helpers.strip()).replace("/*ATS*/", detector.strip())
+    return s.replace("/*PARSER*/", parser.strip()).replace("/*COMANDOS*/", helpers.strip()).replace("/*ATS*/", detector.strip()).replace("/*COBERTURA*/", cobertura.strip())
 
 
 U = "$('Unificar').first().json"

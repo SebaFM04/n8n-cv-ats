@@ -43,8 +43,25 @@ FORMATO DE RESPUESTA: devolvé SOLO un objeto JSON válido, sin texto antes ni d
 }
 Tipos de ítem permitidos: "p" (párrafo), "kv" (categoría: valores), "job", "proj", "edu", "b" (viñeta).`;
 
+// Perfil del ATS (scripts/ats_detector.js) y palabras clave del aviso que el CV fuente tiene o no (scripts/cobertura.js)
+const perfil = o.perfil;
+const cob = o.cobertura;
+const conForma = t => (t.enFuente && t.enFuente.toLowerCase() !== t.enAviso.toLowerCase() ? `${t.enAviso} (en el CV fuente: "${t.enFuente}")` : t.enAviso);
+const tiene = cob.terminos.filter(t => t.enFuente).map(conForma);
+const noTiene = cob.terminos.filter(t => !t.enFuente).map(t => t.enAviso);
+
 const user = `ATS DETECTADO: ${o.ats}${o.ats_tipo === 'portal' ? ' (portal de empleo)' : ''} (confianza ${o.ats_confianza})
 Consejos del ATS: ${o.ats_tips}
+
+PERFIL DE ESTE ATS: ${perfil.nombre}. ${perfil.resumen}
+Reglas para este perfil (aplicalas siempre por debajo de las REGLAS INNEGOCIABLES):
+${perfil.reglas.map(r => '- ' + r).join('\n')}
+
+PALABRAS CLAVE DEL AVISO QUE EL CV FUENTE YA TIENE (usalas con la forma en que las escribe el aviso; que todas queden en el CV):
+${tiene.length ? tiene.map(x => '- ' + x).join('\n') : '- (no encontré ninguna de mi diccionario)'}
+PALABRAS CLAVE DEL AVISO QUE NO ENCONTRÉ EN EL CV FUENTE (si de verdad no están, no las agregues y anotalas en palabras_clave_faltantes):
+${noTiene.length ? noTiene.map(x => '- ' + x).join('\n') : '- (ninguna)'}
+Esta lista sale de un diccionario y puede no ser completa: buscá también otras palabras importantes del aviso.
 Avisos de la extracción: ${o.avisos.join(' ') || 'ninguno'}
 
 OFERTA
