@@ -7,13 +7,14 @@ const form = $('Pedido de mi lista de ATS').first().json.body || {};
 const accion = String(form.accion || 'agregar').toLowerCase();
 const nombre = String(form.nombre || '').replace(/\s+/g, ' ').trim();
 const tips = String(form.tips || '').replace(/\s+/g, ' ').trim();
+const perfil = PERFILES[form.perfil] && form.perfil !== 'portal' ? form.perfil : 'estandar';
 
 let lista = [];
 try {
   const it = $input.first();
   if (it.binary && it.binary.data) lista = JSON.parse((await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8'));
 } catch (e) { lista = []; }
-lista = normalizarPropios(lista).map(({ nombre, dominios, tips }) => ({ nombre, dominios, tips }));
+lista = normalizarPropios(lista).map(({ nombre, dominios, tips, perfil }) => ({ nombre, dominios, tips, perfil }));
 const mismoNombre = a => a.nombre.toLowerCase() === nombre.toLowerCase();
 
 let mensaje;
@@ -41,9 +42,10 @@ if (accion === 'borrar') {
   if (existente) {
     if (!existente.dominios.includes(dominio)) existente.dominios.push(dominio);
     if (tips) existente.tips = tips;
+    if (form.perfil) existente.perfil = perfil;
     mensaje = `Actualicé ${existente.nombre} en tu lista.`;
   } else {
-    lista.push({ nombre, dominios: [dominio], tips });
+    lista.push({ nombre, dominios: [dominio], tips, perfil });
     mensaje = `Agregué ${nombre} (${dominio}) a tu lista. La próxima detección lo reconoce.`;
   }
 }

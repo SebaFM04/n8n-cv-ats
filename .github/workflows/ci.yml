@@ -68,6 +68,9 @@ jobs:
       - name: Editor del CV (formulario y Markdown)
         run: node pruebas/probar_editor_cv.js
 
+      - name: Cobertura de palabras del aviso
+        run: node pruebas/probar_cobertura.js
+
       - name: Modo Claude Code (con un Claude falso)
         run: node pruebas/probar_claude_code.js
 

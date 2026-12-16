@@ -4,6 +4,7 @@ const f = $('Preparar CV fuente').first().json;
 const o = $('Detectar ATS y extraer oferta').first().json;
 
 /*COMANDOS*/
+/*COBERTURA*/
 
 const texto = (resp.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
 if (!texto) throw new Error('La API de Claude no devolvió texto: ' + JSON.stringify(resp).slice(0, 500));
@@ -63,6 +64,10 @@ for (const [, items] of cv.sections) for (const it of items) {
   if (it[0] === 'job' && !empresas.some(e => e && (norm(it[2]).includes(e) || norm(it[1]).includes(e)))) sospechosos.push(`Empresa no reconocida: ${it[2]}`);
 }
 
+// Cobertura: de las palabras del aviso que tiene tu CV fuente, cuántas quedaron en el CV adaptado
+const cob = cobertura({ aviso: o.cobertura.terminos.map(t => t.enAviso).join('\n'), fuente: f.fuenteTexto, adaptado: textoDeCv(cv) });
+const perfil = o.perfil;
+
 const empresa = o.oferta.empresa || inf.empresa || 'Empresa';
 const base = `${slugArchivo(nombrePropio(cv.name))}_${o.base}`;
 const c = comandos(o.sistema, o.proyecto, o.carpeta, base);
@@ -83,7 +88,13 @@ const informe = `# Informe de adaptación de CV
 ${o.portal && o.portal !== o.ats ? `- Oferta publicada en: ${o.portal}\n` : ''}${o.enlace_postulacion ? `- Enlace de postulación: ${o.enlace_postulacion}\n` : ''}- En qué me basé:
 ${o.ats_evidencia.length ? o.ats_evidencia.map(x => `  - ${x}`).join('\n') : '  - nada concluyente'}
 ${o.otros_ats.length ? `- Otras señales más débiles: ${o.otros_ats.join(', ')}\n` : ''}- Consejo: ${o.ats_tips}
+- Perfil usado: ${perfil.nombre}. ${perfil.resumen}
+- Archivo a subir: ${perfil.aviso_formato}
 
+## Cobertura de palabras del aviso
+${cob.total ? `- El aviso nombra ${cob.total} palabra(s) clave de mi diccionario. Tu CV fuente tiene ${cob.tenes}.
+- En el CV adaptado quedaron ${cob.quedaron} de esas ${cob.tenes}${cob.porcentaje === null ? '' : ` (${cob.porcentaje} %)`}.
+${cob.perdidos.length ? `- Las tenés pero no quedaron en el CV adaptado: ${cob.perdidos.join(', ')}. Si importan, volvé a generar o agregalas a mano.\n` : ''}${cob.faltan.length ? `- No están en tu CV fuente (no se agregaron): ${cob.faltan.join(', ')}.\n` : ''}` : '- El aviso no nombra palabras de mi diccionario: revisá a mano las del informe de Claude.\n'}
 ## Avisos de la extracción
 ${lista(o.avisos)}
 
@@ -103,12 +114,12 @@ ${lista(inf.cambios)}
 ${lista(inf.consejos)}
 `;
 
-const mensaje = `ATS detectado: ${o.ats} (confianza ${o.ats_confianza}). Archivos en ${c.carpetaVisible} (PDF, DOCX, cv.json e informe.md). `
+const mensaje = `ATS detectado: ${o.ats} (confianza ${o.ats_confianza}), perfil ${perfil.nombre}. ${cob.tenes ? `Cobertura: ${cob.quedaron} de ${cob.tenes} palabras del aviso que tenés. ` : ''}Archivos en ${c.carpetaVisible} (PDF, DOCX, cv.json e informe.md). `
   + (sospechosos.length ? `OJO: hay ${sospechosos.length} término(s) para revisar a mano en informe.md: ${sospechosos.slice(0, 8).join(', ')}.` : 'No aparecieron términos fuera de tu CV fuente.');
 
 const respuesta = {
   ok: true, modo: 'adaptar', ats: o.atsInfo, oferta: { titulo: o.oferta.titulo, empresa, ubicacion: o.oferta.ubicacion },
-  avisos: o.avisos, sospechosos, cubiertas: inf.palabras_clave_cubiertas || [], faltantes: inf.palabras_clave_faltantes || [],
+  avisos: o.avisos, sospechosos, cobertura: cob, perfil, cubiertas: inf.palabras_clave_cubiertas || [], faltantes: inf.palabras_clave_faltantes || [],
   cambios: inf.cambios || [], consejos: inf.consejos || [], informe,
   carpeta: o.carpeta.split('/salidas/')[1], carpetaVisible: c.carpetaVisible,
   archivos: { pdf: `${base}.pdf`, docx: `${base}.docx`, informe: 'informe.md', json: 'cv.json' },

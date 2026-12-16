@@ -4,6 +4,7 @@ const d = $('Oferta descargada').isExecuted ? $('Oferta descargada').first().jso
 const html = d.html || '';
 
 /*ATS*/
+/*COBERTURA*/
 
 // Detecta el ATS por URL y HTML; si hay un botón "Postularme" a otro sitio, lo sigue una vez.
 const descargar = async u => {
@@ -78,11 +79,14 @@ const sello = ahora.slice(0, 10) + '_' + ahora.slice(11, 19).replace(/:/g, '');
 const puestoCorto = (posting && posting.title) || titulo.split(/\s[-|–]\s/).find(p => !empresa || !p.includes(empresa)) || titulo;
 const carpeta = `${d.proyecto}/salidas/${sello}_${slug(empresa) || 'Empresa'}_${slug(puestoCorto) || 'Puesto'}`;
 const base = `CV_${slug(empresa) || 'Empresa'}`;
-const atsInfo = { nombre: ats.nombre, tipo: ats.tipo, confianza: ats.confianza, evidencia: ats.evidencia, portal: ats.portal,
+// Palabras clave del aviso que tiene tu CV fuente (diccionario de scripts/cobertura.js, sin IA)
+const fuente = $('Preparar CV fuente').first().json;
+const cob = cobertura({ aviso: `${titulo}\n${posting && posting.description ? toText(posting.description) : descripcion}`, fuente: fuente.fuenteTexto });
+const atsInfo = { nombre: ats.nombre, perfil: ats.perfil, tipo: ats.tipo, confianza: ats.confianza, evidencia: ats.evidencia, portal: ats.portal,
   enlace: ats.enlacePostulacion, tips: ats.tips, otros: ats.otros.map(x => x.nombre), propio: !!ats.propio, candidatos: ats.candidatos || [] };
-const respuesta = { ok: true, modo: 'detectar', ats: atsInfo, oferta: { titulo, empresa, ubicacion: ubic }, avisos };
+const respuesta = { ok: true, modo: 'detectar', ats: atsInfo, oferta: { titulo, empresa, ubicacion: ubic }, avisos, cobertura: cob };
 return [{ json: {
-  respuesta, atsInfo,
+  respuesta, atsInfo, perfil: ats.perfil, cobertura: cob,
   carpeta, base,
   proyecto: d.proyecto, modelo: d.modelo, sistema: d.sistema, notas: d.notas, url: d.url, origen: d.origen,
   ats: ats.nombre, ats_tipo: ats.tipo, ats_confianza: ats.confianza, ats_evidencia: ats.evidencia, ats_tips: ats.tips,

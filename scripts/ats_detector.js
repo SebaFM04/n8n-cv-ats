@@ -5,62 +5,117 @@
 // Cada ATS: dominios propios (se comparan con el host completo o como subdominio), rutas (host + ruta),
 // marcadores en el HTML (código que solo pone ese ATS) y parámetros de URL que lo delatan.
 const ATS_LISTA = [
-  { nombre: 'Avature', dominios: ['avature.net', 'avacdn.net'], marcadores: ['avature.portal'],
+  { nombre: 'Avature', perfil: 'literal', dominios: ['avature.net', 'avacdn.net'], marcadores: ['avature.portal'],
     tips: 'El CV se parsea para crear tu perfil. Revisá a mano experiencia y educación autocompletadas. A veces la descripción se carga aparte: si sale incompleta, guardá la página con el detalle visible.' },
-  { nombre: 'Teamtailor', dominios: ['teamtailor.com', 'teamtailor-cdn.com'],
+  { nombre: 'Teamtailor', perfil: 'reclutador', dominios: ['teamtailor.com', 'teamtailor-cdn.com'],
     tips: 'El CV queda en tu perfil de candidato y el reclutador busca por palabras. Usá las mismas palabras que el aviso. Si hay campo de carta, completalo.' },
-  { nombre: 'Eightfold AI', dominios: ['eightfold.ai'],
+  { nombre: 'Eightfold AI', perfil: 'semantico', dominios: ['eightfold.ai'],
     tips: 'Arma un perfil de habilidades a partir del CV y lo compara con el puesto. Nombrá tecnologías y habilidades con las mismas palabras del aviso, en el perfil y en la sección de habilidades.' },
-  { nombre: 'Workday', dominios: ['myworkdayjobs.com', 'myworkdaysite.com', 'myworkday.com'],
+  { nombre: 'Workday', perfil: 'literal', dominios: ['myworkdayjobs.com', 'myworkdaysite.com', 'myworkday.com'],
     tips: 'Autocompleta experiencia y educación desde el CV: revisá cada campo antes de enviar. Preferí DOCX o PDF de texto simple.' },
-  { nombre: 'SAP SuccessFactors', dominios: ['successfactors.com', 'successfactors.eu', 'sapsf.com', 'sapsf.eu'],
+  { nombre: 'SAP SuccessFactors', perfil: 'literal', dominios: ['successfactors.com', 'successfactors.eu', 'sapsf.com', 'sapsf.eu'],
     tips: 'Es sensible a fuentes sin Unicode y a formatos raros. Usá el PDF de texto o el DOCX y revisá los campos autocompletados.' },
-  { nombre: 'Greenhouse', dominios: ['greenhouse.io', 'grnh.se'], marcadores: ['grnhse_app', 'grnhse_iframe'], parametros: ['gh_jid', 'gh_src'],
+  { nombre: 'Greenhouse', perfil: 'reclutador', dominios: ['greenhouse.io', 'grnh.se'], marcadores: ['grnhse_app', 'grnhse_iframe'], parametros: ['gh_jid', 'gh_src'],
     tips: 'Los reclutadores filtran por palabras clave y preguntas del formulario. Respondé las preguntas de forma coherente con el CV.' },
-  { nombre: 'Lever', dominios: ['lever.co'], parametros: ['lever-source', 'lever-origin'],
+  { nombre: 'Lever', perfil: 'reclutador', dominios: ['lever.co'], parametros: ['lever-source', 'lever-origin'],
     tips: 'Parsea el CV para completar el perfil. Las palabras del aviso en el CV ayudan en las búsquedas del reclutador.' },
-  { nombre: 'SmartRecruiters', dominios: ['smartrecruiters.com'],
+  { nombre: 'SmartRecruiters', perfil: 'reclutador', dominios: ['smartrecruiters.com'],
     tips: 'Autocompleta desde el CV. Revisá fechas y puestos.' },
-  { nombre: 'iCIMS', dominios: ['icims.com'],
+  { nombre: 'iCIMS', perfil: 'literal', dominios: ['icims.com'],
     tips: 'Parsea el CV para el perfil. Mantené secciones con títulos estándar.' },
-  { nombre: 'Oracle Taleo', dominios: ['taleo.net'],
+  { nombre: 'Oracle Taleo', perfil: 'literal', dominios: ['taleo.net'],
     tips: 'Parser antiguo: formato muy simple, una columna, sin tablas. El DOCX suele andar mejor.' },
-  { nombre: 'Oracle Recruiting Cloud', rutas: ['oraclecloud.com/hcmui/candidateexperience'],
+  { nombre: 'Oracle Recruiting Cloud', perfil: 'literal', rutas: ['oraclecloud.com/hcmui/candidateexperience'],
     tips: 'Autocompleta desde el CV. Revisá cada campo.' },
-  { nombre: 'Workable', dominios: ['workable.com'],
+  { nombre: 'Workable', perfil: 'reclutador', dominios: ['workable.com'],
     tips: 'Parsea el CV y lo muestra con resumen. Palabras clave del aviso en perfil y habilidades.' },
-  { nombre: 'Recruitee', dominios: ['recruitee.com'], tips: 'Parsea el CV para el perfil del candidato.' },
-  { nombre: 'BambooHR', dominios: ['bamboohr.com'], tips: 'Formulario simple. El reclutador lee el CV directamente.' },
-  { nombre: 'Ashby', dominios: ['ashbyhq.com', 'ashbyprd.com'], tips: 'Parsea el CV y permite búsqueda por palabras clave.' },
-  { nombre: 'Breezy HR', dominios: ['breezy.hr'], tips: 'Parsea el CV para el perfil.' },
-  { nombre: 'JazzHR', dominios: ['applytojob.com', 'jazzhr.com'], tips: 'Parsea el CV para el perfil.' },
-  { nombre: 'Personio', dominios: ['personio.de', 'personio.com'], tips: 'Formulario con adjunto. El reclutador revisa el documento.' },
-  { nombre: 'Pinpoint', dominios: ['pinpointhq.com'], tips: 'Parsea el CV para el perfil.' },
-  { nombre: 'Kenexa BrassRing (IBM)', dominios: ['brassring.com'], tips: 'Parser antiguo: formato muy simple.' },
-  { nombre: 'Jobvite', dominios: ['jobvite.com'], tips: 'Parsea el CV para el perfil.' },
-  { nombre: 'Rippling', rutas: ['ats.rippling.com'], tips: 'Parsea el CV para el perfil.' },
-  { nombre: 'Comeet', dominios: ['comeet.com', 'comeet.co'], tips: 'Parsea el CV para el perfil.' },
-  { nombre: 'Zoho Recruit', dominios: ['zohorecruit.com', 'zohorecruit.eu'], tips: 'Parsea el CV para el perfil.' },
-  { nombre: 'UKG (UltiPro)', rutas: ['recruiting.ultipro.com', 'recruiting2.ultipro.com'], tips: 'Autocompleta desde el CV. Revisá cada campo.' },
-  { nombre: 'Gupy', dominios: ['gupy.io'], tips: 'Muy usado en LATAM. Completá todos los campos del perfil además del CV.' },
-  { nombre: 'HiringRoom', dominios: ['hiringroom.com'], tips: 'Muy usado en Argentina. Completá los campos del formulario coherentes con el CV.' },
-  { nombre: 'Factorial', dominios: ['factorialhr.com', 'factorialhr.es'], tips: 'Formulario con adjunto.' },
-  { nombre: 'Manatal', dominios: ['manatal.com', 'careers-page.com'], tips: 'Parsea el CV y hace matching por palabras clave.' },
-  { nombre: 'Orbio AI', dominios: ['orbioai.co'],
+  { nombre: 'Recruitee', perfil: 'reclutador', dominios: ['recruitee.com'], tips: 'Parsea el CV para el perfil del candidato.' },
+  { nombre: 'BambooHR', perfil: 'reclutador', dominios: ['bamboohr.com'], tips: 'Formulario simple. El reclutador lee el CV directamente.' },
+  { nombre: 'Ashby', perfil: 'reclutador', dominios: ['ashbyhq.com', 'ashbyprd.com'], tips: 'Parsea el CV y permite búsqueda por palabras clave.' },
+  { nombre: 'Breezy HR', perfil: 'reclutador', dominios: ['breezy.hr'], tips: 'Parsea el CV para el perfil.' },
+  { nombre: 'JazzHR', perfil: 'reclutador', dominios: ['applytojob.com', 'jazzhr.com'], tips: 'Parsea el CV para el perfil.' },
+  { nombre: 'Personio', perfil: 'reclutador', dominios: ['personio.de', 'personio.com'], tips: 'Formulario con adjunto. El reclutador revisa el documento.' },
+  { nombre: 'Pinpoint', perfil: 'reclutador', dominios: ['pinpointhq.com'], tips: 'Parsea el CV para el perfil.' },
+  { nombre: 'Kenexa BrassRing (IBM)', perfil: 'literal', dominios: ['brassring.com'], tips: 'Parser antiguo: formato muy simple.' },
+  { nombre: 'Jobvite', perfil: 'literal', dominios: ['jobvite.com'], tips: 'Parsea el CV para el perfil.' },
+  { nombre: 'Rippling', perfil: 'reclutador', rutas: ['ats.rippling.com'], tips: 'Parsea el CV para el perfil.' },
+  { nombre: 'Comeet', perfil: 'reclutador', dominios: ['comeet.com', 'comeet.co'], tips: 'Parsea el CV para el perfil.' },
+  { nombre: 'Zoho Recruit', perfil: 'reclutador', dominios: ['zohorecruit.com', 'zohorecruit.eu'], tips: 'Parsea el CV para el perfil.' },
+  { nombre: 'UKG (UltiPro)', perfil: 'literal', rutas: ['recruiting.ultipro.com', 'recruiting2.ultipro.com'], tips: 'Autocompleta desde el CV. Revisá cada campo.' },
+  { nombre: 'Gupy', perfil: 'semantico', dominios: ['gupy.io'], tips: 'Muy usado en LATAM. Completá todos los campos del perfil además del CV.' },
+  { nombre: 'HiringRoom', perfil: 'reclutador', dominios: ['hiringroom.com'], tips: 'Muy usado en Argentina. Completá los campos del formulario coherentes con el CV.' },
+  { nombre: 'Factorial', perfil: 'reclutador', dominios: ['factorialhr.com', 'factorialhr.es'], tips: 'Formulario con adjunto.' },
+  { nombre: 'Manatal', perfil: 'semantico', dominios: ['manatal.com', 'careers-page.com'], tips: 'Parsea el CV y hace matching por palabras clave.' },
+  { nombre: 'Orbio AI', perfil: 'semantico', dominios: ['orbioai.co'],
     tips: 'Portal de postulación con IA. La oferta se carga con JavaScript: el flujo la abre con el navegador. Usá en el CV las mismas palabras del aviso y completá el formulario de forma coherente con el CV.' },
 ];
 
 // Portales de empleo: solo cuentan si la oferta ESTÁ en el portal (URL de la página), no por un enlace de "compartir".
 const PORTALES = [
-  { nombre: 'LinkedIn', dominios: ['linkedin.com'],
+  { nombre: 'LinkedIn', perfil: 'portal', dominios: ['linkedin.com'],
     tips: 'Si es Solicitud sencilla (Easy Apply), también pesa tu perfil de LinkedIn: alinealo con el CV.' },
-  { nombre: 'Computrabajo', dominios: ['computrabajo.com'], tips: 'Usa el perfil de la plataforma: actualizalo con las mismas palabras del CV.' },
-  { nombre: 'Bumeran', dominios: ['bumeran.com.ar', 'bumeran.com'], tips: 'Usa el perfil de la plataforma además del CV adjunto.' },
-  { nombre: 'ZonaJobs', dominios: ['zonajobs.com.ar'], tips: 'Usa el perfil de la plataforma además del CV adjunto.' },
-  { nombre: 'Get on Board', dominios: ['getonbrd.com', 'getonboard.com'], tips: 'Usa tu perfil de la plataforma además del CV.' },
-  { nombre: 'Indeed', dominios: ['indeed.com'], tips: 'Si la postulación es dentro de Indeed, pesa tu perfil de Indeed además del CV.' },
-  { nombre: 'Glassdoor', dominios: ['glassdoor.com', 'glassdoor.com.ar'], tips: 'Suele redirigir al sitio de la empresa: pegá esa URL para detectar el ATS real.' },
+  { nombre: 'Computrabajo', perfil: 'portal', dominios: ['computrabajo.com'], tips: 'Usa el perfil de la plataforma: actualizalo con las mismas palabras del CV.' },
+  { nombre: 'Bumeran', perfil: 'portal', dominios: ['bumeran.com.ar', 'bumeran.com'], tips: 'Usa el perfil de la plataforma además del CV adjunto.' },
+  { nombre: 'ZonaJobs', perfil: 'portal', dominios: ['zonajobs.com.ar'], tips: 'Usa el perfil de la plataforma además del CV adjunto.' },
+  { nombre: 'Get on Board', perfil: 'portal', dominios: ['getonbrd.com', 'getonboard.com'], tips: 'Usa tu perfil de la plataforma además del CV.' },
+  { nombre: 'Indeed', perfil: 'portal', dominios: ['indeed.com'], tips: 'Si la postulación es dentro de Indeed, pesa tu perfil de Indeed además del CV.' },
+  { nombre: 'Glassdoor', perfil: 'portal', dominios: ['glassdoor.com', 'glassdoor.com.ar'], tips: 'Suele redirigir al sitio de la empresa: pegá esa URL para detectar el ATS real.' },
 ];
+
+// Perfiles: cómo conviene escribir el CV según cómo trabaja cada tipo de sistema.
+// "reglas" van al pedido a Claude (siempre por debajo de las reglas innegociables); "formato" es el archivo a subir.
+const PERFILES = {
+  literal: {
+    nombre: 'Parser clásico y búsqueda por palabras exactas',
+    resumen: 'Pasa el CV a campos (experiencia, educación) y el reclutador filtra buscando palabras tal cual aparecen en el aviso.',
+    formato: 'docx', aviso_formato: 'Si el formulario acepta DOCX, subí el DOCX: los parsers viejos lo leen mejor que el PDF.',
+    reglas: [
+      'Usá las palabras del aviso con la misma forma exacta (singular o plural, siglas, mayúsculas): el sistema busca coincidencias literales.',
+      'Para siglas, escribí la forma larga y la sigla la primera vez, por ejemplo "Integración Continua (CI/CD)" o "Programación Orientada a Objetos (POO)", solo si el candidato lo tiene.',
+      'Cada palabra clave que el candidato tiene va en HABILIDADES TÉCNICAS y, si el CV fuente lo respalda, también en al menos una viñeta de experiencia o proyectos.',
+      'Formato lo más simple posible: títulos de sección estándar, viñetas cortas, sin símbolos decorativos ni abreviaturas en puestos y títulos.',
+    ],
+  },
+  semantico: {
+    nombre: 'Matching por habilidades con IA',
+    resumen: 'Arma un perfil de habilidades con el CV y lo compara con el puesto por significado, no solo por palabra exacta.',
+    formato: 'pdf', aviso_formato: 'Sirve el PDF o el DOCX.',
+    reglas: [
+      'El sistema compara habilidades por significado: en las viñetas, mostrá cada habilidad junto con lo que el candidato hizo con ella (habilidad, acción y contexto), solo con hechos del CV fuente.',
+      'Igual nombrá cada habilidad que el candidato tiene con el término que usa el aviso, en el PERFIL PROFESIONAL y en HABILIDADES TÉCNICAS.',
+      'El PERFIL PROFESIONAL resume en 2 o 3 frases cómo encaja el candidato con el puesto.',
+      'Agrupá HABILIDADES TÉCNICAS en categorías claras (Lenguajes, Frameworks, Bases de datos, Testing, Herramientas).',
+    ],
+  },
+  reclutador: {
+    nombre: 'Base de candidatos que el reclutador busca y lee',
+    resumen: 'Guarda el CV en tu perfil de candidato: el reclutador busca por palabras y después lo lee una persona.',
+    formato: 'pdf', aviso_formato: 'Subí el PDF: lo lee una persona y se ve igual en cualquier lado.',
+    reglas: [
+      'Una persona busca por palabras y después lee: poné las palabras clave más importantes del aviso en el titular y en el PERFIL PROFESIONAL, en el primer tercio de la hoja.',
+      'Viñetas cortas y concretas que empiecen con un verbo. Solo números y resultados que estén en el CV fuente.',
+      'Si el CV fuente lo permite sin perder lo importante, que entre en una página.',
+    ],
+  },
+  portal: {
+    nombre: 'Portal de empleo',
+    resumen: 'La oferta está en un portal: además del CV pesa tu perfil en la plataforma.',
+    formato: 'pdf', aviso_formato: 'Subí el PDF. Si el botón "Postularme" te lleva a otro sitio, pegá esa URL: ahí está el ATS real.',
+    reglas: [
+      'La plataforma muestra el perfil junto al CV: el titular tiene que nombrar el puesto del aviso (con "Jr." o "Trainee" si corresponde) y el stack real del candidato.',
+      'Poné las palabras clave del aviso que el candidato tiene en el titular, el PERFIL PROFESIONAL y HABILIDADES TÉCNICAS.',
+    ],
+  },
+  estandar: {
+    nombre: 'Formato estándar',
+    resumen: 'No sé cómo trabaja este sistema: uso un formato que sirve para la mayoría.',
+    formato: 'pdf', aviso_formato: 'Sirve el PDF o el DOCX.',
+    reglas: [
+      'Como no se sabe qué sistema es, cubrí todos los casos: palabras del aviso con la misma forma, siglas con su forma larga la primera vez, palabras clave en el PERFIL PROFESIONAL y en HABILIDADES TÉCNICAS, y viñetas simples.',
+    ],
+  },
+};
+const perfilDe = id => ({ id: PERFILES[id] ? id : 'estandar', ...(PERFILES[id] || PERFILES.estandar) });
 
 // Peso de cada tipo de señal
 const PESO = { url: 10, postulacion: 10, embebido: 6, recurso: 4, marcador: 4, referencia: 2, texto: 1 };
@@ -102,7 +157,7 @@ function dominioBase(host) {
 function normalizarPropios(propios) {
   return (Array.isArray(propios) ? propios : []).filter(a => a && typeof a.nombre === 'string' && Array.isArray(a.dominios))
     .map(a => ({ nombre: a.nombre.trim(), dominios: a.dominios.map(d => String(d).toLowerCase().trim()).filter(Boolean), propio: true,
-      tips: String(a.tips || '').trim() }))
+      tips: String(a.tips || '').trim(), perfil: PERFILES[a.perfil] ? a.perfil : 'estandar' }))
     .filter(a => a.nombre && a.dominios.length);
 }
 
@@ -226,10 +281,10 @@ function detectarAts({ url = '', html = '', propios = [] } = {}) {
     avisos.push(`Solo encontré menciones de ${mejor.nombre} en el texto: puede no ser el ATS de esta oferta.`);
 
   let nombre, tips, tipo;
-  let propio = false;
+  let propio = false, perfil = 'estandar';
   if (mejor && confianza !== 'baja') { nombre = mejor.nombre; tipo = 'ats'; const a = lista.find(x => x.nombre === nombre); propio = !!a.propio;
-    tips = a.tips || 'Lo agregaste a tu lista. Usá en el CV las mismas palabras del aviso.'; }
-  else if (portal) { nombre = portal.nombre; tipo = 'portal'; tips = portal.tips; }
+    perfil = a.perfil || 'estandar'; tips = a.tips || 'Lo agregaste a tu lista. Usá en el CV las mismas palabras del aviso.'; }
+  else if (portal) { nombre = portal.nombre; tipo = 'portal'; tips = portal.tips; perfil = 'portal'; }
   else { nombre = 'No identificado'; tipo = 'ninguno'; tips = 'No reconocí el ATS. Uso formato estándar compatible con la mayoría.'; }
 
   return {
@@ -238,7 +293,7 @@ function detectarAts({ url = '', html = '', propios = [] } = {}) {
     evidencia: mejor && tipo === 'ats' ? mejor.evidencia : [],
     portal: portal ? portal.nombre : '',
     otros: ranking.filter(r => r !== mejor || tipo !== 'ats').map(r => ({ nombre: r.nombre, puntaje: r.puntaje })),
-    tips, avisos, propio,
+    tips, avisos, propio, perfil: perfilDe(perfil),
     enlacePostulacion: buscarEnlacePostulacion(html, hostsPagina),
     candidatos: tipo === 'ats' ? [] : buscarCandidatos(paginas, html, hostsPagina),
   };
@@ -302,4 +357,4 @@ async function detectarSiguiendoEnlace({ url = '', html = '', propios = [] }, de
   };
 }
 
-if (typeof module !== 'undefined') module.exports = { detectarAts, detectarSiguiendoEnlace, partirUrl, buscarEnLista, dominioBase, ATS_LISTA, PORTALES };
+if (typeof module !== 'undefined') module.exports = { detectarAts, detectarSiguiendoEnlace, partirUrl, buscarEnLista, dominioBase, perfilDe, ATS_LISTA, PORTALES, PERFILES };
