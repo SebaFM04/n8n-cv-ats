@@ -9,6 +9,8 @@ rem n8n solo puede leer y escribir archivos dentro de esta carpeta
 set "N8N_RESTRICT_FILE_ACCESS_TO=%PROJ%"
 set "N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=false"
 set "N8N_DIAGNOSTICS_ENABLED=false"
+rem Solo se puede abrir desde esta PC: nadie de la red puede leer ni cambiar tu CV
+set "N8N_LISTEN_ADDRESS=127.0.0.1"
 set "GENERIC_TIMEZONE=America/Argentina/Buenos_Aires"
 rem Busca una version nueva en GitHub y la instala antes de arrancar.
 rem Va en un bloque entre parentesis porque cmd lo lee entero antes de correrlo:

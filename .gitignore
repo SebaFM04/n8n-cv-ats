@@ -1,5 +1,6 @@
 # Datos personales: nunca van al repo
 cv_maestro.md
+historial_cv/
 *.cv.md
 _obsoleto/
 salidas/*

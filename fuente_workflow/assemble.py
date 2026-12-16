@@ -75,6 +75,23 @@ resp_archivo = responder_binario("Descargar archivo", [
     ("Content-Disposition", "=attachment; filename=\"{{ $('Validar archivo pedido').first().json.nombre }}\"")], -300)
 x = iter(range(0, 100000, 240))
 
+# Editor del CV maestro: GET /webhook/cv/maestro lee, POST /webhook/cv/maestro (multipart: md) guarda
+maestro_get = webhook("Pedido del CV maestro", "GET", "cv/maestro", -660)
+leer_maestro = leer("Leer CV maestro", proyecto + "/cv_maestro.md", -660)
+leer_ejemplo = leer("Leer CV de ejemplo", proyecto + "/cv_ejemplo.md", -780)
+maestro_json = code_node("CV para el editor", "12_maestro_leer.js", -660)
+resp_maestro = responder_json("Mandar CV al editor", "$json", -660)
+x = iter(range(0, 100000, 240))
+maestro_post = webhook("Guardar CV maestro", "POST", "cv/maestro", -900)
+validar_maestro = code_node("Validar CV nuevo", "13_maestro_validar.js", -900)
+respaldar = node("Respaldar CV anterior", "n8n-nodes-base.executeCommand", 1,
+                 {"executeOnce": True, "command": "={{ $('Validar CV nuevo').first().json.comando }}"}, -900)
+archivo_maestro = code_node("Preparar cv_maestro.md", "14_maestro_archivo.js", -900)
+escribir_maestro = node("Escribir cv_maestro.md", "n8n-nodes-base.readWriteFile", 1.1, {
+    "operation": "write", "fileName": "={{ $json.ruta }}", "dataPropertyName": "data", "options": {}}, -900)
+resp_guardado = responder_json("Responder guardado", "{ ok: true, respaldo: $('Preparar cv_maestro.md').first().json.respaldo }", -900)
+x = iter(range(0, 100000, 240))
+
 # Procesar: POST /webhook/cv/procesar (multipart: modo, url, notas, archivos)
 procesar = webhook("Pedido de la página", "POST", "cv/procesar")
 entradas = code_node("Obtener entradas", "01_entradas.js")
@@ -154,11 +171,12 @@ error_resp = node("Responder error", "n8n-nodes-base.respondToWebhook", 1.1, {
                     " : ($json.error && ($json.error.message || JSON.stringify($json.error)))) || 'Error desconocido').replace(/ \\[line \\d+\\]$/, '') }) }}",
     "options": {"responseCode": 500}}, 300)
 error_resp["executeOnce"] = True
-con_error = [entradas, descargar, descargada, leer_cv, fuente, ats, claude, guardar_pedido, correr_cc, leer_cc, validar, convertir, mkdir, render]
+con_error = [leer_maestro, validar_maestro, respaldar, archivo_maestro, escribir_maestro, entradas, descargar, descargada, leer_cv, fuente, ats, claude, guardar_pedido, correr_cc, leer_cc, validar, convertir, mkdir, render]
 for n in con_error:
     n["onError"] = "continueErrorOutput"
 
-nodes = [pagina, leer_pagina, resp_pagina, archivo, validar_archivo, leer_archivo, resp_archivo,
+nodes = [pagina, leer_pagina, resp_pagina, maestro_get, leer_maestro, leer_ejemplo, maestro_json, resp_maestro,
+         maestro_post, validar_maestro, respaldar, archivo_maestro, escribir_maestro, resp_guardado, archivo, validar_archivo, leer_archivo, resp_archivo,
          procesar, entradas, hay_descarga, descargar, descargada, leer_cv, fuente, si, ats, solo, resp_deteccion, prompt, con_cc, guardar_pedido, correr_cc,
          leer_cc, claude, validar, convertir,
          unificar, mkdir, archivos, guardar, render, listo, error_resp]
@@ -170,6 +188,9 @@ def link(*names):
 
 conn = {}
 for a, b in [(pagina, leer_pagina), (leer_pagina, resp_pagina),
+             (maestro_get, leer_maestro), (leer_maestro, maestro_json), (leer_ejemplo, maestro_json), (maestro_json, resp_maestro),
+             (maestro_post, validar_maestro), (validar_maestro, respaldar), (respaldar, archivo_maestro),
+             (archivo_maestro, escribir_maestro), (escribir_maestro, resp_guardado),
              (archivo, validar_archivo), (validar_archivo, leer_archivo), (leer_archivo, resp_archivo),
              (procesar, entradas), (entradas, hay_descarga), (descargar, descargada), (descargada, leer_cv), (leer_cv, fuente), (fuente, si), (ats, solo), (prompt, con_cc),
              (guardar_pedido, correr_cc), (correr_cc, leer_cc), (leer_cc, validar),
@@ -181,7 +202,8 @@ conn[si["name"]] = {"main": link(ats["name"], convertir["name"])}
 conn[solo["name"]] = {"main": link(resp_deteccion["name"], prompt["name"])}
 conn[con_cc["name"]] = {"main": link(guardar_pedido["name"], claude["name"])}
 for n in con_error:
-    conn[n["name"]]["main"].append([{"node": error_resp["name"], "type": "main", "index": 0}])
+    destino = leer_ejemplo if n is leer_maestro else error_resp
+    conn[n["name"]]["main"].append([{"node": destino["name"], "type": "main", "index": 0}])
 
 wf = {"id": "cvAtsWorkflow001", "name": "CV adaptado a ATS", "nodes": nodes, "connections": conn,
       "settings": {"executionOrder": "v1"}, "pinData": {}}

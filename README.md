@@ -22,11 +22,13 @@ También convierte tu CV en Markdown a PDF y DOCX sin usar IA.
 
 ## Tu CV
 
-El flujo usa **`cv_maestro.md`**, tu CV en formato Markdown. Si no existe, el instalador copia `cv_ejemplo.md` con ese nombre: abrilo con cualquier editor de texto y reemplazá los datos por los tuyos.
+El flujo usa **`cv_maestro.md`**, tu CV en formato Markdown. Si no existe, el instalador copia `cv_ejemplo.md` con ese nombre para que reemplaces los datos por los tuyos.
+
+Lo más fácil es editarlo desde la página, en **Editar mi CV**: un formulario con tus datos, cada sección y sus entradas (trabajos, proyectos, estudios, habilidades), donde agregás, cambiás, borrás y reordenás con botones. La pestaña **Markdown** muestra el mismo CV como texto. Cada vez que guardás, la versión anterior queda en `historial_cv\` por si querés volver atrás. También podés editar el `.md` con cualquier editor de texto.
 
 Ese archivo es la **única fuente de verdad**: la IA puede elegir, ordenar y reescribir lo que está ahí, pero no agregar nada. Si hiciste algo nuevo, agregalo vos.
 
-`cv_maestro.md` no se sube a git (está en `.gitignore`), así que tus datos quedan solo en tu PC.
+`cv_maestro.md` y `historial_cv\` no se suben a git (están en `.gitignore`), así que tus datos quedan solo en tu PC. n8n atiende solo pedidos de esta PC (`N8N_LISTEN_ADDRESS=127.0.0.1`): nadie de tu red puede ver ni cambiar tu CV.
 
 ### Formato
 
@@ -64,9 +66,10 @@ Teléfono · email · [linkedin.com/in/usuario](https://www.linkedin.com/in/usua
 
 1. Doble clic en **`iniciar_n8n.bat`** y dejá esa ventana abierta.
 2. En unos segundos se abre la página **`http://localhost:5678/webhook/cv`**.
-3. Elegí qué querés hacer:
+3. Elegí qué querés hacer en el menú de la izquierda (cada sección guarda su último resultado mientras la página esté abierta):
    - **Detectar ATS**: pegá la URL de la oferta o subí la página guardada. Te dice qué ATS usa, con qué confianza y en qué se basó. Es gratis: no usa IA.
    - **Adaptar mi CV**: lo mismo, más tu CV adaptado en PDF y DOCX. Usa Claude: elegís si con Claude Code (tu suscripción) o con la API key.
+   - **Editar mi CV**: cambiá tu CV maestro con el formulario. **Guardar y ver PDF** guarda y genera el PDF y el DOCX.
    - **Convertir mi CV**: pasa tu CV en Markdown a PDF y DOCX sin cambiar nada. No usa IA.
 4. Opcional: subí otro CV en Markdown (si no, se usa `cv_maestro.md`) y escribí notas para la IA, por ejemplo "priorizá el backend".
 5. Al terminar, la página muestra el resultado y los botones para bajar el PDF, el DOCX y el informe. Todo queda guardado también en `salidas\<fecha>_<hora>_<empresa>_<puesto>\` (al convertir, en `salidas\<fecha>_<hora>_CV_convertido\`).
@@ -168,10 +171,11 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 
 - **Detección de ATS**: `node pruebas\probar_ats.js` (con `-v` muestra la evidencia). Usa páginas reales de ofertas que no se suben al repo; bajalas con `node pruebas\descargar_ats.js`. Las ofertas vencen: si alguna da 404, cambiá la URL en `pruebas\ats\urls.tsv`.
 - **Flujo completo sin gastar API**: `python pruebas\mock_claude.py` levanta una API de Claude simulada en `127.0.0.1:9999`. Armá una copia del workflow que apunte ahí con `python fuente_workflow\assemble.py pruebas\workflow_prueba.json http://127.0.0.1:9999/v1/messages` e importala. La respuesta simulada trae "Go" y "MCP" inventados a propósito: el informe tiene que marcarlos.
+- **Editor del CV**: `node pruebas\probar_editor_cv.js` prueba que pasar el CV al formulario y volver a Markdown no cambie nada del PDF (con `cv_ejemplo.md` y, si existe, con tu `cv_maestro.md`, sin mostrar su contenido).
 - **Descarga de ofertas**: `node pruebas\probar_descarga.js` levanta un servidor local con páginas de ejemplo (estática, con JavaScript y con control anti-bots) y prueba `scripts\descargar_pagina.js` sin internet.
 - **Modo Claude Code sin gastar tu plan**: `node pruebas\probar_claude_code.js` prueba `scripts\claude_code.js` con un Claude Code falso (`pruebas\claude_falso\`). Para usarlo con n8n, definí `CV_CLAUDE_BIN` con la ruta a `pruebas\claude_falso\claude.cmd` antes de iniciarlo.
 - **Workflow armado**: `node pruebas\verificar_workflow.js` revisa que compile el código de cada nodo y que las conexiones estén bien.
-- **Sin navegador**: la página llama a `POST /webhook/cv/procesar` (multipart con `modo` = `detectar`, `adaptar` o `convertir`, `motor` = `claude_code` o `api`, `url`, `notas` y los archivos `oferta` y `cv`) y responde JSON. Por ejemplo:
+- **Sin navegador**: la página llama a `POST /webhook/cv/procesar` (multipart con `modo` = `detectar`, `adaptar` o `convertir`, `motor` = `claude_code` o `api`, `url`, `notas` y los archivos `oferta` y `cv`) y responde JSON. Por ejemplo: El editor del CV usa `GET /webhook/cv/maestro` (devuelve `{ok, existe, md}`) y `POST /webhook/cv/maestro` (multipart con `md`; respalda la versión anterior en `historial_cv\`).
   ```
   curl -X POST http://localhost:5678/webhook/cv/procesar -F modo=detectar -F url=https://jobs.lever.co/empresa/123
   ```
@@ -194,6 +198,7 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 | `cv_ejemplo.md` | CV de ejemplo con datos inventados |
 | `pruebas\` | API simulada, pruebas de detección y lista de ofertas de prueba |
 | `salidas\` | Una carpeta por postulación (no se sube a git) |
+| `historial_cv\` | Versiones anteriores de tu CV, una por cada vez que guardás desde la página (no se sube a git) |
 
 ## Problemas comunes
 
