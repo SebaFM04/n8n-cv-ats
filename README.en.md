@@ -77,9 +77,11 @@ Phone · email · [linkedin.com/in/user](https://www.linkedin.com/in/user/)
 
 ### URL or saved page?
 
-The URL is enough for most postings. Save the page and upload it when:
+The URL is almost always enough: the flow downloads the posting by itself. If the page comes back empty because the posting loads with JavaScript (Orbio AI and others do this), it opens it with Edge or Chrome in headless mode and uses the loaded content. There is nothing to install: Edge comes with Windows.
+
+Save the page (Ctrl+S) and upload it only when:
 - the posting requires you to log in (LinkedIn often does);
-- the description loads after the page opens. The report warns you if the posting has very little text.
+- the site has an anti-bot check ("Security Check", captcha). The flow does not try to get around it: it tells you to save the page yourself.
 
 ### Convert without opening n8n
 
@@ -168,6 +170,7 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 
 - **ATS detection**: `node pruebas\probar_ats.js` (`-v` shows the evidence). It uses real posting pages that are not committed; download them with `node pruebas\descargar_ats.js`. Postings expire: if one returns 404, change its URL in `pruebas\ats\urls.tsv`.
 - **Full workflow without spending on the API**: `python pruebas\mock_claude.py` starts a fake Claude API on `127.0.0.1:9999`. Build a copy of the workflow that points there with `python fuente_workflow\assemble.py pruebas\workflow_prueba.json http://127.0.0.1:9999/v1/messages` and import it. The fake response includes "Go" and "MCP" on purpose: the report must flag them.
+- **Posting download**: `node pruebas\probar_descarga.js` starts a local server with sample pages (static, JavaScript-loaded and anti-bot) and tests `scripts\descargar_pagina.js` without internet.
 - **Claude Code mode without using your plan**: `node pruebas\probar_claude_code.js` tests `scripts\claude_code.js` with a fake Claude Code (`pruebas\claude_falso\`). To use it with n8n, set `CV_CLAUDE_BIN` to the path of `pruebas\claude_falso\claude.cmd` before starting it.
 - **Built workflow**: `node pruebas\verificar_workflow.js` checks that every node's code compiles and that the connections are valid.
 - **Without a browser**: the page calls `POST /webhook/cv/procesar` (multipart with `modo` = `detectar`, `adaptar` or `convertir`, `motor` = `claude_code` or `api`, `url`, `notas` and the files `oferta` and `cv`) and gets JSON back. For example:
@@ -186,6 +189,7 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 | `scripts\render_pdf.py`, `render_docx.js` | Generate the PDF and the DOCX from `cv.json` |
 | `render.bat`, `convertir_md.bat` | Shortcuts to generate the files |
 | `scripts\claude_code.js` | Calls Claude Code (`claude -p`) with your subscription |
+| `scripts\descargar_pagina.js` | Downloads the posting from the URL; if it loads with JavaScript, opens it with headless Edge or Chrome |
 | `instalar.bat`, `instalar.ps1`, `iniciar_n8n.bat` | Installation and startup |
 | `actualizar.ps1` | Downloads and installs the latest release |
 | `.github\` | Tests, releases and version calculation |
@@ -201,6 +205,8 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 - **"Llegaste al límite de uso de tu plan"** (you reached your plan's usage limit): it is your Claude subscription's limit. Wait for it to reset or choose the API key.
 - **"Access to the file is not allowed"**: n8n can only write inside the project folder. If you moved it, run `instalar.bat` again.
 - **The page does not open or says "webhook not registered"**: in the editor (`http://localhost:5678`), open the workflow "CV adaptado a ATS" and make sure it is published.
+- **"El sitio bloquea las descargas automáticas" or "pide iniciar sesión"** (the site blocks automatic downloads or requires login): open the posting in your browser, save it with Ctrl+S and upload the `.html`.
+- **"No encontré Edge ni Chrome"** (no browser found): install one or set the browser path in the `CV_NAVEGADOR` environment variable. You can also upload the saved page.
 - **The page shows an error**: it says which step failed. For details, open **Executions** in the editor.
 - **The n8n install fails with a Visual Studio error**: the installer already avoids it. If you install n8n by hand with Node 26, use `npm install -g n8n --ignore-scripts` and see the `Instalar-Nativos` function in `instalar.ps1`.
 

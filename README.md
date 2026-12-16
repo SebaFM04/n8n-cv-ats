@@ -75,9 +75,11 @@ Teléfono · email · [linkedin.com/in/usuario](https://www.linkedin.com/in/usua
 
 ### ¿URL o página guardada?
 
-Con la URL alcanza para la mayoría de las ofertas. Guardá la página y subila cuando:
+Con la URL alcanza casi siempre: el flujo baja la oferta solo. Si la página viene vacía porque la oferta se carga con JavaScript (pasa con Orbio AI y otros), la abre con Edge o Chrome sin ventana y usa el contenido ya cargado. No hace falta instalar nada: Edge viene con Windows.
+
+Guardá la página (Ctrl+S) y subila solo cuando:
 - la oferta pide iniciar sesión (LinkedIn suele hacerlo);
-- la descripción se carga después de abrir la página. El informe te avisa si parece incompleta.
+- el sitio tiene un control anti-bots ("Security Check", captcha). El flujo no intenta esquivarlo: te avisa para que la guardes vos.
 
 ### Convertir sin abrir n8n
 
@@ -166,6 +168,7 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 
 - **Detección de ATS**: `node pruebas\probar_ats.js` (con `-v` muestra la evidencia). Usa páginas reales de ofertas que no se suben al repo; bajalas con `node pruebas\descargar_ats.js`. Las ofertas vencen: si alguna da 404, cambiá la URL en `pruebas\ats\urls.tsv`.
 - **Flujo completo sin gastar API**: `python pruebas\mock_claude.py` levanta una API de Claude simulada en `127.0.0.1:9999`. Armá una copia del workflow que apunte ahí con `python fuente_workflow\assemble.py pruebas\workflow_prueba.json http://127.0.0.1:9999/v1/messages` e importala. La respuesta simulada trae "Go" y "MCP" inventados a propósito: el informe tiene que marcarlos.
+- **Descarga de ofertas**: `node pruebas\probar_descarga.js` levanta un servidor local con páginas de ejemplo (estática, con JavaScript y con control anti-bots) y prueba `scripts\descargar_pagina.js` sin internet.
 - **Modo Claude Code sin gastar tu plan**: `node pruebas\probar_claude_code.js` prueba `scripts\claude_code.js` con un Claude Code falso (`pruebas\claude_falso\`). Para usarlo con n8n, definí `CV_CLAUDE_BIN` con la ruta a `pruebas\claude_falso\claude.cmd` antes de iniciarlo.
 - **Workflow armado**: `node pruebas\verificar_workflow.js` revisa que compile el código de cada nodo y que las conexiones estén bien.
 - **Sin navegador**: la página llama a `POST /webhook/cv/procesar` (multipart con `modo` = `detectar`, `adaptar` o `convertir`, `motor` = `claude_code` o `api`, `url`, `notas` y los archivos `oferta` y `cv`) y responde JSON. Por ejemplo:
@@ -184,6 +187,7 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 | `scripts\render_pdf.py`, `render_docx.js` | Generan el PDF y el DOCX desde `cv.json` |
 | `render.bat`, `convertir_md.bat` | Atajos para generar los archivos |
 | `scripts\claude_code.js` | Llama a Claude Code (`claude -p`) con tu suscripción |
+| `scripts\descargar_pagina.js` | Baja la oferta de la URL; si se carga con JavaScript, la abre con Edge o Chrome sin ventana |
 | `instalar.bat`, `instalar.ps1`, `iniciar_n8n.bat` | Instalación y arranque |
 | `actualizar.ps1` | Baja e instala la última release |
 | `.github\` | Pruebas, releases y cálculo de la versión |
@@ -199,6 +203,8 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 - **"Llegaste al límite de uso de tu plan"**: es el límite de tu suscripción de Claude. Esperá a que se renueve o elegí la API key.
 - **"Access to the file is not allowed"**: n8n solo puede escribir dentro de la carpeta del proyecto. Si la moviste, corré `instalar.bat` de nuevo.
 - **La página no abre o dice "webhook not registered"**: en el editor (`http://localhost:5678`), entrá al workflow "CV adaptado a ATS" y fijate que esté publicado.
+- **"El sitio bloquea las descargas automáticas" o "pide iniciar sesión"**: abrí la oferta en tu navegador, guardala con Ctrl+S y subí el `.html`.
+- **"No encontré Edge ni Chrome"**: instalá uno o indicá la ruta del navegador en la variable de entorno `CV_NAVEGADOR`. También podés subir la página guardada.
 - **La página muestra un error**: dice en qué paso falló. Para ver el detalle, en el editor entrá a **Executions**.
 - **Falla la instalación de n8n con un error de Visual Studio**: el instalador ya lo evita. Si instalás n8n a mano con Node 26, usá `npm install -g n8n --ignore-scripts` y mirá la función `Instalar-Nativos` en `instalar.ps1`.
 

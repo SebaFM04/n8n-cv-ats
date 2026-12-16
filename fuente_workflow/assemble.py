@@ -78,6 +78,17 @@ x = iter(range(0, 100000, 240))
 # Procesar: POST /webhook/cv/procesar (multipart: modo, url, notas, archivos)
 procesar = webhook("Pedido de la página", "POST", "cv/procesar")
 entradas = code_node("Obtener entradas", "01_entradas.js")
+# Sin página subida: baja la oferta de la URL (directo o con el navegador sin ventana)
+hay_descarga = node("¿Descargar la oferta?", "n8n-nodes-base.if", 2.2, {
+    "conditions": {
+        "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 2},
+        "conditions": [{"id": str(uuid.uuid4()), "leftValue": "={{ $json.comandoDescarga }}", "rightValue": "",
+                        "operator": {"type": "string", "operation": "notEquals"}}],
+        "combinator": "and"},
+    "options": {}})
+descargar = node("Descargar oferta", "n8n-nodes-base.executeCommand", 1,
+                 {"executeOnce": True, "command": "={{ $('Obtener entradas').first().json.comandoDescarga }}"}, -180)
+descargada = code_node("Oferta descargada", "11_descarga.js", -180)
 leer_cv = leer("Leer cv_maestro.md", "={{ $json.proyecto }}/cv_maestro.md")
 fuente = code_node("Preparar CV fuente", "02_fuente.js")
 si = node("¿Hay oferta?", "n8n-nodes-base.if", 2.2, {
@@ -143,12 +154,12 @@ error_resp = node("Responder error", "n8n-nodes-base.respondToWebhook", 1.1, {
                     " : ($json.error && ($json.error.message || JSON.stringify($json.error)))) || 'Error desconocido').replace(/ \\[line \\d+\\]$/, '') }) }}",
     "options": {"responseCode": 500}}, 300)
 error_resp["executeOnce"] = True
-con_error = [entradas, leer_cv, fuente, ats, claude, guardar_pedido, correr_cc, leer_cc, validar, convertir, mkdir, render]
+con_error = [entradas, descargar, descargada, leer_cv, fuente, ats, claude, guardar_pedido, correr_cc, leer_cc, validar, convertir, mkdir, render]
 for n in con_error:
     n["onError"] = "continueErrorOutput"
 
 nodes = [pagina, leer_pagina, resp_pagina, archivo, validar_archivo, leer_archivo, resp_archivo,
-         procesar, entradas, leer_cv, fuente, si, ats, solo, resp_deteccion, prompt, con_cc, guardar_pedido, correr_cc,
+         procesar, entradas, hay_descarga, descargar, descargada, leer_cv, fuente, si, ats, solo, resp_deteccion, prompt, con_cc, guardar_pedido, correr_cc,
          leer_cc, claude, validar, convertir,
          unificar, mkdir, archivos, guardar, render, listo, error_resp]
 
@@ -160,11 +171,12 @@ def link(*names):
 conn = {}
 for a, b in [(pagina, leer_pagina), (leer_pagina, resp_pagina),
              (archivo, validar_archivo), (validar_archivo, leer_archivo), (leer_archivo, resp_archivo),
-             (procesar, entradas), (entradas, leer_cv), (leer_cv, fuente), (fuente, si), (ats, solo), (prompt, con_cc),
+             (procesar, entradas), (entradas, hay_descarga), (descargar, descargada), (descargada, leer_cv), (leer_cv, fuente), (fuente, si), (ats, solo), (prompt, con_cc),
              (guardar_pedido, correr_cc), (correr_cc, leer_cc), (leer_cc, validar),
              (claude, validar), (validar, unificar), (convertir, unificar), (unificar, mkdir), (mkdir, archivos),
              (archivos, guardar), (guardar, render), (render, listo)]:
     conn[a["name"]] = {"main": link(b["name"])}
+conn[hay_descarga["name"]] = {"main": link(descargar["name"], leer_cv["name"])}
 conn[si["name"]] = {"main": link(ats["name"], convertir["name"])}
 conn[solo["name"]] = {"main": link(resp_deteccion["name"], prompt["name"])}
 conn[con_cc["name"]] = {"main": link(guardar_pedido["name"], claude["name"])}

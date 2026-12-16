@@ -103,7 +103,7 @@ Paso "API key de Anthropic"
 Write-Host "La key se guarda cifrada dentro de n8n, no en esta carpeta."
 $sec = Read-Host "Pega tu API key (o Enter para cargarla despues desde n8n)" -AsSecureString
 $key = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
-if (-not $key) { $key = 'PEGAR_TU_API_KEY_ACA'; Write-Host "Sin key por ahora. Despues la cargas en n8n (ver LEEME.md)." -ForegroundColor Yellow }
+if (-not $key) { $key = 'PEGAR_TU_API_KEY_ACA'; Write-Host "Sin key por ahora. Despues la cargas en n8n (ver README.md)." -ForegroundColor Yellow }
 $cred = @(@{ id = 'anthropicHeaderAuth'; name = 'Anthropic API'; type = 'httpHeaderAuth'; data = @{ name = 'x-api-key'; value = $key } })
 $tmp = Join-Path $env:TEMP ("cred_" + [Guid]::NewGuid().ToString() + ".json")
 try {
