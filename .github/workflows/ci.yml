@@ -50,7 +50,7 @@ jobs:
 
       - name: Nada privado en el repo
         run: |
-          prohibidos=$(git ls-files | grep -E '^(cv_maestro\.md|CLAUDE\.md|python_path\.txt|workflow_cv_ats\.json|pruebas/respuesta_claude_local\.json)$|^salidas/.+' | grep -v '^salidas/\.gitkeep$' || true)
+          prohibidos=$(git ls-files | grep -E '^(cv_maestro\.md|CLAUDE\.md|python_path\.txt|workflow_cv_ats\.json|pruebas/respuesta_claude_local\.json)$|^salidas/.+|^historial_cv/' | grep -v '^salidas/\.gitkeep$' || true)
           if [ -n "$prohibidos" ]; then echo "Archivos que no deberían estar en git:"; echo "$prohibidos"; exit 1; fi
           if git grep -nE 'sk-ant-[A-Za-z0-9_-]{20,}'; then echo "Hay algo que parece una API key"; exit 1; fi
 
@@ -64,6 +64,9 @@ jobs:
 
       - name: Descarga de ofertas (servidor local)
         run: node pruebas/probar_descarga.js
+
+      - name: Editor del CV (formulario y Markdown)
+        run: node pruebas/probar_editor_cv.js
 
       - name: Modo Claude Code (con un Claude falso)
         run: node pruebas/probar_claude_code.js

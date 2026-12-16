@@ -24,11 +24,13 @@ It also converts your Markdown CV to PDF and DOCX without using AI.
 
 ## Your CV
 
-The workflow uses **`cv_maestro.md`**, your CV in Markdown. If it does not exist, the installer copies `cv_ejemplo.md` to that name: open it with any text editor and replace the data with yours.
+The workflow uses **`cv_maestro.md`**, your CV in Markdown. If it does not exist, the installer copies `cv_ejemplo.md` to that name so you can replace the data with yours.
+
+The easiest way is to edit it from the page, in **Editar mi CV** (edit my CV): a form with your details, each section and its entries (jobs, projects, studies, skills), where you add, change, delete and reorder with buttons. The **Markdown** tab shows the same CV as text. Every time you save, the previous version is kept in `historial_cv\` in case you want to go back. You can also edit the `.md` with any text editor.
 
 That file is the **single source of truth**: the AI can pick, reorder and rewrite what is there, but it cannot add anything. If you did something new, add it yourself.
 
-`cv_maestro.md` is not committed to git (it is in `.gitignore`), so your data stays on your PC.
+`cv_maestro.md` and `historial_cv\` are not committed to git (they are in `.gitignore`), so your data stays on your PC. n8n only accepts requests from this PC (`N8N_LISTEN_ADDRESS=127.0.0.1`): nobody on your network can see or change your CV.
 
 ### Format
 
@@ -66,9 +68,10 @@ Phone · email · [linkedin.com/in/user](https://www.linkedin.com/in/user/)
 
 1. Double-click **`iniciar_n8n.bat`** and leave that window open.
 2. After a few seconds the page **`http://localhost:5678/webhook/cv`** opens.
-3. Choose what you want to do:
+3. Choose what you want to do in the menu on the left (each section keeps its last result while the page is open):
    - **Detectar ATS** (detect ATS): paste the posting URL or upload the saved page. It tells you which ATS it uses, with what confidence and why. Free: it does not use AI.
    - **Adaptar mi CV** (tailor my CV): the same, plus your tailored CV as PDF and DOCX. It uses Claude: you choose Claude Code (your subscription) or the API key.
+   - **Editar mi CV** (edit my CV): change your master CV with the form. **Guardar y ver PDF** (save and view PDF) saves it and creates the PDF and the DOCX.
    - **Convertir mi CV** (convert my CV): turns your Markdown CV into PDF and DOCX without changing anything. No AI.
 4. Optional: upload a different Markdown CV (otherwise `cv_maestro.md` is used) and write notes for the AI, for example "priorizá el backend" (focus on backend).
 5. When it finishes, the page shows the result and buttons to download the PDF, the DOCX and the report. Everything is also saved in `salidas\<date>_<time>_<company>_<role>\` (conversions go to `salidas\<date>_<time>_CV_convertido\`).
@@ -170,10 +173,11 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 
 - **ATS detection**: `node pruebas\probar_ats.js` (`-v` shows the evidence). It uses real posting pages that are not committed; download them with `node pruebas\descargar_ats.js`. Postings expire: if one returns 404, change its URL in `pruebas\ats\urls.tsv`.
 - **Full workflow without spending on the API**: `python pruebas\mock_claude.py` starts a fake Claude API on `127.0.0.1:9999`. Build a copy of the workflow that points there with `python fuente_workflow\assemble.py pruebas\workflow_prueba.json http://127.0.0.1:9999/v1/messages` and import it. The fake response includes "Go" and "MCP" on purpose: the report must flag them.
+- **CV editor**: `node pruebas\probar_editor_cv.js` checks that moving the CV into the form and back to Markdown changes nothing in the PDF (with `cv_ejemplo.md` and, if present, your `cv_maestro.md`, without printing its content).
 - **Posting download**: `node pruebas\probar_descarga.js` starts a local server with sample pages (static, JavaScript-loaded and anti-bot) and tests `scripts\descargar_pagina.js` without internet.
 - **Claude Code mode without using your plan**: `node pruebas\probar_claude_code.js` tests `scripts\claude_code.js` with a fake Claude Code (`pruebas\claude_falso\`). To use it with n8n, set `CV_CLAUDE_BIN` to the path of `pruebas\claude_falso\claude.cmd` before starting it.
 - **Built workflow**: `node pruebas\verificar_workflow.js` checks that every node's code compiles and that the connections are valid.
-- **Without a browser**: the page calls `POST /webhook/cv/procesar` (multipart with `modo` = `detectar`, `adaptar` or `convertir`, `motor` = `claude_code` or `api`, `url`, `notas` and the files `oferta` and `cv`) and gets JSON back. For example:
+- **Without a browser**: the page calls `POST /webhook/cv/procesar` (multipart with `modo` = `detectar`, `adaptar` or `convertir`, `motor` = `claude_code` or `api`, `url`, `notas` and the files `oferta` and `cv`) and gets JSON back. For example: The CV editor uses `GET /webhook/cv/maestro` (returns `{ok, existe, md}`) and `POST /webhook/cv/maestro` (multipart with `md`; backs up the previous version in `historial_cv\`).
   ```
   curl -X POST http://localhost:5678/webhook/cv/procesar -F modo=detectar -F url=https://jobs.lever.co/company/123
   ```
@@ -196,6 +200,7 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 | `cv_ejemplo.md` | Sample CV with made-up data |
 | `pruebas\` | Fake APIs, detection tests and the list of test postings |
 | `salidas\` | One folder per application (not committed to git) |
+| `historial_cv\` | Previous versions of your CV, one each time you save from the page (not committed) |
 
 ## Troubleshooting
 
