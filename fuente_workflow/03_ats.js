@@ -13,7 +13,16 @@ const descargar = async u => {
   });
   return typeof r === 'string' ? r : JSON.stringify(r);
 };
-const ats = await detectarSiguiendoEnlace({ url: d.url, html }, descargar);
+// Lista propia del usuario (ats_propios.json, nodo "Leer ATS propios"). Si no existe o está rota, se sigue sin ella.
+let propios = [];
+const avisosLista = [];
+try {
+  const it = $input.first();
+  if (it.binary && it.binary.data) propios = JSON.parse((await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8'));
+} catch (e) {
+  avisosLista.push(`Tu lista de ATS (ats_propios.json) tiene un error y no la pude usar: ${String(e.message).slice(0, 120)}`);
+}
+const ats = await detectarSiguiendoEnlace({ url: d.url, html, propios }, descargar);
 
 // Texto plano desde HTML
 const decode = s => s
@@ -54,7 +63,7 @@ const ubic = posting && posting.jobLocation
   ? [].concat(posting.jobLocation).map(l => l.address && [l.address.addressLocality, l.address.addressCountry].filter(Boolean).join(', ')).filter(Boolean).join(' / ')
   : '';
 
-const avisos = [...(d.avisosDescarga || []), ...ats.avisos];
+const avisos = [...(d.avisosDescarga || []), ...avisosLista, ...ats.avisos];
 if (posting && posting.title && titulo && !titulo.toLowerCase().includes(String(posting.title).toLowerCase().slice(0, 12)))
   avisos.push(`El título de la página ("${titulo}") no coincide con el JSON-LD ("${posting.title}"). Puede que la descripción completa no esté en el HTML.`);
 if (!posting) avisos.push('La página no trae JobPosting estructurado; usé el texto visible.');
@@ -70,7 +79,7 @@ const puestoCorto = (posting && posting.title) || titulo.split(/\s[-|–]\s/).fi
 const carpeta = `${d.proyecto}/salidas/${sello}_${slug(empresa) || 'Empresa'}_${slug(puestoCorto) || 'Puesto'}`;
 const base = `CV_${slug(empresa) || 'Empresa'}`;
 const atsInfo = { nombre: ats.nombre, tipo: ats.tipo, confianza: ats.confianza, evidencia: ats.evidencia, portal: ats.portal,
-  enlace: ats.enlacePostulacion, tips: ats.tips, otros: ats.otros.map(x => x.nombre) };
+  enlace: ats.enlacePostulacion, tips: ats.tips, otros: ats.otros.map(x => x.nombre), propio: !!ats.propio, candidatos: ats.candidatos || [] };
 const respuesta = { ok: true, modo: 'detectar', ats: atsInfo, oferta: { titulo, empresa, ubicacion: ubic }, avisos };
 return [{ json: {
   respuesta, atsInfo,

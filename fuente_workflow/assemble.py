@@ -92,6 +92,20 @@ escribir_maestro = node("Escribir cv_maestro.md", "n8n-nodes-base.readWriteFile"
 resp_guardado = responder_json("Responder guardado", "{ ok: true, respaldo: $('Preparar cv_maestro.md').first().json.respaldo }", -900)
 x = iter(range(0, 100000, 240))
 
+# Lista propia de ATS: GET /webhook/cv/ats la devuelve, POST /webhook/cv/ats (multipart: accion, nombre, dominio, tips) la cambia
+ats_get = webhook("Pedido de la lista de ATS", "GET", "cv/ats", -1140)
+leer_lista_get = leer("Leer ATS propios (lista)", proyecto + "/ats_propios.json", -1140)
+lista_ats = code_node("Lista de ATS", "15_lista_ats.js", -1140)
+resp_lista = responder_json("Mandar lista de ATS", "$json", -1140)
+x = iter(range(0, 100000, 240))
+ats_post = webhook("Pedido de mi lista de ATS", "POST", "cv/ats", -1380)
+leer_lista_post = leer("Leer ATS propios (cambiar)", proyecto + "/ats_propios.json", -1380)
+agregar_ats = code_node("Actualizar mi lista de ATS", "10_agregar_ats.js", -1380)
+escribir_ats = node("Escribir ats_propios.json", "n8n-nodes-base.readWriteFile", 1.1, {
+    "operation": "write", "fileName": "={{ $json.ruta }}", "dataPropertyName": "data", "options": {}}, -1380)
+resp_ats = responder_json("Responder lista de ATS", "{ ok: true, mensaje: $('Actualizar mi lista de ATS').first().json.mensaje, propios: $('Actualizar mi lista de ATS').first().json.propios }", -1380)
+x = iter(range(0, 100000, 240))
+
 # Procesar: POST /webhook/cv/procesar (multipart: modo, url, notas, archivos)
 procesar = webhook("Pedido de la página", "POST", "cv/procesar")
 entradas = code_node("Obtener entradas", "01_entradas.js")
@@ -116,6 +130,8 @@ si = node("¿Hay oferta?", "n8n-nodes-base.if", 2.2, {
         "combinator": "and"},
     "options": {}})
 pos_if = next(x)
+# Lista propia de ATS: si el archivo no existe, la salida de error sigue igual hacia "Detectar ATS"
+leer_propios = leer("Leer ATS propios", "={{ $('Obtener entradas').first().json.proyecto }}/ats_propios.json", -120)
 ats = code_node("Detectar ATS y extraer oferta", "03_ats.js", -120)
 solo = node("¿Solo detectar?", "n8n-nodes-base.if", 2.2, {
     "conditions": {
@@ -171,11 +187,12 @@ error_resp = node("Responder error", "n8n-nodes-base.respondToWebhook", 1.1, {
                     " : ($json.error && ($json.error.message || JSON.stringify($json.error)))) || 'Error desconocido').replace(/ \\[line \\d+\\]$/, '') }) }}",
     "options": {"responseCode": 500}}, 300)
 error_resp["executeOnce"] = True
-con_error = [leer_maestro, validar_maestro, respaldar, archivo_maestro, escribir_maestro, entradas, descargar, descargada, leer_cv, fuente, ats, claude, guardar_pedido, correr_cc, leer_cc, validar, convertir, mkdir, render]
+con_error = [agregar_ats, escribir_ats, leer_maestro, validar_maestro, respaldar, archivo_maestro, escribir_maestro, entradas, descargar, descargada, leer_cv, fuente, ats, claude, guardar_pedido, correr_cc, leer_cc, validar, convertir, mkdir, render]
 for n in con_error:
     n["onError"] = "continueErrorOutput"
 
-nodes = [pagina, leer_pagina, resp_pagina, maestro_get, leer_maestro, leer_ejemplo, maestro_json, resp_maestro,
+nodes = [pagina, leer_pagina, resp_pagina, ats_get, leer_lista_get, lista_ats, resp_lista,
+         ats_post, leer_lista_post, agregar_ats, escribir_ats, resp_ats, leer_propios, maestro_get, leer_maestro, leer_ejemplo, maestro_json, resp_maestro,
          maestro_post, validar_maestro, respaldar, archivo_maestro, escribir_maestro, resp_guardado, archivo, validar_archivo, leer_archivo, resp_archivo,
          procesar, entradas, hay_descarga, descargar, descargada, leer_cv, fuente, si, ats, solo, resp_deteccion, prompt, con_cc, guardar_pedido, correr_cc,
          leer_cc, claude, validar, convertir,
@@ -188,6 +205,8 @@ def link(*names):
 
 conn = {}
 for a, b in [(pagina, leer_pagina), (leer_pagina, resp_pagina),
+             (ats_get, leer_lista_get), (lista_ats, resp_lista), (ats_post, leer_lista_post),
+             (agregar_ats, escribir_ats), (escribir_ats, resp_ats),
              (maestro_get, leer_maestro), (leer_maestro, maestro_json), (leer_ejemplo, maestro_json), (maestro_json, resp_maestro),
              (maestro_post, validar_maestro), (validar_maestro, respaldar), (respaldar, archivo_maestro),
              (archivo_maestro, escribir_maestro), (escribir_maestro, resp_guardado),
@@ -198,7 +217,11 @@ for a, b in [(pagina, leer_pagina), (leer_pagina, resp_pagina),
              (archivos, guardar), (guardar, render), (render, listo)]:
     conn[a["name"]] = {"main": link(b["name"])}
 conn[hay_descarga["name"]] = {"main": link(descargar["name"], leer_cv["name"])}
-conn[si["name"]] = {"main": link(ats["name"], convertir["name"])}
+conn[si["name"]] = {"main": link(leer_propios["name"], convertir["name"])}
+# Los tres lectores de la lista siguen igual si el archivo no existe (salida normal y de error al mismo nodo)
+for lector, destino in [(leer_propios, ats), (leer_lista_get, lista_ats), (leer_lista_post, agregar_ats)]:
+    lector["onError"] = "continueErrorOutput"
+    conn[lector["name"]] = {"main": link(destino["name"], destino["name"])}
 conn[solo["name"]] = {"main": link(resp_deteccion["name"], prompt["name"])}
 conn[con_cc["name"]] = {"main": link(guardar_pedido["name"], claude["name"])}
 for n in con_error:

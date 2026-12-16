@@ -46,6 +46,8 @@ const ATS_LISTA = [
   { nombre: 'HiringRoom', dominios: ['hiringroom.com'], tips: 'Muy usado en Argentina. Completá los campos del formulario coherentes con el CV.' },
   { nombre: 'Factorial', dominios: ['factorialhr.com', 'factorialhr.es'], tips: 'Formulario con adjunto.' },
   { nombre: 'Manatal', dominios: ['manatal.com', 'careers-page.com'], tips: 'Parsea el CV y hace matching por palabras clave.' },
+  { nombre: 'Orbio AI', dominios: ['orbioai.co'],
+    tips: 'Portal de postulación con IA. La oferta se carga con JavaScript: el flujo la abre con el navegador. Usá en el CV las mismas palabras del aviso y completá el formulario de forma coherente con el CV.' },
 ];
 
 // Portales de empleo: solo cuentan si la oferta ESTÁ en el portal (URL de la página), no por un enlace de "compartir".
@@ -80,6 +82,30 @@ function partirUrl(u) {
 
 const hostCoincide = (host, dominio) => host === dominio || host.endsWith('.' + dominio);
 
+// Dominios que aparecen en casi cualquier página y no son un ATS: CDNs, analítica, fuentes, redes, cookies
+const IGNORAR = ['facebook.com', 'facebook.net', 'twitter.com', 'x.com', 'instagram.com', 'tiktok.com', 'youtube.com', 'whatsapp.com',
+  'google.com', 'googleapis.com', 'gstatic.com', 'googletagmanager.com', 'google-analytics.com', 'doubleclick.net', 'recaptcha.net',
+  'apple.com', 'onetrust.com', 'cookielaw.org', 'cookiebot.com', 'cloudflare.com', 'cloudflareinsights.com', 'jsdelivr.net',
+  'unpkg.com', 'jquery.com', 'bootstrapcdn.com', 'fontawesome.com', 'typekit.net', 'hotjar.com', 'clarity.ms', 'bing.com',
+  'licdn.com', 'sentry.io', 'sentry-cdn.com', 'newrelic.com', 'nr-data.net', 'segment.com', 'segment.io', 'intercom.io',
+  'gravatar.com', 'polyfill.io', 'cloudfront.net', 'amazonaws.com', 'azureedge.net', 'akamaihd.net', 'w3.org', 'schema.org'];
+const ignorado = host => IGNORAR.some(d => hostCoincide(host, d));
+
+// Dominio base para la lista: empresa.com, empresa.com.ar
+function dominioBase(host) {
+  const p = host.split('.');
+  const n = p.length > 2 && /^(com|co|org|net|gob|gov|edu|ac)$/.test(p[p.length - 2]) && p[p.length - 1].length === 2 ? 3 : 2;
+  return p.slice(-n).join('.');
+}
+
+// Lista propia del usuario (ats_propios.json): [{ nombre, dominios: [...], tips }]
+function normalizarPropios(propios) {
+  return (Array.isArray(propios) ? propios : []).filter(a => a && typeof a.nombre === 'string' && Array.isArray(a.dominios))
+    .map(a => ({ nombre: a.nombre.trim(), dominios: a.dominios.map(d => String(d).toLowerCase().trim()).filter(Boolean), propio: true,
+      tips: String(a.tips || '').trim() }))
+    .filter(a => a.nombre && a.dominios.length);
+}
+
 function buscarEnLista(lista, partes) {
   if (!partes) return null;
   const hostRuta = partes.host + partes.ruta;
@@ -106,8 +132,9 @@ function urlsDeLaPagina(url, html) {
 // Texto del botón o enlace, para saber si es "Postularme" / "Apply"
 const PALABRAS_POSTULAR = /postul|aplic|apply|candidat|inscrib/i;
 
-function detectarAts({ url = '', html = '' } = {}) {
+function detectarAts({ url = '', html = '', propios = [] } = {}) {
   html = String(html || '');
+  const lista = [...ATS_LISTA, ...normalizarPropios(propios)];
   const low = html.toLowerCase();
   const evidencia = []; // { nombre, tipo, detalle }
   const agregar = (a, tipo, detalle) => {
@@ -121,9 +148,9 @@ function detectarAts({ url = '', html = '' } = {}) {
   for (const p of paginas) {
     const partes = partirUrl(p.url);
     hostsPagina.add(partes.host);
-    const a = buscarEnLista(ATS_LISTA, partes);
+    const a = buscarEnLista(lista, partes);
     if (a) agregar(a, 'url', `${p.origen}: ${partes.host}${partes.ruta.slice(0, 40)}`);
-    for (const ats of ATS_LISTA) for (const q of ats.parametros || []) {
+    for (const ats of lista) for (const q of ats.parametros || []) {
       if (new RegExp(`[?&]${q}=`).test(partes.query)) agregar(ats, 'url', `${p.origen}: parámetro ${q}`);
     }
     portal = portal || buscarEnLista(PORTALES, partes);
@@ -137,7 +164,7 @@ function detectarAts({ url = '', html = '' } = {}) {
     for (const am of attrs.matchAll(/\b(href|src|action|data-src|content)\s*=\s*["']([^"']+)["']/gi)) {
       const partes = partirUrl(am[2]);
       if (!partes || hostsPagina.has(partes.host)) continue;
-      const a = buscarEnLista(ATS_LISTA, partes);
+      const a = buscarEnLista(lista, partes);
       if (!a) continue;
       const donde = partes.host + partes.ruta.slice(0, 30);
       if (tag === 'script' || tag === 'iframe') agregar(a, 'embebido', `<${tag}> ${donde}`);
@@ -156,16 +183,16 @@ function detectarAts({ url = '', html = '' } = {}) {
   for (const m of html.matchAll(/(?:https?:)?\\?\/\\?\/([a-z0-9.-]+\.[a-z]{2,})/gi)) {
     const host = m[1].toLowerCase().replace(/^www\./, '');
     if (hostsPagina.has(host)) continue;
-    const a = buscarEnLista(ATS_LISTA, { host, ruta: '', query: '' });
+    const a = buscarEnLista(lista, { host, ruta: '', query: '' });
     if (a && !evidencia.some(e => e.nombre === a.nombre && e.tipo !== 'texto')) agregar(a, 'referencia', host);
   }
 
   // 4) Marcadores de código y menciones en el texto visible
-  for (const a of ATS_LISTA) {
+  for (const a of lista) {
     for (const mk of a.marcadores || []) if (low.includes(mk.toLowerCase())) agregar(a, 'marcador', mk);
   }
   const visible = html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ');
-  for (const a of ATS_LISTA) {
+  for (const a of lista) {
     const nombreCorto = a.nombre.split(/[ (]/)[0];
     if (nombreCorto.length > 3 && new RegExp(`\\b${nombreCorto}\\b`, 'i').test(visible)) agregar(a, 'texto', `"${nombreCorto}" en el texto`);
   }
@@ -199,7 +226,9 @@ function detectarAts({ url = '', html = '' } = {}) {
     avisos.push(`Solo encontré menciones de ${mejor.nombre} en el texto: puede no ser el ATS de esta oferta.`);
 
   let nombre, tips, tipo;
-  if (mejor && confianza !== 'baja') { nombre = mejor.nombre; tipo = 'ats'; tips = ATS_LISTA.find(a => a.nombre === nombre).tips; }
+  let propio = false;
+  if (mejor && confianza !== 'baja') { nombre = mejor.nombre; tipo = 'ats'; const a = lista.find(x => x.nombre === nombre); propio = !!a.propio;
+    tips = a.tips || 'Lo agregaste a tu lista. Usá en el CV las mismas palabras del aviso.'; }
   else if (portal) { nombre = portal.nombre; tipo = 'portal'; tips = portal.tips; }
   else { nombre = 'No identificado'; tipo = 'ninguno'; tips = 'No reconocí el ATS. Uso formato estándar compatible con la mayoría.'; }
 
@@ -209,20 +238,39 @@ function detectarAts({ url = '', html = '' } = {}) {
     evidencia: mejor && tipo === 'ats' ? mejor.evidencia : [],
     portal: portal ? portal.nombre : '',
     otros: ranking.filter(r => r !== mejor || tipo !== 'ats').map(r => ({ nombre: r.nombre, puntaje: r.puntaje })),
-    tips, avisos,
+    tips, avisos, propio,
     enlacePostulacion: buscarEnlacePostulacion(html, hostsPagina),
+    candidatos: tipo === 'ats' ? [] : buscarCandidatos(paginas, html, hostsPagina),
   };
+}
+
+// Dominios que podrían ser el ATS cuando no se reconoce ninguno, para que el usuario lo agregue a su lista
+function buscarCandidatos(paginas, html, hostsPagina) {
+  const out = [];
+  const sumar = (host, donde) => {
+    if (!host || ignorado(host) || buscarEnLista(PORTALES, { host, ruta: '', query: '' })) return;
+    const dominio = dominioBase(host);
+    if (!out.some(c => c.dominio === dominio)) out.push({ dominio, donde });
+  };
+  for (const p of paginas) sumar(partirUrl(p.url).host, 'URL de la oferta');
+  const enlace = partirUrl(buscarEnlacePostulacion(html, hostsPagina));
+  if (enlace) sumar(enlace.host, 'botón de postulación');
+  const DONDE = { form: 'formulario de postulación', iframe: 'iframe', script: 'script' };
+  for (const m of String(html).matchAll(/<(form|iframe|script)\b([^>]*)>/gi)) {
+    const u = (m[2].match(/\b(?:src|action|data-src)\s*=\s*["']([^"']+)["']/i) || [])[1];
+    const partes = u && partirUrl(u);
+    if (partes && !hostsPagina.has(partes.host)) sumar(partes.host, DONDE[m[1].toLowerCase()]);
+  }
+  return out.slice(0, 5);
 }
 
 // Enlaces "Postularme" que llevan a otro sitio (no portales ni redes): candidatos a seguir para ver el ATS real.
 function buscarEnlacePostulacion(html, hostsPagina) {
-  const ignorar = ['facebook.com', 'twitter.com', 'x.com', 'instagram.com', 'tiktok.com', 'youtube.com', 'whatsapp.com',
-    'google.com', 'apple.com', 'onetrust.com', 'cookielaw.org'];
   for (const m of String(html).matchAll(/<a\b([^>]*)>([\s\S]{0,400}?)<\/a>/gi)) {
     const href = (m[1].match(/\bhref\s*=\s*["']([^"']+)["']/i) || [])[1];
     const partes = href && partirUrl(href);
     if (!partes || (hostsPagina && hostsPagina.has(partes.host))) continue;
-    if (ignorar.some(d => hostCoincide(partes.host, d)) || buscarEnLista(PORTALES, partes)) continue;
+    if (ignorado(partes.host) || buscarEnLista(PORTALES, partes)) continue;
     const texto = m[2].replace(/<[^>]+>/g, ' ');
     if (PALABRAS_POSTULAR.test(texto) || /apply|postul/i.test(m[1].replace(/\bhref\s*=\s*["'][^"']*["']/i, ''))) return decodificarHtml(href);
   }
@@ -231,14 +279,14 @@ function buscarEnlacePostulacion(html, hostsPagina) {
 
 // Si la oferta está en un portal o el sitio de la empresa y hay un botón "Postularme" a otro sitio,
 // lo sigue una vez (descargar: async url => html) y detecta el ATS ahí.
-async function detectarSiguiendoEnlace({ url = '', html = '' }, descargar) {
-  const r = detectarAts({ url, html });
+async function detectarSiguiendoEnlace({ url = '', html = '', propios = [] }, descargar) {
+  const r = detectarAts({ url, html, propios });
   if (r.confianza === 'alta' || !r.enlacePostulacion || !descargar) return r;
   const destino = r.enlacePostulacion;
-  const directo = buscarEnLista(ATS_LISTA, partirUrl(destino));
+  const directo = buscarEnLista([...ATS_LISTA, ...normalizarPropios(propios)], partirUrl(destino));
   let r2;
   try {
-    r2 = directo ? detectarAts({ url: destino, html: '' }) : detectarAts({ url: destino, html: await descargar(destino) });
+    r2 = directo ? detectarAts({ url: destino, html: '', propios }) : detectarAts({ url: destino, html: await descargar(destino), propios });
   } catch (e) {
     r.avisos.push(`No pude abrir el enlace de postulación (${destino}): ${String(e.message || e).slice(0, 120)}`);
     return r;
@@ -254,4 +302,4 @@ async function detectarSiguiendoEnlace({ url = '', html = '' }, descargar) {
   };
 }
 
-if (typeof module !== 'undefined') module.exports = { detectarAts, detectarSiguiendoEnlace, partirUrl, ATS_LISTA, PORTALES };
+if (typeof module !== 'undefined') module.exports = { detectarAts, detectarSiguiendoEnlace, partirUrl, buscarEnLista, dominioBase, ATS_LISTA, PORTALES };

@@ -37,7 +37,7 @@ try {
 
     $antesPkg = if (Test-Path "$Proj\package.json") { (Get-FileHash "$Proj\package.json").Hash } else { '' }
     # Lo tuyo no se pisa nunca
-    $propios = @('cv_maestro.md', 'python_path.txt', 'workflow_cv_ats.json', 'salidas', 'no_actualizar.txt', 'VERSION', 'node_modules', 'historial_cv')
+    $propios = @('cv_maestro.md', 'python_path.txt', 'workflow_cv_ats.json', 'salidas', 'no_actualizar.txt', 'VERSION', 'node_modules', 'historial_cv', 'ats_propios.json')
     Get-ChildItem $src -Recurse -File | ForEach-Object {
         $relativo = $_.FullName.Substring($src.Length + 1)
         if ($propios -contains $relativo.Split('\')[0]) { return }

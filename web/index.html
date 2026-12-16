@@ -137,6 +137,16 @@
   .barra .estado { margin-right: auto; }
   .sin-guardar { color: var(--alerta); font-weight: 600; }
   #markdown { min-height: 520px; font-family: Consolas, monospace; font-size: 13px; }
+
+  /* Lista de ATS */
+  .recuadro-ats { border: 1px dashed var(--acento); border-radius: 8px; padding: 14px; margin-top: 14px; background: var(--acento-suave); }
+  .recuadro-ats h3 { margin-top: 0; }
+  .recuadro-ats input[type=text], #mis-ats input[type=text], #mis-ats textarea { background: var(--tarjeta); }
+  button.chip { border: 1px solid var(--borde); cursor: pointer; font: inherit; font-size: 13px; color: var(--texto); }
+  button.chip:hover { border-color: var(--acento); }
+  .ats-propio { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; border-bottom: 1px solid var(--borde); padding: 10px 0; }
+  .ats-propio:last-child { border-bottom: none; }
+  .ats-propio .dom { font-family: Consolas, monospace; font-size: 13px; color: var(--suave); }
 </style>
 </head>
 <body>
@@ -147,6 +157,7 @@
     <div class="grupo">Postularme</div>
     <button type="button" class="item" data-seccion="detectar">Detectar ATS<small>Qué sistema usa la oferta</small></button>
     <button type="button" class="item" data-seccion="adaptar">Adaptar mi CV<small>Con Claude, a una oferta</small></button>
+    <button type="button" class="item" data-seccion="mis-ats">Mis ATS<small>Los que agregaste vos</small></button>
     <div class="grupo">Mi CV</div>
     <button type="button" class="item" data-seccion="mi-cv">Editar mi CV<small>Agregar o cambiar datos</small></button>
     <button type="button" class="item" data-seccion="convertir">Convertir mi CV<small>Markdown a PDF y DOCX</small></button>
@@ -216,6 +227,25 @@
       </div>
     </section>
 
+    <section id="mis-ats" class="editor" hidden>
+      <div class="tarjeta"><h2>Tu lista</h2><div id="ats-aviso"></div><div id="ats-lista"><p class="ayuda">Cargando...</p></div></div>
+      <div class="tarjeta" data-recuadro>
+        <h2>Agregar un ATS</h2>
+        <p class="ayuda">Cuando una oferta sale "No identificado" y sabés qué sistema usa, agregalo acá (o desde el resultado de la detección).</p>
+        <div class="ed-grilla">
+          <div class="ed-campo"><label>Nombre del ATS</label><input type="text" data-campo="nombre" placeholder="Ej: Orbio AI"></div>
+          <div class="ed-campo"><label>Dominio</label><input type="text" data-campo="dominio" placeholder="Ej: orbioai.co o la URL de la oferta"></div>
+          <div class="ed-campo ancho"><label>Consejo para tu CV (opcional)</label><textarea data-campo="tips" rows="2" placeholder="Ej: Autocompleta el formulario desde el CV: revisá cada campo."></textarea></div>
+        </div>
+        <div class="acciones"><button type="button" class="boton" data-ats-guardar>Guardar en mi lista</button>
+          <a class="boton sec" data-ats-proponer target="_blank" rel="noopener" href="#">Proponer para todos</a>
+          <span class="estado" data-ats-estado aria-live="polite"></span></div>
+        <p class="ayuda">"Proponer para todos" abre GitHub con un pedido ya escrito (solo el nombre y el dominio) para sumarlo a la lista de todos. Lo mandás vos.</p>
+      </div>
+      <div class="tarjeta"><details><summary id="ats-conocidos-titulo">ATS que ya reconozco</summary><div class="chips" id="ats-conocidos" style="margin-top:10px"></div></details></div>
+    </section>
+
+    <div class="salida" data-modo="mis-ats"><div class="peligro" role="alert" hidden></div><div class="resultado" hidden></div></div>
     <div class="salida" data-modo="detectar"><div class="peligro" role="alert" hidden></div><div class="resultado" hidden></div></div>
     <div class="salida" data-modo="adaptar"><div class="peligro" role="alert" hidden></div><div class="resultado" hidden></div></div>
     <div class="salida" data-modo="convertir"><div class="peligro" role="alert" hidden></div><div class="resultado" hidden></div></div>
@@ -469,6 +499,7 @@ const SECCIONES = {
   detectar: { titulo: 'Detectar ATS', sub: 'Pegá la URL de una oferta y te digo qué sistema usa. Gratis: no usa IA.', boton: 'Detectar ATS', espera: 'Detectando el ATS' },
   adaptar: { titulo: 'Adaptar mi CV', sub: 'Claude ajusta tu CV maestro a la oferta usando solo lo que ya está en tu CV. PDF y DOCX.', boton: 'Adaptar mi CV', espera: 'Adaptando tu CV (tarda entre 30 y 90 segundos)' },
   convertir: { titulo: 'Convertir mi CV', sub: 'Pasa tu CV a PDF y DOCX aptos para ATS, sin cambiar el contenido.', boton: 'Convertir a PDF y DOCX', espera: 'Generando el PDF y el DOCX' },
+  'mis-ats': { titulo: 'Mis ATS', sub: 'Los sistemas que agregaste vos. La detección los reconoce igual que a los de la lista de siempre.' },
   'mi-cv': { titulo: 'Editar mi CV', sub: 'Tu CV maestro: de acá salen todos los CV adaptados. Agregá o cambiá lo que quieras y guardá.' },
 };
 let modo = 'detectar';
@@ -488,9 +519,11 @@ function mostrarSeccion(m) {
   $('titulo').textContent = SECCIONES[m].titulo;
   $('subtitulo').textContent = SECCIONES[m].sub;
   const esEditor = m === 'mi-cv';
-  $('form').hidden = esEditor;
+  $('form').hidden = esEditor || m === 'mis-ats';
   $('editor').hidden = !esEditor;
+  $('mis-ats').hidden = m !== 'mis-ats';
   if (esEditor) { abrirEditor(); return; }
+  if (m === 'mis-ats') { abrirMisAts(); return; }
   $('bloque-oferta').hidden = m === 'convertir';
   $('bloque-cv').hidden = m === 'detectar';
   $('bloque-notas').hidden = m !== 'adaptar';
@@ -601,7 +634,7 @@ function bloqueAts(a, oferta, avisos) {
   const tipo = a.tipo === 'portal' ? 'Portal de empleo' : a.tipo === 'ats' ? 'ATS' : '';
   const conf = a.tipo === 'ats' ? `<span class="pill ${esc(a.confianza)}">confianza ${esc(a.confianza)}</span>` : '';
   let h = `<section class="tarjeta"><h3>ATS detectado</h3>
-    <div class="ats-nombre">${esc(a.nombre)} ${tipo ? `<span class="pill">${tipo}</span>` : ''} ${conf}</div>`;
+    <div class="ats-nombre">${esc(a.nombre)} ${tipo ? `<span class="pill">${tipo}</span>` : ''} ${conf} ${a.propio ? '<span class="pill">de tu lista</span>' : ''}</div>`;
   if (oferta && (oferta.titulo || oferta.empresa))
     h += `<div class="oferta">${esc(oferta.titulo)}${oferta.empresa ? ` · ${esc(oferta.empresa)}` : ''}${oferta.ubicacion ? ` · ${esc(oferta.ubicacion)}` : ''}</div>`;
   if (a.portal && a.portal !== a.nombre) h += `<p>Publicada en <b>${esc(a.portal)}</b>.</p>`;
@@ -609,7 +642,131 @@ function bloqueAts(a, oferta, avisos) {
   if (a.evidencia && a.evidencia.length) h += `<h3>En qué me basé</h3>${lista(a.evidencia)}`;
   if (a.tips) h += `<h3>Consejo para este sistema</h3><p>${esc(a.tips)}</p>`;
   for (const av of avisos || []) h += `<div class="aviso">${esc(av)}</div>`;
+  if (a.tipo !== 'ats') h += recuadroAts(a);
   return h + '</section>';
+}
+
+// ===================== Lista propia de ATS =====================
+const REPO = 'SebaFM04/n8n-cv-ats';
+// Recuadro "¿Sabés qué ATS es?" debajo de una detección sin ATS: dominios sospechosos de la oferta para elegir
+function recuadroAts(a) {
+  const cands = a.candidatos || [];
+  const id = 'cand-' + Math.random().toString(36).slice(2, 8);
+  return `<div class="recuadro-ats editor" data-recuadro data-candidatos="${esc(JSON.stringify(cands))}">
+    <h3>¿Sabés qué ATS es?</h3>
+    <p class="ayuda">Agregalo a tu lista y la próxima vez lo reconozco. ${cands.length ? 'Estos dominios de la oferta podrían ser el ATS (tocá uno para elegirlo):' : 'No encontré dominios sospechosos en la oferta: escribilo vos.'}</p>
+    ${cands.length ? `<div class="chips" style="margin-bottom:10px">${cands.map(c => `<button type="button" class="chip" data-candidato="${esc(c.dominio)}">${esc(c.dominio)} <span class="ayuda">(${esc(c.donde)})</span></button>`).join('')}</div>` : ''}
+    <div class="ed-grilla">
+      <div class="ed-campo"><label>Dominio</label><input type="text" data-campo="dominio" list="${id}" value="${esc(cands[0] ? cands[0].dominio : '')}" placeholder="Ej: orbioai.co">
+        <datalist id="${id}">${cands.map(c => `<option value="${esc(c.dominio)}">${esc(c.donde)}</option>`).join('')}</datalist></div>
+      <div class="ed-campo"><label>Nombre del ATS</label><input type="text" data-campo="nombre" placeholder="Ej: Orbio AI"></div>
+    </div>
+    <div class="acciones"><button type="button" class="boton" data-ats-guardar>Guardar en mi lista</button>
+      <a class="boton sec" data-ats-proponer target="_blank" rel="noopener" href="#">Proponer para todos</a>
+      <span class="estado" data-ats-estado aria-live="polite"></span></div>
+    <p class="ayuda">"Proponer para todos" abre GitHub con un pedido ya escrito para sumarlo a la lista de todos. Solo lleva el nombre y el dominio, nunca la URL de la oferta. Lo mandás vos.</p>
+  </div>`;
+}
+
+const campoRecuadro = (r, c) => { const el = r.querySelector(`[data-campo="${c}"]`); return el ? el.value.trim() : ''; };
+// Pedido para GitHub: solo nombre, dominio y dónde se vio (las URL de ofertas pueden llevar códigos personales)
+function enlacePropuesta(r) {
+  const nombre = campoRecuadro(r, 'nombre'), dominio = campoRecuadro(r, 'dominio').replace(/^https?:\/\//i, '').split(/[/?#]/)[0];
+  let cands = [];
+  try { cands = JSON.parse(r.dataset.candidatos || '[]'); } catch { /* sin candidatos */ }
+  const donde = (cands.find(c => c.dominio === dominio) || {}).donde || '';
+  const cuerpo = `Propongo sumar este ATS a la lista del detector.\n\n- Nombre: ${nombre}\n- Dominio: ${dominio}\n${donde ? `- Dónde lo vi: ${donde}\n` : ''}\nLo armó la página del CV (no incluye la URL de la oferta).`;
+  return `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(`Sumar ATS: ${nombre} (${dominio})`)}&body=${encodeURIComponent(cuerpo)}`;
+}
+function actualizarPropuesta(r) {
+  const a = r.querySelector('[data-ats-proponer]');
+  if (a) a.href = enlacePropuesta(r);
+}
+
+async function pedirAts(datos) {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(datos)) f.append(k, v);
+  const r = await fetch(`${BASE}/ats`, { method: 'POST', body: f });
+  const j = await r.json().catch(() => ({ ok: false, message: `Error ${r.status}` }));
+  if (!j.ok) throw new Error(j.message);
+  return j;
+}
+
+document.addEventListener('click', async e => {
+  const cand = e.target.closest('[data-candidato]');
+  if (cand) {
+    const r = cand.closest('[data-recuadro]');
+    r.querySelector('[data-campo="dominio"]').value = cand.dataset.candidato;
+    actualizarPropuesta(r);
+    return;
+  }
+  const prop = e.target.closest('[data-ats-proponer]');
+  if (prop) {
+    const r = prop.closest('[data-recuadro]');
+    if (!campoRecuadro(r, 'nombre') || !campoRecuadro(r, 'dominio')) {
+      e.preventDefault();
+      r.querySelector('[data-ats-estado]').textContent = 'Completá el nombre y el dominio.';
+    } else prop.href = enlacePropuesta(r);
+    return;
+  }
+  const guardar = e.target.closest('[data-ats-guardar]');
+  if (guardar) {
+    const r = guardar.closest('[data-recuadro]');
+    const estado = r.querySelector('[data-ats-estado]');
+    if (!campoRecuadro(r, 'nombre') || !campoRecuadro(r, 'dominio')) { estado.textContent = 'Completá el nombre y el dominio.'; return; }
+    guardar.disabled = true;
+    estado.textContent = 'Guardando...';
+    try {
+      const j = await pedirAts({ accion: 'agregar', nombre: campoRecuadro(r, 'nombre'), dominio: campoRecuadro(r, 'dominio'), tips: campoRecuadro(r, 'tips') });
+      estado.textContent = j.mensaje;
+      misAts.cargado = false;
+      if (r.closest('#mis-ats')) { r.querySelectorAll('[data-campo]').forEach(x => { x.value = ''; }); abrirMisAts(); }
+    } catch (err) {
+      estado.textContent = `No pude guardarlo: ${err.message}`;
+    } finally {
+      guardar.disabled = false;
+    }
+    return;
+  }
+  const borrar = e.target.closest('[data-ats-borrar]');
+  if (borrar) {
+    if (!confirm(`¿Sacar ${borrar.dataset.atsBorrar} de tu lista?`)) return;
+    try {
+      await pedirAts({ accion: 'borrar', nombre: borrar.dataset.atsBorrar });
+      misAts.cargado = false;
+      abrirMisAts();
+    } catch (err) {
+      mostrarError(`No pude sacarlo: ${err.message}`, 'mis-ats');
+    }
+  }
+});
+document.addEventListener('input', e => { const r = e.target.closest('[data-recuadro]'); if (r) actualizarPropuesta(r); });
+
+const misAts = { cargado: false };
+function dibujarMisAts(j) {
+  $('ats-aviso').innerHTML = j.aviso ? `<div class="aviso">${esc(j.aviso)}</div>` : '';
+  $('ats-lista').innerHTML = j.propios.length
+    ? j.propios.map(a => `<div class="ats-propio"><div><b>${esc(a.nombre)}</b> <span class="dom">${esc(a.dominios.join(', '))}</span>
+        ${a.tips ? `<div class="ayuda">${esc(a.tips)}</div>` : ''}</div>
+        <button type="button" class="ed-mini borrar" data-ats-borrar="${esc(a.nombre)}" title="Sacar de la lista">✕</button></div>`).join('')
+    : '<p class="ayuda">Todavía no agregaste ninguno. Cuando una oferta salga "No identificado", vas a poder agregarlo desde el resultado.</p>';
+  $('ats-conocidos-titulo').textContent = `ATS que ya reconozco (${j.conocidos.length})`;
+  $('ats-conocidos').innerHTML = j.conocidos.map(n => `<span class="chip">${esc(n)}</span>`).join('');
+}
+async function abrirMisAts() {
+  const r = document.querySelector('#mis-ats [data-recuadro]');
+  actualizarPropuesta(r);
+  if (misAts.cargado) return;
+  try {
+    const resp = await fetch(`${BASE}/ats`);
+    const j = await resp.json();
+    if (!j.ok) throw new Error(j.message || 'no pude leer la lista');
+    misAts.cargado = true;
+    dibujarMisAts(j);
+  } catch (err) {
+    $('ats-lista').innerHTML = '';
+    mostrarError(`No pude abrir tu lista de ATS: ${err.message}. ${AYUDA_ERROR}`, 'mis-ats');
+  }
 }
 
 function bloqueArchivos(j) {

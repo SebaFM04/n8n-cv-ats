@@ -69,6 +69,7 @@ Teléfono · email · [linkedin.com/in/usuario](https://www.linkedin.com/in/usua
 3. Elegí qué querés hacer en el menú de la izquierda (cada sección guarda su último resultado mientras la página esté abierta):
    - **Detectar ATS**: pegá la URL de la oferta o subí la página guardada. Te dice qué ATS usa, con qué confianza y en qué se basó. Es gratis: no usa IA.
    - **Adaptar mi CV**: lo mismo, más tu CV adaptado en PDF y DOCX. Usa Claude: elegís si con Claude Code (tu suscripción) o con la API key.
+   - **Mis ATS**: los sistemas que agregaste vos cuando una oferta salió "No identificado".
    - **Editar mi CV**: cambiá tu CV maestro con el formulario. **Guardar y ver PDF** guarda y genera el PDF y el DOCX.
    - **Convertir mi CV**: pasa tu CV en Markdown a PDF y DOCX sin cambiar nada. No usa IA.
 4. Opcional: subí otro CV en Markdown (si no, se usa `cv_maestro.md`) y escribí notas para la IA, por ejemplo "priorizá el backend".
@@ -105,6 +106,14 @@ Junta señales de la URL y del HTML de la oferta, y les da más peso a las más 
 - El informe dice la confianza (alta, media o baja) y en qué señales se basó.
 
 La lista de ATS y portales está en [`scripts/ats_detector.js`](scripts/ats_detector.js).
+
+### Cuando sale "No identificado"
+
+Hay muchos ATS chicos que la lista no conoce. Si sabés cuál es:
+
+- Debajo del resultado aparece **¿Sabés qué ATS es?**, con los dominios de la oferta que podrían ser el ATS (la URL, el botón de postulación, formularios y scripts de otros sitios, sin contar fuentes, analítica ni CDNs). Elegí uno, poné el nombre y tocá **Guardar en mi lista**. Desde ahí, la detección lo reconoce con confianza alta.
+- Tu lista se guarda en `ats_propios.json` (no se sube a git) y la ves, completás o limpiás en **Mis ATS**, en el menú.
+- **Proponer para todos** abre GitHub con un pedido ya escrito para sumarlo a la lista de siempre. Solo lleva el nombre y el dominio, nunca la URL de la oferta (puede traer códigos tuyos). Lo mandás vos, con tu cuenta.
 
 ## Con qué Claude adaptar el CV
 
@@ -175,10 +184,11 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 - **Descarga de ofertas**: `node pruebas\probar_descarga.js` levanta un servidor local con páginas de ejemplo (estática, con JavaScript y con control anti-bots) y prueba `scripts\descargar_pagina.js` sin internet.
 - **Modo Claude Code sin gastar tu plan**: `node pruebas\probar_claude_code.js` prueba `scripts\claude_code.js` con un Claude Code falso (`pruebas\claude_falso\`). Para usarlo con n8n, definí `CV_CLAUDE_BIN` con la ruta a `pruebas\claude_falso\claude.cmd` antes de iniciarlo.
 - **Workflow armado**: `node pruebas\verificar_workflow.js` revisa que compile el código de cada nodo y que las conexiones estén bien.
-- **Sin navegador**: la página llama a `POST /webhook/cv/procesar` (multipart con `modo` = `detectar`, `adaptar` o `convertir`, `motor` = `claude_code` o `api`, `url`, `notas` y los archivos `oferta` y `cv`) y responde JSON. Por ejemplo: El editor del CV usa `GET /webhook/cv/maestro` (devuelve `{ok, existe, md}`) y `POST /webhook/cv/maestro` (multipart con `md`; respalda la versión anterior en `historial_cv\`).
+- **Sin navegador**: la página llama a `POST /webhook/cv/procesar` (multipart con `modo` = `detectar`, `adaptar` o `convertir`, `motor` = `claude_code` o `api`, `url`, `notas` y los archivos `oferta` y `cv`) y responde JSON. Por ejemplo:
   ```
   curl -X POST http://localhost:5678/webhook/cv/procesar -F modo=detectar -F url=https://jobs.lever.co/empresa/123
   ```
+  El editor del CV usa `GET /webhook/cv/maestro` (devuelve `{ok, existe, md}`) y `POST /webhook/cv/maestro` (multipart con `md`; respalda la versión anterior en `historial_cv\`). Tu lista de ATS usa `GET /webhook/cv/ats` y `POST /webhook/cv/ats` (multipart con `accion` = `agregar` o `borrar`, `nombre`, `dominio` y `tips`).
 
 ### Estructura
 
@@ -198,6 +208,7 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 | `cv_ejemplo.md` | CV de ejemplo con datos inventados |
 | `pruebas\` | API simulada, pruebas de detección y lista de ofertas de prueba |
 | `salidas\` | Una carpeta por postulación (no se sube a git) |
+| `ats_propios.json` | Tu lista de ATS, la que armás desde la página (no se sube a git) |
 | `historial_cv\` | Versiones anteriores de tu CV, una por cada vez que guardás desde la página (no se sube a git) |
 
 ## Problemas comunes
