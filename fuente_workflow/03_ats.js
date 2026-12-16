@@ -1,5 +1,6 @@
 // Detecta el ATS por huellas en el HTML y extrae la descripción de la oferta.
-const d = $('Obtener entradas').first().json;
+// Si la oferta se bajó de la URL, el HTML viene de "Oferta descargada"; si se subió, de "Obtener entradas"
+const d = $('Oferta descargada').isExecuted ? $('Oferta descargada').first().json : $('Obtener entradas').first().json;
 const html = d.html || '';
 
 /*ATS*/
@@ -53,7 +54,7 @@ const ubic = posting && posting.jobLocation
   ? [].concat(posting.jobLocation).map(l => l.address && [l.address.addressLocality, l.address.addressCountry].filter(Boolean).join(', ')).filter(Boolean).join(' / ')
   : '';
 
-const avisos = [...ats.avisos];
+const avisos = [...(d.avisosDescarga || []), ...ats.avisos];
 if (posting && posting.title && titulo && !titulo.toLowerCase().includes(String(posting.title).toLowerCase().slice(0, 12)))
   avisos.push(`El título de la página ("${titulo}") no coincide con el JSON-LD ("${posting.title}"). Puede que la descripción completa no esté en el HTML.`);
 if (!posting) avisos.push('La página no trae JobPosting estructurado; usé el texto visible.');

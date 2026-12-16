@@ -62,6 +62,9 @@ jobs:
       - name: Detección de ATS
         run: node pruebas/probar_ats.js
 
+      - name: Descarga de ofertas (servidor local)
+        run: node pruebas/probar_descarga.js
+
       - name: Modo Claude Code (con un Claude falso)
         run: node pruebas/probar_claude_code.js
 

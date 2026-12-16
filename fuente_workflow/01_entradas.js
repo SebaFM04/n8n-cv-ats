@@ -27,18 +27,19 @@ for (const [clave, info] of Object.entries(item.binary || {})) {
   else if (/\.html?$/.test(nombre)) html = texto;
 }
 
+// Sin página subida, la baja scripts/descargar_pagina.js (nodo "Descargar oferta"): primero directo y,
+// si la oferta se carga con JavaScript, con Edge o Chrome sin ventana. La URL va en base64 para que cmd no la toque.
+let comandoDescarga = '';
 if (modo !== 'convertir' && !html) {
   if (!url) throw new Error('Pegá la URL de la oferta o subí la página guardada (.html).');
-  html = await this.helpers.httpRequest({
-    method: 'GET',
-    url,
-    headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Accept-Language': 'es-AR,es;q=0.9,en;q=0.8' },
-    json: false,
-  });
-  html = typeof html === 'string' ? html : JSON.stringify(html);
+  if (!/^https?:\/\/[^\s/]+/i.test(url)) throw new Error('La URL de la oferta tiene que empezar con http:// o https://.');
+  const sep = config.sistema === 'windows' ? '\\' : '/';
+  const script = [config.proyecto.replace(/[\\/]+$/, ''), 'scripts', 'descargar_pagina.js'].join(sep);
+  const ruta = config.sistema === 'windows' ? script.replace(/\//g, '\\') : script;
+  comandoDescarga = `node "${ruta}" ${Buffer.from(url, 'utf8').toString('base64')}`;
 }
 
 return [{ json: {
-  ...config, modo, motor, url, notas, html, md, mdNombre,
-  origen: html ? (url && !Object.keys(item.binary || {}).some(k => /\.html?$/i.test(item.binary[k].fileName || '')) ? 'URL' : 'archivo HTML') : '',
+  ...config, modo, motor, url, notas, html, md, mdNombre, comandoDescarga,
+  origen: html ? 'archivo HTML' : (comandoDescarga ? 'URL' : ''),
 } }];
