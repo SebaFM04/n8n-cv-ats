@@ -91,10 +91,10 @@
   <h1>CV para postulaciones</h1>
   <p class="sub">Detectá qué ATS usa una oferta y adaptá tu CV para pasarlo, sin inventar nada.</p>
 
-  <form id="form" class="tarjeta" novalidate>
+  <form id="form" class="tarjeta" novalidate onsubmit="return false">
     <div class="modos" role="group" aria-label="Qué querés hacer">
       <button type="button" class="modo" data-modo="detectar" aria-pressed="true"><b>Detectar ATS</b><span>Gratis. Qué sistema usa la oferta.</span></button>
-      <button type="button" class="modo" data-modo="adaptar" aria-pressed="false"><b>Adaptar mi CV</b><span>Usa la API de Claude. PDF y DOCX.</span></button>
+      <button type="button" class="modo" data-modo="adaptar" aria-pressed="false"><b>Adaptar mi CV</b><span>Con Claude (tu suscripción o la API). PDF y DOCX.</span></button>
       <button type="button" class="modo" data-modo="convertir" aria-pressed="false"><b>Convertir mi CV</b><span>Sin IA. Markdown a PDF y DOCX.</span></button>
     </div>
 
@@ -143,6 +143,13 @@
 </main>
 
 <script>
+// Si algo falla en el script, mostrarlo en la página en vez de quedar sin respuesta
+window.addEventListener('error', ev => {
+  const caja = document.getElementById('error');
+  if (!caja) return;
+  caja.textContent = `La página tuvo un error: ${ev.message}. Recargala; si sigue, avisá.`;
+  caja.hidden = false;
+});
 const BASE = location.pathname.replace(/\/+$/, '');
 const TEXTOS = {
   detectar: { boton: 'Detectar ATS', espera: 'Detectando el ATS' },
@@ -165,10 +172,17 @@ function elegirModo(m) {
 }
 document.querySelectorAll('.modo').forEach(b => b.addEventListener('click', () => elegirModo(b.dataset.modo)));
 
-// Recordar con qué Claude prefiere trabajar
-const motorGuardado = localStorage.getItem('motor');
+// Recordar con qué Claude prefiere trabajar. n8n sirve la página en un sandbox sin almacenamiento:
+// ahí localStorage tira error, así que si no está disponible simplemente no se recuerda.
+function leerPreferencia(clave) {
+  try { return window.localStorage.getItem(clave); } catch { return null; }
+}
+function guardarPreferencia(clave, valor) {
+  try { window.localStorage.setItem(clave, valor); } catch { /* sin almacenamiento */ }
+}
+const motorGuardado = leerPreferencia('motor');
 if (motorGuardado) document.querySelectorAll('input[name=motor]').forEach(r => { r.checked = r.value === motorGuardado; });
-document.querySelectorAll('input[name=motor]').forEach(r => r.addEventListener('change', () => localStorage.setItem('motor', r.value)));
+document.querySelectorAll('input[name=motor]').forEach(r => r.addEventListener('change', () => guardarPreferencia('motor', r.value)));
 const motorElegido = () => (document.querySelector('input[name=motor]:checked') || {}).value || 'claude_code';
 
 // Zonas para soltar archivos
