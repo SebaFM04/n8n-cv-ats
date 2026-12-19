@@ -68,10 +68,10 @@ Teléfono · email · [linkedin.com/in/usuario](https://www.linkedin.com/in/usua
 2. En unos segundos se abre la página **`http://localhost:5678/webhook/cv`**.
 3. Elegí qué querés hacer en el menú de la izquierda (cada sección guarda su último resultado mientras la página esté abierta):
    - **Detectar ATS**: pegá la URL de la oferta o subí la página guardada. Te dice qué ATS usa, con qué confianza y en qué se basó. Es gratis: no usa IA.
-   - **Adaptar mi CV**: lo mismo, más tu CV adaptado en PDF y DOCX. Usa Claude: elegís si con Claude Code (tu suscripción) o con la API key.
+   - **Adaptar mi CV**: lo mismo, más tu CV adaptado en PDF y DOCX. Usa Claude: elegís si con Claude Code (tu suscripción) o con la API key, y en qué idioma sale el CV.
    - **Mis ATS**: los sistemas que agregaste vos cuando una oferta salió "No identificado".
    - **Editar mi CV**: cambiá tu CV maestro con el formulario. **Guardar y ver PDF** guarda y genera el PDF y el DOCX.
-   - **Convertir mi CV**: pasa tu CV en Markdown a PDF y DOCX sin cambiar nada. No usa IA.
+   - **Convertir mi CV**: pasa tu CV en Markdown a PDF y DOCX sin cambiar nada (no usa IA), o lo traduce al inglés con Claude.
 4. Opcional: subí otro CV en Markdown (si no, se usa `cv_maestro.md`) y escribí notas para la IA, por ejemplo "priorizá el backend".
 5. Al terminar, la página muestra el resultado y los botones para bajar el PDF, el DOCX y el informe. Todo queda guardado también en `salidas\<fecha>_<hora>_<empresa>_<puesto>\` (al convertir, en `salidas\<fecha>_<hora>_CV_convertido\`).
 
@@ -139,6 +139,25 @@ Sin usar IA, el flujo busca en el aviso las tecnologías y habilidades de un dic
 
 El diccionario está en [`scripts/cobertura.js`](scripts/cobertura.js). Solo junta sinónimos de verdad: "Scrum" no cuenta como "metodologías ágiles" ni "NUnit" como "pruebas unitarias".
 
+## Idioma del CV
+
+- **Al adaptar**, en "Idioma del CV":
+  - **Automático** (viene marcado): el CV sale en el idioma del aviso. Si el aviso está en inglés, sale en inglés.
+  - **Español** o **Inglés**: lo forzás, sea cual sea el idioma del aviso.
+- **Qué hace Claude en inglés:** traduce tu CV fielmente, sin agregar ni sacar nada.
+  - Los puestos pasan a su equivalente ("Desarrollador" es "Developer").
+  - Empresas, instituciones, proyectos y tecnologías quedan como están.
+  - Un título argentino sin equivalente exacto lleva el original entre paréntesis.
+  - El informe sigue en español, y los archivos terminan en `_EN`.
+- **Cómo detecta el idioma:** cuenta palabras muy comunes de cada idioma. Si el aviso es muy corto o está mezclado, usa el idioma de tu CV. Detectar ATS te dice en qué idioma está el aviso.
+
+### Traducir tu CV sin una oferta
+
+En **Convertir mi CV**, elegí **Traducir al inglés**: Claude traduce tu CV maestro (o el `.md` que subas) completo, con las mismas secciones y entradas.
+- El resultado te avisa si falta o sobra algún trabajo, estudio o proyecto, y si aparece alguna tecnología que no está en tu CV.
+- Las decisiones de traducción para revisar quedan en el informe.
+- Los archivos van a `salidas\<fecha>_Traduccion_EN\`.
+
 ## Con qué Claude adaptar el CV
 
 En **Adaptar mi CV** la página te deja elegir. Recuerda tu última elección.
@@ -204,12 +223,13 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 
 - **Detección de ATS**: `node pruebas\probar_ats.js` (con `-v` muestra la evidencia). Usa páginas reales de ofertas que no se suben al repo; bajalas con `node pruebas\descargar_ats.js`. Las ofertas vencen: si alguna da 404, cambiá la URL en `pruebas\ats\urls.tsv`.
 - **Flujo completo sin gastar API**: `python pruebas\mock_claude.py` levanta una API de Claude simulada en `127.0.0.1:9999`. Armá una copia del workflow que apunte ahí con `python fuente_workflow\assemble.py pruebas\workflow_prueba.json http://127.0.0.1:9999/v1/messages` e importala. La respuesta simulada trae "Go" y "MCP" inventados a propósito: el informe tiene que marcarlos.
+- **Idioma**: `node pruebas\probar_idioma.js` prueba la detección del idioma con textos cortos, mezclados y páginas de ofertas reales si están bajadas.
 - **Cobertura**: `node pruebas\probar_cobertura.js` prueba el diccionario de palabras clave, sinónimos y palabras comunes que no son tecnologías ("the rest of the team" no es REST).
 - **Editor del CV**: `node pruebas\probar_editor_cv.js` prueba que pasar el CV al formulario y volver a Markdown no cambie nada del PDF (con `cv_ejemplo.md` y, si existe, con tu `cv_maestro.md`, sin mostrar su contenido).
 - **Descarga de ofertas**: `node pruebas\probar_descarga.js` levanta un servidor local con páginas de ejemplo (estática, con JavaScript y con control anti-bots) y prueba `scripts\descargar_pagina.js` sin internet.
 - **Modo Claude Code sin gastar tu plan**: `node pruebas\probar_claude_code.js` prueba `scripts\claude_code.js` con un Claude Code falso (`pruebas\claude_falso\`). Para usarlo con n8n, definí `CV_CLAUDE_BIN` con la ruta a `pruebas\claude_falso\claude.cmd` antes de iniciarlo.
 - **Workflow armado**: `node pruebas\verificar_workflow.js` revisa que compile el código de cada nodo y que las conexiones estén bien.
-- **Sin navegador**: la página llama a `POST /webhook/cv/procesar` (multipart con `modo` = `detectar`, `adaptar` o `convertir`, `motor` = `claude_code` o `api`, `url`, `notas` y los archivos `oferta` y `cv`) y responde JSON. Por ejemplo:
+- **Sin navegador**: la página llama a `POST /webhook/cv/procesar` (multipart con `modo` = `detectar`, `adaptar`, `convertir` o `traducir`, `motor` = `claude_code` o `api`, `idioma` = `auto`, `es` o `en`, `url`, `notas` y los archivos `oferta` y `cv`) y responde JSON. Por ejemplo:
   ```
   curl -X POST http://localhost:5678/webhook/cv/procesar -F modo=detectar -F url=https://jobs.lever.co/empresa/123
   ```
@@ -223,6 +243,7 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 | `fuente_workflow\` | Código de los nodos del flujo y `assemble.py`, que arma el workflow |
 | `scripts\ats_detector.js` | Detección del ATS y del portal, y perfil de cada uno |
 | `scripts\cobertura.js` | Palabras clave del aviso y cuántas cubre tu CV |
+| `scripts\idioma.js` | Idioma del aviso y reglas de idioma para Claude |
 | `scripts\md_parser.js`, `md_a_cvjson.js` | Pasan el CV en Markdown al formato intermedio `cv.json` |
 | `scripts\render_pdf.py`, `render_docx.js` | Generan el PDF y el DOCX desde `cv.json` |
 | `render.bat`, `convertir_md.bat` | Atajos para generar los archivos |

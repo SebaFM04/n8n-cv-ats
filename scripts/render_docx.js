@@ -34,7 +34,7 @@ for (const [title, items] of c.sections) {
 }
 
 const doc = new Document({
-  creator: c.name, title: `${c.name} - CV`, subject: "Currículum Vitae", keywords: c.keywords,
+  creator: c.name, title: `${c.name} - CV`, subject: c.lang === "en" ? "Resume" : "Currículum Vitae", keywords: c.keywords,
   styles: {
     default: { document: { run: { font: FONT, size: 20 } } },
     paragraphStyles: [{ id: "Heading1", name: "Heading 1", basedOn: "Normal", next: "Normal", quickFormat: true,

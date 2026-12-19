@@ -35,8 +35,10 @@ function bloqueo(h) {
   return '';
 }
 
-function buscarNavegador() {
-  if (process.env.CV_NAVEGADOR) return process.env.CV_NAVEGADOR;
+// Navegadores instalados, en orden de preferencia (CV_NAVEGADOR primero). Se prueban de a uno: si uno no
+// devuelve nada (por ejemplo, Edge con una actualización a medio instalar se cierra enseguida), sigue el próximo.
+function buscarNavegadores() {
+  const propio = process.env.CV_NAVEGADOR ? [process.env.CV_NAVEGADOR] : [];
   const candidatos = process.platform === 'win32'
     ? [
       path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Microsoft\\Edge\\Application\\msedge.exe'),
@@ -47,7 +49,7 @@ function buscarNavegador() {
     ]
     : (process.env.PATH || '').split(':').flatMap(d =>
       ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge'].map(n => path.join(d, n)));
-  return candidatos.find(c => c && fs.existsSync(c)) || '';
+  return [...new Set([...propio, ...candidatos.filter(c => c && fs.existsSync(c))])];
 }
 
 async function descargaDirecta(url) {
@@ -96,12 +98,14 @@ function conNavegador(url, navegador) {
   let html = directa.html;
   let metodo = 'directa';
   if (!html || pareceVacia(html) || bloqueo(html)) {
-    const navegador = buscarNavegador();
-    if (navegador) {
+    const navegadores = buscarNavegadores();
+    for (const navegador of navegadores) {
       const r = await conNavegador(url, navegador);
-      if (r.html && textoVisible(r.html).length > textoVisible(html).length) { html = r.html; metodo = 'navegador'; }
-      else if (!html && r.error) errorDirecta = errorDirecta || r.error;
-    } else if (html) {
+      if (r.html && textoVisible(r.html).length > textoVisible(html).length) { html = r.html; metodo = 'navegador'; break; }
+      if (!html && r.error) errorDirecta = errorDirecta || r.error;
+      if (r.html) break; // abrió bien pero no había más texto: no tiene sentido probar otro
+    }
+    if (!navegadores.length && html) {
       avisos.push('La página parece cargar la oferta con JavaScript y no encontré Edge ni Chrome para abrirla. Guardala desde el navegador (Ctrl+S) y subí el .html.');
     }
   }

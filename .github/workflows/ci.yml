@@ -71,6 +71,9 @@ jobs:
       - name: Cobertura de palabras del aviso
         run: node pruebas/probar_cobertura.js
 
+      - name: Idioma del aviso y del CV
+        run: node pruebas/probar_idioma.js
+
       - name: Modo Claude Code (con un Claude falso)
         run: node pruebas/probar_claude_code.js
 

@@ -70,10 +70,10 @@ Phone · email · [linkedin.com/in/user](https://www.linkedin.com/in/user/)
 2. After a few seconds the page **`http://localhost:5678/webhook/cv`** opens.
 3. Choose what you want to do in the menu on the left (each section keeps its last result while the page is open):
    - **Detectar ATS** (detect ATS): paste the posting URL or upload the saved page. It tells you which ATS it uses, with what confidence and why. Free: it does not use AI.
-   - **Adaptar mi CV** (tailor my CV): the same, plus your tailored CV as PDF and DOCX. It uses Claude: you choose Claude Code (your subscription) or the API key.
+   - **Adaptar mi CV** (tailor my CV): the same, plus your tailored CV as PDF and DOCX. It uses Claude: you choose Claude Code (your subscription) or the API key, and the CV language.
    - **Mis ATS** (my ATSs): the systems you added yourself when a posting came out "No identificado".
    - **Editar mi CV** (edit my CV): change your master CV with the form. **Guardar y ver PDF** (save and view PDF) saves it and creates the PDF and the DOCX.
-   - **Convertir mi CV** (convert my CV): turns your Markdown CV into PDF and DOCX without changing anything. No AI.
+   - **Convertir mi CV** (convert my CV): turns your Markdown CV into PDF and DOCX without changing anything (no AI), or translates it into English with Claude.
 4. Optional: upload a different Markdown CV (otherwise `cv_maestro.md` is used) and write notes for the AI, for example "priorizá el backend" (focus on backend).
 5. When it finishes, the page shows the result and buttons to download the PDF, the DOCX and the report. Everything is also saved in `salidas\<date>_<time>_<company>_<role>\` (conversions go to `salidas\<date>_<time>_CV_convertido\`).
 
@@ -141,6 +141,25 @@ Without AI, the flow looks in the posting for the technologies and skills in a d
 
 The dictionary is in [`scripts/cobertura.js`](scripts/cobertura.js). It only groups true synonyms: "Scrum" does not count as "agile methodologies" and "NUnit" does not count as "unit tests".
 
+## CV language
+
+- **When tailoring**, in "Idioma del CV" (CV language):
+  - **Automático** (automatic, the default): the CV comes out in the posting's language. If the posting is in English, the CV is in English.
+  - **Español** or **Inglés** (Spanish or English): you force it, whatever the posting's language.
+- **What Claude does in English:** it translates your CV faithfully, adding and removing nothing.
+  - Job titles become their usual equivalent ("Desarrollador" becomes "Developer").
+  - Companies, institutions, projects and technologies stay as they are.
+  - An Argentine degree with no exact equivalent keeps the original name in parentheses.
+  - The report stays in Spanish, and the files end in `_EN`.
+- **How it detects the language:** it counts very common words of each language. If the posting is too short or mixed, it uses your CV's language. Detect ATS tells you the posting's language.
+
+### Translate your CV without a posting
+
+In **Convertir mi CV**, pick **Traducir al inglés** (translate into English): Claude translates your whole master CV (or the `.md` you upload), with the same sections and entries.
+- The result warns you if any job, degree or project is missing or extra, and if a technology shows up that is not in your CV.
+- The translation decisions worth reviewing are in the report.
+- The files go to `salidas\<date>_Traduccion_EN\`.
+
 ## Which Claude to use
 
 In **Adaptar mi CV** the page lets you choose. It remembers your last choice.
@@ -206,12 +225,13 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 
 - **ATS detection**: `node pruebas\probar_ats.js` (`-v` shows the evidence). It uses real posting pages that are not committed; download them with `node pruebas\descargar_ats.js`. Postings expire: if one returns 404, change its URL in `pruebas\ats\urls.tsv`.
 - **Full workflow without spending on the API**: `python pruebas\mock_claude.py` starts a fake Claude API on `127.0.0.1:9999`. Build a copy of the workflow that points there with `python fuente_workflow\assemble.py pruebas\workflow_prueba.json http://127.0.0.1:9999/v1/messages` and import it. The fake response includes "Go" and "MCP" on purpose: the report must flag them.
+- **Language**: `node pruebas\probar_idioma.js` tests language detection with short and mixed texts, and with real posting pages if they are downloaded.
 - **Coverage**: `node pruebas\probar_cobertura.js` tests the keyword dictionary, synonyms and common words that are not technologies ("the rest of the team" is not REST).
 - **CV editor**: `node pruebas\probar_editor_cv.js` checks that moving the CV into the form and back to Markdown changes nothing in the PDF (with `cv_ejemplo.md` and, if present, your `cv_maestro.md`, without printing its content).
 - **Posting download**: `node pruebas\probar_descarga.js` starts a local server with sample pages (static, JavaScript-loaded and anti-bot) and tests `scripts\descargar_pagina.js` without internet.
 - **Claude Code mode without using your plan**: `node pruebas\probar_claude_code.js` tests `scripts\claude_code.js` with a fake Claude Code (`pruebas\claude_falso\`). To use it with n8n, set `CV_CLAUDE_BIN` to the path of `pruebas\claude_falso\claude.cmd` before starting it.
 - **Built workflow**: `node pruebas\verificar_workflow.js` checks that every node's code compiles and that the connections are valid.
-- **Without a browser**: the page calls `POST /webhook/cv/procesar` (multipart with `modo` = `detectar`, `adaptar` or `convertir`, `motor` = `claude_code` or `api`, `url`, `notas` and the files `oferta` and `cv`) and gets JSON back. For example:
+- **Without a browser**: the page calls `POST /webhook/cv/procesar` (multipart with `modo` = `detectar`, `adaptar`, `convertir` or `traducir`, `motor` = `claude_code` or `api`, `idioma` = `auto`, `es` or `en`, `url`, `notas` and the files `oferta` and `cv`) and gets JSON back. For example:
   ```
   curl -X POST http://localhost:5678/webhook/cv/procesar -F modo=detectar -F url=https://jobs.lever.co/company/123
   ```
@@ -225,6 +245,7 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 | `fuente_workflow\` | Code of the workflow nodes and `assemble.py`, which builds the workflow |
 | `scripts\ats_detector.js` | ATS and job board detection, and each one's profile |
 | `scripts\cobertura.js` | Posting keywords and how many your CV covers |
+| `scripts\idioma.js` | Posting language and the language rules for Claude |
 | `scripts\md_parser.js`, `md_a_cvjson.js` | Turn the Markdown CV into the intermediate `cv.json` format |
 | `scripts\render_pdf.py`, `render_docx.js` | Generate the PDF and the DOCX from `cv.json` |
 | `render.bat`, `convertir_md.bat` | Shortcuts to generate the files |
