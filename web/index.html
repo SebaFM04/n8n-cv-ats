@@ -192,6 +192,28 @@
         </label>
       </section>
 
+      <section id="bloque-idioma" hidden>
+        <h2>Idioma del CV</h2>
+        <div class="opciones" role="radiogroup" aria-label="Idioma del CV">
+          <label class="opcion"><input type="radio" name="idioma" value="auto" checked>
+            <span><b>Automático:</b> el mismo idioma del aviso. Si el aviso está en inglés, el CV sale en inglés.</span></label>
+          <label class="opcion"><input type="radio" name="idioma" value="es">
+            <span><b>Español</b>, aunque el aviso esté en otro idioma.</span></label>
+          <label class="opcion"><input type="radio" name="idioma" value="en">
+            <span><b>Inglés</b>, aunque el aviso esté en español. Claude traduce tu CV sin agregar nada.</span></label>
+        </div>
+      </section>
+
+      <section id="bloque-traducir" hidden>
+        <h2>Idioma</h2>
+        <div class="opciones" role="radiogroup" aria-label="Idioma del CV convertido">
+          <label class="opcion"><input type="radio" name="convertir-como" value="igual" checked>
+            <span><b>Igual que mi CV.</b> Sin IA: el contenido no cambia.</span></label>
+          <label class="opcion"><input type="radio" name="convertir-como" value="traducir">
+            <span><b>Traducir al inglés</b> con Claude. Mantiene todas las secciones y entradas, sin agregar nada. Tarda entre 30 y 90 segundos.</span></label>
+        </div>
+      </section>
+
       <section id="bloque-motor" hidden>
         <h2>Con qué Claude</h2>
         <div class="opciones" role="radiogroup" aria-label="Con qué Claude">
@@ -505,7 +527,7 @@ const BASE = location.pathname.replace(/\/+$/, '');
 const SECCIONES = {
   detectar: { titulo: 'Detectar ATS', sub: 'Pegá la URL de una oferta y te digo qué sistema usa. Gratis: no usa IA.', boton: 'Detectar ATS', espera: 'Detectando el ATS' },
   adaptar: { titulo: 'Adaptar mi CV', sub: 'Claude ajusta tu CV maestro a la oferta usando solo lo que ya está en tu CV. PDF y DOCX.', boton: 'Adaptar mi CV', espera: 'Adaptando tu CV (tarda entre 30 y 90 segundos)' },
-  convertir: { titulo: 'Convertir mi CV', sub: 'Pasa tu CV a PDF y DOCX aptos para ATS, sin cambiar el contenido.', boton: 'Convertir a PDF y DOCX', espera: 'Generando el PDF y el DOCX' },
+  convertir: { titulo: 'Convertir mi CV', sub: 'Pasa tu CV a PDF y DOCX aptos para ATS, tal cual o traducido al inglés.', boton: 'Convertir a PDF y DOCX', espera: 'Generando el PDF y el DOCX' },
   'mis-ats': { titulo: 'Mis ATS', sub: 'Los sistemas que agregaste vos. La detección los reconoce igual que a los de la lista de siempre.' },
   'mi-cv': { titulo: 'Editar mi CV', sub: 'Tu CV maestro: de acá salen todos los CV adaptados. Agregá o cambiá lo que quieras y guardá.' },
 };
@@ -533,9 +555,13 @@ function mostrarSeccion(m) {
   if (m === 'mis-ats') { abrirMisAts(); return; }
   $('bloque-oferta').hidden = m === 'convertir';
   $('bloque-cv').hidden = m === 'detectar';
-  $('bloque-notas').hidden = m !== 'adaptar';
-  $('bloque-motor').hidden = m !== 'adaptar';
-  $('enviar-texto').textContent = SECCIONES[m].boton;
+  const conIa = m === 'adaptar' || (m === 'convertir' && traduce());
+  $('bloque-idioma').hidden = m !== 'adaptar';
+  $('bloque-traducir').hidden = m !== 'convertir';
+  $('bloque-notas').hidden = !conIa;
+  $('bloque-motor').hidden = !conIa;
+  $('enviar-texto').textContent = m === 'convertir' && traduce() ? 'Traducir al inglés' : SECCIONES[m].boton;
+  $('notas').placeholder = m === 'convertir' ? 'Ej: usá inglés británico, o traducí mi título como Systems Analyst.' : 'Ej: es full time, priorizá el backend.';
   ponerOcupado(m);
 }
 function irA(m) {
@@ -566,6 +592,13 @@ const motorGuardado = leerPreferencia('motor');
 if (motorGuardado) document.querySelectorAll('input[name=motor]').forEach(r => { r.checked = r.value === motorGuardado; });
 document.querySelectorAll('input[name=motor]').forEach(r => r.addEventListener('change', () => guardarPreferencia('motor', r.value)));
 const motorElegido = () => (document.querySelector('input[name=motor]:checked') || {}).value || 'claude_code';
+// Idioma del CV adaptado (auto, es o en) y si "Convertir" traduce al inglés
+const idiomaGuardado = leerPreferencia('idioma');
+if (idiomaGuardado) document.querySelectorAll('input[name=idioma]').forEach(r => { r.checked = r.value === idiomaGuardado; });
+document.querySelectorAll('input[name=idioma]').forEach(r => r.addEventListener('change', () => guardarPreferencia('idioma', r.value)));
+const idiomaElegido = () => (document.querySelector('input[name=idioma]:checked') || {}).value || 'auto';
+const traduce = () => (document.querySelector('input[name=convertir-como]:checked') || {}).value === 'traducir';
+document.querySelectorAll('input[name=convertir-como]').forEach(r => r.addEventListener('change', () => mostrarSeccion(modo)));
 
 // Zonas para soltar archivos
 function prepararZona(zonaId, inputId) {
@@ -609,16 +642,19 @@ $('form').addEventListener('submit', async e => {
   if (m !== 'convertir' && !url && !oferta) return mostrarError('Pegá la URL de la oferta o subí la página guardada.', m);
   if (url && m !== 'convertir' && !/^https?:\/\//i.test(url)) return mostrarError('La URL tiene que empezar con http:// o https://', m);
 
+  const traducir = m === 'convertir' && traduce();
   const datos = new FormData();
-  datos.append('modo', m);
+  datos.append('modo', traducir ? 'traducir' : m);
   if (m !== 'convertir') { datos.append('url', url); if (oferta) datos.append('oferta', oferta); }
   if (m !== 'detectar' && $('archivo-cv').files[0]) datos.append('cv', $('archivo-cv').files[0]);
-  if (m === 'adaptar') { datos.append('notas', $('notas').value.trim()); datos.append('motor', motorElegido()); }
+  if (m === 'adaptar') datos.append('idioma', idiomaElegido());
+  if (m === 'adaptar' || traducir) { datos.append('notas', $('notas').value.trim()); datos.append('motor', motorElegido()); }
 
   ocupado[m] = true;
   ponerOcupado(m);
   const inicio = Date.now();
-  const reloj = setInterval(() => { if (modo === m) $('estado').textContent = `${SECCIONES[m].espera}... ${Math.round((Date.now() - inicio) / 1000)} s`; }, 500);
+  const espera = traducir ? 'Traduciendo tu CV (tarda entre 30 y 90 segundos)' : SECCIONES[m].espera;
+  const reloj = setInterval(() => { if (modo === m) $('estado').textContent = `${espera}... ${Math.round((Date.now() - inicio) / 1000)} s`; }, 500);
   try {
     mostrarResultado(await pedir(datos), m);
   } catch (err) {
@@ -654,6 +690,16 @@ function bloqueAts(a, oferta, avisos) {
   for (const av of avisos || []) h += `<div class="aviso">${esc(av)}</div>`;
   if (a.tipo !== 'ats') h += recuadroAts(a);
   return h + '</section>';
+}
+
+// Idioma del aviso en la detección: avisa si el CV adaptado va a salir en otro idioma que tu CV
+function bloqueIdioma(i) {
+  if (!i || !i.aviso) return '';
+  const NOMBRE = { es: 'español', en: 'inglés' };
+  const texto = i.aviso === (i.fuente || 'es')
+    ? `El aviso está en ${NOMBRE[i.aviso]}, como tu CV.`
+    : `El aviso está en ${NOMBRE[i.aviso]}: con "Automático", el CV adaptado sale en ${NOMBRE[i.aviso]}. Lo podés cambiar en <a href="#adaptar">Adaptar mi CV</a>.`;
+  return `<section class="tarjeta"><h3>Idioma</h3><p>${texto}</p></section>`;
 }
 
 // Cobertura de palabras del aviso. Sin CV adaptado (detectar): cuántas tiene tu CV maestro.
@@ -823,9 +869,18 @@ function bloqueArchivos(j) {
 function mostrarResultado(j, m = modo) {
   let h = '';
   if (j.modo === 'detectar') {
-    h = bloqueAts(j.ats, j.oferta, j.avisos) + bloqueCobertura(j.cobertura);
+    h = bloqueAts(j.ats, j.oferta, j.avisos) + bloqueIdioma(j.idioma) + bloqueCobertura(j.cobertura);
+  } else if (j.modo === 'traducir') {
+    h += `<section class="tarjeta"><h3>CV traducido</h3><p>Tu CV está en <b>${esc(j.idioma.nombre.toLowerCase())}</b>.</p>`;
+    h += j.faltanEntradas.length ? `<div class="peligro"><b>Revisá esto:</b>${lista(j.faltanEntradas)}</div>` : '<div class="bien">Están todos los trabajos, estudios y proyectos de tu CV.</div>';
+    h += j.sospechosos.length
+      ? `<div class="peligro"><b>Estos términos no están en tu CV fuente.</b> Si alguno no corresponde, sacalo o volvé a traducir.${lista(j.sospechosos)}</div>`
+      : '<div class="bien">Todo lo técnico sale de tu CV fuente.</div>';
+    if (j.cambios.length) h += `<h3>Decisiones de traducción para revisar</h3>${lista(j.cambios)}`;
+    if (j.consejos.length) h += `<h3>Consejos</h3>${lista(j.consejos)}`;
+    h += '</section>' + bloqueArchivos(j);
   } else if (j.modo === 'adaptar') {
-    h += `<section class="tarjeta"><h3>Revisar antes de mandar</h3>` + (j.sospechosos.length
+    h += `<section class="tarjeta"><h3>Revisar antes de mandar</h3>${j.idioma ? `<p>CV en <b>${esc(j.idioma.nombre.toLowerCase())}</b>${j.idioma.elegido === 'auto' ? ', el idioma del aviso' : ''}.</p>` : ''}` + (j.sospechosos.length
       ? `<div class="peligro"><b>Estos términos no están en tu CV fuente.</b> Si alguno no corresponde, sacalo del CV o corregí tu CV y volvé a generar.${lista(j.sospechosos)}</div>`
       : `<div class="bien">Todo lo técnico del CV sale de tu CV fuente.</div>`);
     if (j.cubiertas.length) h += `<h3>Palabras del aviso que cubrís</h3><div class="chips">${j.cubiertas.map(c => `<span class="chip si">${esc(c)}</span>`).join('')}</div>`;

@@ -16,13 +16,14 @@ proyecto = B.parent.resolve().as_posix()
 parser = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "md_parser.js").read_text(encoding="utf-8"))
 helpers = (B / "comandos.js").read_text(encoding="utf-8")
 detector = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "ats_detector.js").read_text(encoding="utf-8"))
+idioma = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "idioma.js").read_text(encoding="utf-8"))
 cobertura = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "cobertura.js").read_text(encoding="utf-8"))
 
 
 def code(f):
     s = (B / f).read_text(encoding="utf-8")
     s = s.replace("__CARPETA_PROYECTO__", proyecto)
-    return s.replace("/*PARSER*/", parser.strip()).replace("/*COMANDOS*/", helpers.strip()).replace("/*ATS*/", detector.strip()).replace("/*COBERTURA*/", cobertura.strip())
+    return s.replace("/*PARSER*/", parser.strip()).replace("/*COMANDOS*/", helpers.strip()).replace("/*ATS*/", detector.strip()).replace("/*COBERTURA*/", cobertura.strip()).replace("/*IDIOMA*/", idioma.strip())
 
 
 U = "$('Unificar').first().json"
@@ -123,6 +124,14 @@ descargar = node("Descargar oferta", "n8n-nodes-base.executeCommand", 1,
 descargada = code_node("Oferta descargada", "11_descarga.js", -180)
 leer_cv = leer("Leer cv_maestro.md", "={{ $json.proyecto }}/cv_maestro.md")
 fuente = code_node("Preparar CV fuente", "02_fuente.js")
+# Traducir el CV entero (sin oferta): va directo a "Armar pedido a Claude"
+traducir = node("¿Traducir?", "n8n-nodes-base.if", 2.2, {
+    "conditions": {
+        "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 2},
+        "conditions": [{"id": str(uuid.uuid4()), "leftValue": "={{ $('Obtener entradas').first().json.modo }}", "rightValue": "traducir",
+                        "operator": {"type": "string", "operation": "equals"}}],
+        "combinator": "and"},
+    "options": {}})
 si = node("¿Hay oferta?", "n8n-nodes-base.if", 2.2, {
     "conditions": {
         "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 2},
@@ -195,7 +204,7 @@ for n in con_error:
 nodes = [pagina, leer_pagina, resp_pagina, ats_get, leer_lista_get, lista_ats, resp_lista,
          ats_post, leer_lista_post, agregar_ats, escribir_ats, resp_ats, leer_propios, maestro_get, leer_maestro, leer_ejemplo, maestro_json, resp_maestro,
          maestro_post, validar_maestro, respaldar, archivo_maestro, escribir_maestro, resp_guardado, archivo, validar_archivo, leer_archivo, resp_archivo,
-         procesar, entradas, hay_descarga, descargar, descargada, leer_cv, fuente, si, ats, solo, resp_deteccion, prompt, con_cc, guardar_pedido, correr_cc,
+         procesar, entradas, hay_descarga, descargar, descargada, leer_cv, fuente, traducir, si, ats, solo, resp_deteccion, prompt, con_cc, guardar_pedido, correr_cc,
          leer_cc, claude, validar, convertir,
          unificar, mkdir, archivos, guardar, render, listo, error_resp]
 
@@ -212,12 +221,13 @@ for a, b in [(pagina, leer_pagina), (leer_pagina, resp_pagina),
              (maestro_post, validar_maestro), (validar_maestro, respaldar), (respaldar, archivo_maestro),
              (archivo_maestro, escribir_maestro), (escribir_maestro, resp_guardado),
              (archivo, validar_archivo), (validar_archivo, leer_archivo), (leer_archivo, resp_archivo),
-             (procesar, entradas), (entradas, hay_descarga), (descargar, descargada), (descargada, leer_cv), (leer_cv, fuente), (fuente, si), (ats, solo), (prompt, con_cc),
+             (procesar, entradas), (entradas, hay_descarga), (descargar, descargada), (descargada, leer_cv), (leer_cv, fuente), (fuente, traducir), (ats, solo), (prompt, con_cc),
              (guardar_pedido, correr_cc), (correr_cc, leer_cc), (leer_cc, validar),
              (claude, validar), (validar, unificar), (convertir, unificar), (unificar, mkdir), (mkdir, archivos),
              (archivos, guardar), (guardar, render), (render, listo)]:
     conn[a["name"]] = {"main": link(b["name"])}
 conn[hay_descarga["name"]] = {"main": link(descargar["name"], leer_cv["name"])}
+conn[traducir["name"]] = {"main": link(prompt["name"], si["name"])}
 conn[si["name"]] = {"main": link(leer_propios["name"], convertir["name"])}
 # Los tres lectores de la lista siguen igual si el archivo no existe (salida normal y de error al mismo nodo)
 for lector, destino in [(leer_propios, ats), (leer_lista_get, lista_ats), (leer_lista_post, agregar_ats)]:

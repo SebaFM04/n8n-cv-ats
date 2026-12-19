@@ -87,7 +87,7 @@ def main(src, out):
 
     doc = SimpleDocTemplate(out, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm,
                             topMargin=15 * mm, bottomMargin=15 * mm,
-                            title=f"{cv['name']} - CV", author=cv["name"], subject="Currículum Vitae",
+                            title=f"{cv['name']} - CV", author=cv["name"], subject="Resume" if cv.get("lang") == "en" else "Currículum Vitae",
                             keywords=cv.get("keywords", ""), creator="CV")
     doc.build(story)
     print("PDF OK:", out)
