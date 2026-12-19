@@ -12,10 +12,9 @@ chequear('texto muy corto: no decide', detectarIdioma('C#, .NET, SQL Server').id
 chequear('página sin texto (se arma con JavaScript): no decide', detectarIdioma('Software Engineer @ Ramp You need to enable JavaScript to run this app.').idioma === '');
 chequear('texto mezclado: no decide', detectarIdioma('the team de la empresa and the work en el equipo with the people para los clientes').idioma === '');
 chequear('CV de ejemplo en español', detectarIdioma(fs.readFileSync(path.join(__dirname, '..', 'cv_ejemplo.md'), 'utf8')).idioma === 'es');
-chequear('oferta de Teamtailor en español', detectarIdioma(texto(fs.readFileSync(path.join(__dirname, 'oferta.html'), 'utf8'))).idioma === 'es');
 
 // Páginas reales (no van al repo): se prueban solo si están bajadas
-const ESPERADO = { 'greenhouse.html': 'en', 'lever.html': 'en', 'computrabajo.html': 'es', 'teamtailor.html': 'es' };
+const ESPERADO = { '../oferta.html': 'es', 'greenhouse.html': 'en', 'lever.html': 'en', 'computrabajo.html': 'es', 'teamtailor.html': 'es' };
 for (const [archivo, esp] of Object.entries(ESPERADO)) {
   const ruta = path.join(__dirname, 'ats', archivo);
   if (!fs.existsSync(ruta)) { console.log(`-    ${archivo}: no está bajada, la salteo`); continue; }
