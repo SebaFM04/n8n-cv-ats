@@ -27,7 +27,11 @@ cv.contact = f.cvBase.contact;
 cv.lang = lang;
 
 // Sin guiones largos
-const limpiar = s => String(s).replace(/\s*—\s*/g, ', ').replace(/\s*–\s*/g, ' - ');
+// Nombres que en tu CV empiezan con punto (.NET): si Claude se come el punto ("NET"), se repone
+const conPunto = [...new Set(f.fuenteTexto.match(/(?<![A-Za-z0-9])\.[A-Z][A-Za-z0-9]+/g) || [])]
+  .filter(n => !new RegExp(`(^|[^A-Za-z0-9.])${n.slice(1)}(?![A-Za-z0-9])`).test(f.fuenteTexto));
+const reponerPunto = s => conPunto.reduce((t, n) => t.replace(new RegExp(`(^|[\\s,(/])${n.slice(1)}(?![A-Za-z0-9])`, 'g'), `$1${n}`), s);
+const limpiar = s => reponerPunto(String(s).replace(/\s*—\s*/g, ', ').replace(/\s*–\s*/g, ' - '));
 cv.headline = limpiar(cv.headline || '');
 cv.sections = cv.sections.map(([t, items]) => [limpiar(t), (items || []).map(it => it.map(limpiar))]);
 
