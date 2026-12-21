@@ -19,6 +19,28 @@ const fuente = (modo, md, maestro) => correrNodo('Preparar CV fuente',
   ver('con URL sola, la descarga', !!r.json.comandoDescarga && r.json.origen === 'URL');
   r = await entradas({ modo: 'adaptar', url: 'https://jobs.lever.co/x/1' }, { oferta: { fileName: 'a.html', texto: '<html>hola</html>' } });
   ver('con página guardada, no descarga', !r.json.comandoDescarga && r.json.html.includes('hola'));
+  const AVISO = 'Backend Developer Jr.\nBuscamos una persona con C#, .NET y SQL Server para sumarse a nuestro equipo. Requisitos: experiencia con APIs REST y Git. Valoramos Docker.';
+  r = await entradas({ modo: 'adaptar', url: 'https://jobs.lever.co/x/1', aviso: AVISO }, { oferta: { fileName: 'a.html', texto: '<html>otra oferta</html>' } });
+  ver('el texto pegado manda sobre el archivo y la URL', !r.json.comandoDescarga && !r.json.html && r.json.avisoTexto === AVISO && r.json.origen === 'texto pegado');
+  const detectar = (e, maestro = OTRO) => correrNodo('Detectar ATS y extraer oferta', { nodos: { 'Obtener entradas': e, 'Preparar CV fuente': { fuenteTexto: maestro } } });
+  let o = (await detectar(r.json)).json;
+  ver('texto pegado con URL: detecta el ATS por la URL y lee el texto', o.ats === 'Lever' && o.oferta.titulo === 'Backend Developer Jr.' && o.oferta.descripcion === AVISO && o.idioma.cv === 'es');
+  r = await entradas({ modo: 'adaptar', aviso: AVISO, puesto: 'Desarrolladora .NET', empresa: 'Acme' });
+  o = (await detectar(r.json)).json;
+  ver('texto pegado sin URL: usa el puesto y la empresa escritos', o.oferta.titulo === 'Desarrolladora .NET' && o.oferta.empresa === 'Acme' && /_Acme_Desarrolladora_NET$/.test(o.carpeta) && o.avisos.length === 1 && o.cobertura.tenes >= 4);
+  ver('un texto muy corto se rechaza', /muy corto/.test(await error(entradas({ modo: 'adaptar', aviso: 'Backend .NET' }))));
+
+  // Corregir una versión: solo dentro de salidas\\ y sin tocar el informe
+  const cvSubido = { cv: { fileName: 'cv.md', texto: OTRO.replace('Trainee', 'Trainee .NET') } };
+  const pedido = { modo: 'regenerar', carpeta: '2026-01-01_000000_Acme_Dev', base: 'Ana_CV_Acme', idioma: 'es' };
+  for (const malo of [{ carpeta: '../otra' }, { carpeta: 'C:/x' }, { carpeta: '' }, { base: '..\\cv_maestro' }, { base: 'a"&calc' }])
+    ver(`corregir rechaza ${JSON.stringify(malo)}`, /no válida/.test(await error(entradas({ ...pedido, ...malo }, cvSubido))));
+  r = await entradas(pedido, cvSubido);
+  const f = (await correrNodo('Preparar CV fuente', { nodos: { 'Obtener entradas': r.json } })).json;
+  o = (await correrNodo('Convertir MD sin cambios', { nodos: { 'Obtener entradas': r.json, 'Preparar CV fuente': f } })).json;
+  ver('corregir rehace los archivos en la misma carpeta', o.carpeta.endsWith('/salidas/2026-01-01_000000_Acme_Dev') && o.respuesta.archivos.pdf === 'Ana_CV_Acme.pdf' && o.archivos.some(a => /Trainee \.NET/.test(a.contenido)));
+  ver('corregir no pisa el informe y arma las palabras clave', !o.archivos.some(a => a.nombre === 'informe.md') && /C#/.test(JSON.parse(o.archivos[0].contenido).keywords));
+
   ver('sin oferta, avisa', /Pegá la URL/.test(await error(entradas({ modo: 'detectar' }))));
   ver('una URL rara se rechaza', /http/.test(await error(entradas({ modo: 'detectar', url: 'file:///c:/x' }))));
 
@@ -75,6 +97,7 @@ const fuente = (modo, md, maestro) => correrNodo('Preparar CV fuente',
   ver('adaptar: Docker sale en rojo', r.respuesta.control.rojas === 1 && r.respuesta.sospechosos.includes('Docker') && /REVISAR ANTES DE MANDAR\n- Trabajo/.test(r.respuesta.informe));
   r = await validar('adaptar', caso('igual'));
   ver('adaptar sin cambios: nada para revisar', r.respuesta.control.rojas === 0 && r.respuesta.control.amarillas === 0);
+  ver('adaptar guarda el aviso y manda el CV en Markdown para corregirlo', /^Backend Developer\nAcme\n/.test(r.archivos.find(a => a.nombre === 'aviso.txt').contenido) && r.respuesta.md.startsWith('# ANA PRUEBA') && !!r.respuesta.base);
   r = await validar('traducir', caso('en_igual'));
   ver('traducir fiel: nada en rojo', r.respuesta.modo === 'traducir' && r.respuesta.control.rojas === 0);
   r = await validar('traducir', { idioma: 'en', cambiar: cv => { cv.sections = cv.sections.filter(s => s[0] !== 'PROJECTS'); } });

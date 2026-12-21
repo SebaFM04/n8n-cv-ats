@@ -47,6 +47,8 @@
   .zona.cargado { border-style: solid; border-color: var(--ok); color: var(--texto); background: var(--ok-suave); }
   .zona input { display: none; }
   .alerta { border-left: 4px solid var(--alerta); background: var(--gris-suave); border-radius: 6px; padding: 10px 14px; margin: 10px 0; overflow-wrap: anywhere; }
+  .alerta.neutra { border-left-color: var(--borde); }
+  .alerta p, .lado p { margin: 4px 0; }
   .alerta.rojo { border-left-color: var(--error); }
   .alerta ul { margin: 4px 0; }
   .lado { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 8px; }
@@ -187,11 +189,17 @@
         <h2>La oferta</h2>
         <label class="campo" for="url">URL de la oferta</label>
         <input type="url" id="url" name="url" placeholder="https://..." autocomplete="off">
-        <div class="o">o</div>
+        <label class="campo" for="aviso">O pegá el texto del aviso <span class="ayuda">(sirve para LinkedIn y cualquier página que pida iniciar sesión)</span></label>
+        <textarea id="aviso" name="aviso" rows="3" placeholder="Copiá la descripción completa y pegala acá."></textarea>
+        <div class="ed-grilla editor" id="aviso-datos" hidden>
+          <div class="ed-campo"><label for="puesto">Puesto (opcional)</label><input type="text" id="puesto" placeholder="Ej: Backend Developer Jr."></div>
+          <div class="ed-campo"><label for="empresa">Empresa (opcional)</label><input type="text" id="empresa" placeholder="Ej: Empresa S.A."></div>
+        </div>
+        <details id="otra-oferta"><summary>Tengo la página guardada (.html)</summary>
         <label class="zona" id="zona-oferta">
           <input type="file" id="archivo-oferta" accept=".html,.htm">
-          <span data-texto>O subí la página guardada (.html): solo si la descarga automática falla, por ejemplo si pide iniciar sesión.</span>
-        </label>
+          <span data-texto>Subí la página de la oferta guardada con Ctrl+S.</span>
+        </label></details>
         <div class="aviso" id="aviso-archivo" hidden></div>
       </section>
 
@@ -264,6 +272,7 @@
         <button type="button" class="boton sec" id="editor-descartar">Descartar cambios</button>
         <button type="button" class="boton sec" id="editor-pdf">Guardar y ver / bajar</button>
         <button type="button" class="boton" id="editor-guardar">Guardar</button>
+        <button type="button" class="boton" id="editor-regenerar" hidden>Rehacer los archivos</button>
       </div>
     </section>
 
@@ -548,6 +557,7 @@ const SECCIONES = {
   'mi-cv': { titulo: 'Editar mi CV', sub: 'Tu CV maestro: de acá salen todos los CV adaptados. Agregá o cambiá lo que quieras, o importalo desde un PDF, Word o LaTeX.' },
 };
 let modo = 'detectar';
+let corrigiendo = false; // el editor está mostrando un CV adaptado, no el maestro
 const ocupado = {};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -561,8 +571,9 @@ function mostrarSeccion(m) {
   document.querySelectorAll('.item').forEach(b => b.toggleAttribute('aria-current', b.dataset.seccion === m));
   document.querySelectorAll('.item').forEach(b => { if (b.dataset.seccion === m) b.setAttribute('aria-current', 'page'); });
   document.querySelectorAll('.salida').forEach(s => { s.hidden = s.dataset.modo !== m; });
-  $('titulo').textContent = SECCIONES[m].titulo;
-  $('subtitulo').textContent = SECCIONES[m].sub;
+  const version = corrigiendo && m === 'mi-cv';
+  $('titulo').textContent = version ? 'Corregir esta versión' : SECCIONES[m].titulo;
+  $('subtitulo').textContent = version ? 'Cambiá lo que haga falta y rehacé los archivos de esta postulación.' : SECCIONES[m].sub;
   const esEditor = m === 'mi-cv';
   $('form').hidden = esEditor || m === 'mis-ats';
   $('editor').hidden = !esEditor;
@@ -634,13 +645,18 @@ function prepararZona(zonaId, inputId) {
     if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; mostrar(); }
   });
 }
-// Con archivo y URL a la vez manda el archivo: que se vea, para no adaptar el CV a la oferta anterior
+// Manda el texto pegado, después el archivo y después la URL: que se vea cuál, para no adaptar el CV a la oferta anterior
 function avisarArchivo() {
   const f = $('archivo-oferta').files[0];
-  const doble = !!f && !!$('url').value.trim();
-  $('aviso-archivo').hidden = !doble;
-  if (doble) $('aviso-archivo').innerHTML = `Voy a leer la oferta de <b>${esc(f.name)}</b>, no de la URL. Si cambiaste de oferta, quitá el archivo.`;
+  const pegado = !!$('aviso').value.trim();
+  const url = !!$('url').value.trim();
+  $('aviso-datos').hidden = !pegado;
+  const texto = pegado && (f || url) ? `Voy a leer la oferta del <b>texto que pegaste</b>.${url ? ' La URL la uso solo para detectar el ATS.' : ''} Si cambiaste de oferta, borralo.`
+    : f && url ? `Voy a leer la oferta de <b>${esc(f.name)}</b>, no de la URL. Si cambiaste de oferta, quitá el archivo.` : '';
+  $('aviso-archivo').hidden = !texto;
+  $('aviso-archivo').innerHTML = texto;
 }
+$('aviso').addEventListener('input', avisarArchivo);
 $('archivo-oferta').addEventListener('change', avisarArchivo);
 $('zona-oferta').addEventListener('drop', () => setTimeout(avisarArchivo));
 $('zona-oferta').addEventListener('click', () => setTimeout(avisarArchivo));
@@ -673,13 +689,15 @@ $('form').addEventListener('submit', async e => {
   salida(m).querySelector('.peligro').hidden = true;
   const url = $('url').value.trim();
   const oferta = $('archivo-oferta').files[0];
-  if (m !== 'convertir' && !url && !oferta) return mostrarError('Pegá la URL de la oferta o subí la página guardada.', m);
+  const aviso = $('aviso').value.trim();
+  if (m !== 'convertir' && !url && !oferta && !aviso) return mostrarError('Pegá la URL de la oferta o el texto del aviso.', m);
   if (url && m !== 'convertir' && !/^https?:\/\//i.test(url)) return mostrarError('La URL tiene que empezar con http:// o https://', m);
 
   const traducir = m === 'convertir' && traduce();
   const datos = new FormData();
   datos.append('modo', traducir ? 'traducir' : m);
-  if (m !== 'convertir') { datos.append('url', url); if (oferta) datos.append('oferta', oferta); }
+  if (m !== 'convertir') { datos.append('url', url); if (oferta && !aviso) datos.append('oferta', oferta); }
+  if (m !== 'convertir' && aviso) { datos.append('aviso', aviso); datos.append('puesto', $('puesto').value.trim()); datos.append('empresa', $('empresa').value.trim()); }
   if (m === 'adaptar') datos.append('idioma', idiomaElegido());
   if (m === 'adaptar' || traducir) { datos.append('notas', $('notas').value.trim()); datos.append('motor', motorElegido()); }
 
@@ -907,7 +925,7 @@ async function abrirMisAts() {
 
 function bloqueArchivos(j) {
   const a = j.archivos;
-  const link = n => api(`archivo?carpeta=${encodeURIComponent(j.carpeta)}&nombre=${encodeURIComponent(n)}`);
+  const link = n => api(`archivo?carpeta=${encodeURIComponent(j.carpeta)}&nombre=${encodeURIComponent(n)}${j.version ? `&v=${j.version}` : ''}`);
   const boton = (n, texto, sec, titulo) => (n ? `<a class="boton${sec ? ' sec' : ''}" href="${link(n)}" title="${esc(titulo)}">${texto}</a>` : '');
   const paginas = a.paginas || [];
   const vista = paginas.length ? `<section class="tarjeta"><h3>Vista previa</h3>
@@ -929,7 +947,7 @@ function bloqueArchivos(j) {
       ${boton(a.informe, 'Informe', true, 'Qué se hizo y qué revisar')}
     </div>
     <div class="ruta">Guardados en ${esc(j.carpetaVisible)}</div>
-    <details><summary>Ver el informe completo</summary><pre>${esc(j.informe)}</pre></details>
+    ${j.informe ? `<details><summary>Ver el informe completo</summary><pre>${esc(j.informe)}</pre></details>` : ''}
   </section>`;
 }
 // Zoom de la vista previa (los resultados se dibujan después, por eso se escucha en el documento)
@@ -955,8 +973,29 @@ function bloqueControl(j) {
     + '<p class="ayuda">El control compara datos (fechas, empresas, números, tecnologías, niveles). No detecta una frase exagerada con palabras de tu CV: leelo antes de mandarlo.</p>';
 }
 
+// Qué cambió, línea por línea. Lo igual solo se cuenta; lo que no se parece a nada de tu CV queda abierto.
+function bloqueCambios(j) {
+  const c = j.control;
+  if (!c || !c.cambios) return '';
+  const de = estado => c.cambios.filter(x => x.estado === estado);
+  const [iguales, reescritas, nuevas, omitidas] = ['igual', 'reescrita', 'nueva', 'omitida'].map(de);
+  const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+  const par = x => `<div class="alerta neutra"><b>${esc(x.donde)}</b><div class="lado"><div><span>Tu CV</span><p>${esc(x.fuente)}</p></div><div><span>Quedó</span><p>${esc(x.adaptado)}</p></div></div></div>`;
+  const cuenta = c.mismoIdioma
+    ? [plural(iguales.length, 'línea igual', 'líneas iguales'), plural(reescritas.length, 'reescrita', 'reescritas'), nuevas.length && plural(nuevas.length, 'sin par en tu CV', 'sin par en tu CV'), omitidas.length && plural(omitidas.length, 'que no quedó', 'que no quedaron')].filter(Boolean).join(', ')
+    : `${plural(iguales.length + reescritas.length, 'línea traducida', 'líneas traducidas')}, al lado del original`;
+  return `<section class="tarjeta"><h3>Qué cambió</h3><p>${cuenta}.</p>
+    ${nuevas.length ? `<details open><summary>Sin par en tu CV (${nuevas.length})</summary>${nuevas.map(x => `<div class="alerta"><b>${esc(x.donde)}</b><p>${esc(x.adaptado)}</p></div>`).join('')}</details>` : ''}
+    ${reescritas.length ? `<details><summary>${c.mismoIdioma ? 'Reescritas' : 'Comparar'} (${reescritas.length})</summary>${reescritas.map(par).join('')}</details>` : ''}
+    ${omitidas.length ? `<details><summary>No quedaron (${omitidas.length})</summary>${lista(omitidas.map(x => `${x.donde}: ${x.fuente}`))}</details>` : ''}
+    <div class="acciones"><button type="button" class="boton sec" data-corregir>Corregir esta versión</button>
+    <span class="ayuda">Cambiás este CV y se rehacen los archivos. Tu CV maestro no se toca.</span></div></section>`;
+}
+
+let ultimo = null; // última respuesta con un CV que se puede corregir
 function mostrarResultado(j, m = modo) {
   let h = '';
+  if (j.control && j.md) ultimo = j;
   if (j.modo === 'detectar') {
     h = bloqueAts(j.ats, j.oferta, j.avisos) + bloqueIdioma(j.idioma) + bloqueCobertura(j.cobertura);
   } else if (j.modo === 'traducir') {
@@ -964,7 +1003,9 @@ function mostrarResultado(j, m = modo) {
     h += bloqueControl(j);
     if (j.cambios.length) h += `<h3>Decisiones de traducción para revisar</h3>${lista(j.cambios)}`;
     if (j.consejos.length) h += `<h3>Consejos</h3>${lista(j.consejos)}`;
-    h += '</section>' + bloqueArchivos(j);
+    h += '</section>' + bloqueCambios(j) + bloqueArchivos(j);
+  } else if (j.modo === 'regenerar') {
+    h += '<section class="tarjeta"><h3>Versión corregida</h3><div class="bien">Rehice todos los archivos con tus cambios. Tu CV maestro no se tocó.</div></section>' + bloqueArchivos(j);
   } else if (j.modo === 'ordenar') {
     h += `<section class="tarjeta"><h3>CV ordenado con Claude</h3><p>Ya está en el editor. <b>Todavía no se guardó</b>: revisalo y tocá Guardar.</p>`;
     h += j.sospechosos.length
@@ -982,8 +1023,9 @@ function mostrarResultado(j, m = modo) {
     if (j.faltantes.length) h += `<h3>Lo que pide y no tenés (no se agregó)</h3><div class="chips">${j.faltantes.map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div>`;
     if (j.consejos.length) h += `<h3>Consejos</h3>${lista(j.consejos)}`;
     h += '</section>';
-    h += bloqueCobertura(j.cobertura);
+    h += bloqueCambios(j);
     h += bloqueArchivos(j);
+    h += bloqueCobertura(j.cobertura);
     h += bloqueAts(j.ats, j.oferta, j.avisos);
   } else {
     h += `<section class="tarjeta"><h3>CV convertido</h3><p><b>${esc(j.nombre)}</b>: el contenido no se modificó.</p>
@@ -1014,6 +1056,99 @@ const PLANTILLAS = [
 const ed = { modelo: null, guardado: '', cargado: false, cargando: false, vista: 'formulario', ocupado: false };
 const mdActual = () => ModeloCv.modeloAMd(ed.modelo);
 const hayCambios = () => ed.cargado && mdActual() !== ed.guardado;
+
+// ---------- Corregir un CV adaptado: usa el mismo editor, pero sobre una copia. El maestro queda guardado aparte en ed.maestro
+function corregirVersion(j) {
+  if (ed.ocupado || ed.cargando) return;
+  if (!ed.version) ed.maestro = { modelo: ed.modelo, guardado: ed.guardado, cargado: ed.cargado, aviso: $('editor-aviso').innerHTML };
+  ed.version = j;
+  corrigiendo = true;
+  ponerVista('formulario');
+  ed.modelo = ModeloCv.mdAModelo(j.md);
+  ed.guardado = mdActual();
+  ed.cargado = true;
+  irA('mi-cv');
+  dibujarVersion();
+  salida('mi-cv').querySelector('.resultado').hidden = true;
+  window.scrollTo(0, 0);
+}
+function volverAlMaestro() {
+  if (hayCambios() && !confirm('No rehiciste los archivos con estos cambios. ¿Salir igual?')) return;
+  const m = ed.maestro;
+  corrigiendo = false;
+  mostrarSeccion('mi-cv');
+  ponerVista('formulario');
+  Object.assign(ed, { version: null, maestro: null, modelo: m.modelo, guardado: m.guardado, cargado: m.cargado });
+  salida('mi-cv').querySelector('.resultado').hidden = true;
+  salida('mi-cv').querySelector('.peligro').hidden = true;
+  $('editor-aviso').innerHTML = m.aviso;
+  if (m.cargado) dibujarEditor(); else abrirEditor();
+}
+// Dónde está en el formulario una línea del CV adaptado: { ruta, valor } para poder devolverle el texto original
+function buscarLinea(c) {
+  const m = ed.modelo;
+  if (c.donde === 'Titular') return m.titular === c.adaptado ? { ruta: 'titular', valor: c.fuente } : null;
+  for (const [i, s] of m.secciones.entries()) for (const [k, it] of (s.items || []).entries()) {
+    const base = `secciones.${i}.items.${k}`;
+    if (typeof it === 'string') { if (it === c.adaptado) return { ruta: base, valor: c.fuente }; continue; }
+    if (it.vinetas) { const n = it.vinetas.indexOf(c.adaptado); if (n >= 0) return { ruta: `${base}.vinetas.${n}`, valor: c.fuente }; }
+    if (c.tipo === 'b' && !it.categoria && it.texto === c.adaptado) return { ruta: `${base}.texto`, valor: c.fuente };
+    if (c.tipo === 'kv' && it.categoria && `${it.categoria}: ${it.texto}` === c.adaptado) {
+      const corte = c.fuente.indexOf(': ');
+      return { ruta: base, valor: { categoria: c.fuente.slice(0, corte), texto: c.fuente.slice(corte + 2) } };
+    }
+  }
+  return null;
+}
+function dibujarVersion() {
+  const j = ed.version;
+  const c = j.control;
+  const reescritas = c.mismoIdioma ? c.cambios.map((x, n) => ({ ...x, n })).filter(x => x.estado === 'reescrita') : [];
+  const rojas = c.alertas.filter(a => a.nivel === 'rojo');
+  $('editor-aviso').innerHTML = `<div class="aviso"><b>Estás corrigiendo un CV adaptado${j.oferta && j.oferta.titulo ? ` (${esc(j.oferta.titulo)})` : ''}, no tu CV maestro.</b>
+      Lo que cambies acá queda solo en esta versión. <button type="button" class="quitar" id="version-salir">Volver a mi CV</button></div>`
+    + (rojas.length ? `<div class="peligro"><b>Lo que el control marcó en la versión de Claude:</b>${lista(rojas.map(a => `${a.donde}: ${a.motivos.map(x => x.texto).join('. ')}`))}</div>` : '')
+    + (reescritas.length ? `<details><summary>Líneas reescritas (${reescritas.length}): podés volver al texto de tu CV</summary>${reescritas.map(x =>
+      `<div class="alerta neutra"><b>${esc(x.donde)}</b><p>${esc(x.adaptado)}</p><p class="ayuda">Tu CV: ${esc(x.fuente)}</p>
+       <button type="button" class="ed-mini" data-volver="${x.n}">Volver al original</button></div>`).join('')}</details>` : '');
+  dibujarEditor();
+}
+$('editor-aviso').addEventListener('click', e => {
+  if (e.target.id === 'version-salir') return volverAlMaestro();
+  const n = e.target.dataset.volver;
+  if (n === undefined || !ed.version) return;
+  const lugar = buscarLinea(ed.version.control.cambios[n]);
+  if (lugar) { escribirRuta(lugar.ruta, lugar.valor); if (ed.vista === 'markdown') $('markdown').value = mdActual(); dibujarEditor(); }
+  e.target.disabled = true;
+  e.target.textContent = lugar ? 'Listo: volvió al original' : 'Ya la habías cambiado: editala en el formulario';
+});
+document.addEventListener('click', e => { if (e.target.closest('[data-corregir]') && ultimo) corregirVersion(ultimo); });
+
+async function regenerar() {
+  const j = ed.version;
+  const s = salida('mi-cv');
+  s.querySelector('.peligro').hidden = true;
+  const problemas = ModeloCv.problemas(ed.modelo);
+  if (problemas.length) return mostrarError(`Antes de rehacer los archivos, completá esto: ${problemas.join(' ')}`, 'mi-cv');
+  ed.ocupado = true;
+  actualizarEstadoEditor();
+  $('editor-estado').textContent = 'Rehaciendo los archivos...';
+  try {
+    const md = mdActual();
+    const datos = new FormData();
+    for (const [k, v] of Object.entries({ modo: 'regenerar', carpeta: j.carpeta, base: j.base, idioma: j.idioma.cv })) datos.append(k, v);
+    datos.append('cv', new File([md], 'cv.md', { type: 'text/markdown' }));
+    const r = await pedir(datos);
+    j.md = md;
+    ed.guardado = md;
+    mostrarResultado(r, 'mi-cv');
+  } catch (err) {
+    mostrarError(`No pude rehacer los archivos: ${err.message}. Si tenés el PDF o el Word abierto, cerralo y probá de nuevo.`, 'mi-cv');
+  } finally {
+    ed.ocupado = false;
+    actualizarEstadoEditor();
+  }
+}
 
 async function abrirEditor() {
   if (ed.cargado || ed.cargando) return actualizarEstadoEditor();
@@ -1104,7 +1239,7 @@ function dibujarEditor() {
   });
   h += `<div class="ed-nueva"><select id="nueva-seccion">${PLANTILLAS.map(([t], k) => `<option value="${k}">${esc(t)}</option>`).join('')}</select>
       <button type="button" class="ed-agregar" data-accion="nueva-seccion">+ Agregar sección</button></div>`;
-  h += `<div class="ed-sec"><div class="ed-cab"><b>Lo que NO tengo</b></div>
+  if (!ed.version) h += `<div class="ed-sec"><div class="ed-cab"><b>Lo que NO tengo</b></div>
       <p class="ayuda">No aparece en el CV. Le dice a la IA qué no agregar aunque la oferta lo pida (tecnologías que no usaste, años de experiencia que no tenés).</p>
       ${m.noTengo.map((_, k) => filaTexto(`noTengo.${k}`, 'Ej: Java, Docker: no figuran en el CV.')).join('')}
       <button type="button" class="ed-agregar" data-accion="agregar" data-ruta="noTengo">+ Agregar</button></div>`;
@@ -1114,7 +1249,10 @@ function dibujarEditor() {
 
 function actualizarEstadoEditor() {
   const cambios = hayCambios();
-  $('editor-estado').innerHTML = !ed.cargado ? '' : cambios ? '<span class="sin-guardar">Cambios sin guardar</span>' : 'Todo guardado';
+  $('editor-estado').innerHTML = !ed.cargado ? '' : cambios ? `<span class="sin-guardar">${ed.version ? 'Faltan rehacer los archivos' : 'Cambios sin guardar'}</span>` : ed.version ? 'Archivos al día' : 'Todo guardado';
+  for (const id of ['editor-guardar', 'editor-pdf', 'editor-importar']) $(id).hidden = !!ed.version;
+  $('editor-regenerar').hidden = !ed.version;
+  $('editor-regenerar').disabled = !cambios || ed.ocupado;
   $('editor-guardar').disabled = $('editor-pdf').disabled = !ed.cargado || ed.ocupado;
   $('editor-importar').disabled = ed.ocupado || ed.cargando;
   $('editor-descartar').disabled = !cambios || ed.ocupado;
@@ -1159,25 +1297,30 @@ $('editor-form').addEventListener('click', e => {
 });
 
 // Pestañas Formulario / Markdown
+function ponerVista(vista) {
+  ed.vista = vista;
+  document.querySelectorAll('.pestana').forEach(x => x.setAttribute('aria-selected', String(x.dataset.vista === vista)));
+  $('editor-form').hidden = vista !== 'formulario';
+  $('editor-md').hidden = vista !== 'markdown';
+}
 document.querySelectorAll('.pestana').forEach(p => p.addEventListener('click', () => {
   if (!ed.cargado || p.dataset.vista === ed.vista) return;
   if (p.dataset.vista === 'markdown') $('markdown').value = mdActual();
   else { ed.modelo = ModeloCv.mdAModelo($('markdown').value); dibujarEditor(); }
-  ed.vista = p.dataset.vista;
-  document.querySelectorAll('.pestana').forEach(x => x.setAttribute('aria-selected', String(x === p)));
-  $('editor-form').hidden = ed.vista !== 'formulario';
-  $('editor-md').hidden = ed.vista !== 'markdown';
+  ponerVista(p.dataset.vista);
 }));
 $('markdown').addEventListener('input', () => { ed.modelo = ModeloCv.mdAModelo($('markdown').value); actualizarEstadoEditor(); });
 
 $('editor-descartar').addEventListener('click', () => {
   if (!confirm('¿Descartar los cambios que no guardaste?')) return;
+  if (ed.version) { ponerVista('formulario'); ed.modelo = ModeloCv.mdAModelo(ed.version.md); return dibujarVersion(); }
   ed.cargado = false;
   if (ed.vista === 'markdown') document.querySelector('.pestana[data-vista="formulario"]').click();
   abrirEditor();
 });
 
 async function guardarCv(conPdf) {
+  if (ed.version) return; // nunca guardar una versión adaptada como CV maestro
   const s = salida('mi-cv');
   s.querySelector('.peligro').hidden = true;
   const problemas = ModeloCv.problemas(ed.modelo);
@@ -1270,9 +1413,11 @@ $('editor-aviso').addEventListener('click', async e => {
     actualizarEstadoEditor();
   }
 });
+$('editor-regenerar').addEventListener('click', regenerar);
 $('editor-guardar').addEventListener('click', () => guardarCv(false));
 $('editor-pdf').addEventListener('click', () => guardarCv(true));
-window.addEventListener('beforeunload', e => { if (hayCambios()) { e.preventDefault(); e.returnValue = ''; } });
+const cambiosMaestro = () => !!ed.maestro && ed.maestro.cargado && ModeloCv.modeloAMd(ed.maestro.modelo) !== ed.maestro.guardado;
+window.addEventListener('beforeunload', e => { if (hayCambios() || cambiosMaestro()) { e.preventDefault(); e.returnValue = ''; } });
 
 mostrarSeccion(location.hash.slice(1) || 'detectar');
 </script>

@@ -162,8 +162,8 @@ traducir = node("¿Sin oferta con Claude?", "n8n-nodes-base.if", 2.2, {
 si = node("¿Hay oferta?", "n8n-nodes-base.if", 2.2, {
     "conditions": {
         "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 2},
-        "conditions": [{"id": str(uuid.uuid4()), "leftValue": "={{ $('Obtener entradas').first().json.modo }}", "rightValue": "convertir",
-                        "operator": {"type": "string", "operation": "notEquals"}}],
+        "conditions": [{"id": str(uuid.uuid4()), "leftValue": "={{ ['convertir', 'regenerar'].includes($('Obtener entradas').first().json.modo) ? 'no' : 'si' }}", "rightValue": "si",
+                        "operator": {"type": "string", "operation": "equals"}}],
         "combinator": "and"},
     "options": {}})
 pos_if = next(x)

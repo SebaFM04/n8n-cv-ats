@@ -71,7 +71,7 @@ Teléfono · email · [linkedin.com/in/usuario](https://www.linkedin.com/in/usua
 1. Doble clic en **`iniciar_n8n.bat`** y dejá esa ventana abierta.
 2. En unos segundos se abre la página **`http://localhost:5678/webhook/cv`**.
 3. Elegí qué querés hacer en el menú de la izquierda (cada sección guarda su último resultado mientras la página esté abierta):
-   - **Detectar ATS**: pegá la URL de la oferta o subí la página guardada. Te dice qué ATS usa, con qué confianza y en qué se basó. Es gratis: no usa IA.
+   - **Detectar ATS**: pegá la URL de la oferta o el texto del aviso. Te dice qué ATS usa, con qué confianza y en qué se basó. Es gratis: no usa IA.
    - **Adaptar mi CV**: lo mismo, más tu CV adaptado en PDF y DOCX. Usa Claude: elegís si con Claude Code (tu suscripción) o con la API key, y en qué idioma sale el CV.
    - **Mis ATS**: los sistemas que agregaste vos cuando una oferta salió "No identificado".
    - **Editar mi CV**: cambiá tu CV maestro con el formulario o importalo desde otro formato. **Guardar y ver / bajar** guarda y genera todos los formatos.
@@ -96,6 +96,14 @@ Las palabras clave que van a los metadatos del PDF y el DOCX las arma el código
 
 **Lo que no detecta:** una frase exagerada con palabras que ya están en tu CV ("amplio dominio de C#") o un cambio de sentido con las mismas palabras. Eso lo tenés que leer vos. El banco de pruebas ([`pruebas/trampas.js`](pruebas/trampas.js)) tiene 42 CV alterados que tiene que detectar, 15 legítimos que no tiene que marcar en rojo y 3 casos que se sabe que no ve.
 
+### Qué cambió y corregir la versión
+
+Debajo del resultado, **Qué cambió** cuenta cuántas líneas quedaron iguales, cuáles se reescribieron (al lado del texto de tu CV) y cuáles no quedaron. En una traducción muestra cada línea junto a la original.
+
+Si algo no te convence, tocá **Corregir esta versión**: abre ese CV adaptado en el mismo editor, con lo que marcó el control y un botón **Volver al original** en cada línea reescrita. **Rehacer los archivos** genera de nuevo todos los formatos en la misma carpeta. Tu CV maestro no se toca.
+
+En la carpeta de cada adaptación queda además `aviso.txt`, con el texto de la oferta: los avisos se dan de baja y te sirve para preparar la entrevista.
+
 ### Formatos y vista previa
 
 Cada CV que genera el flujo sale en cinco formatos, todos aptos para ATS:
@@ -110,13 +118,13 @@ Cada CV que genera el flujo sale en cinco formatos, todos aptos para ATS:
 
 La **vista previa** muestra las páginas del PDF en la misma página (con zoom); **Abrir PDF en pestaña nueva** lo abre en el visor del navegador. La vista previa usa `pypdfium2`, que instala el instalador (y `actualizar.ps1` si te falta): sin él todo sigue andando, solo que no ves las páginas.
 
-### ¿URL o página guardada?
+### ¿URL, texto pegado o página guardada?
 
 Con la URL alcanza casi siempre: el flujo baja la oferta solo. Si la página viene vacía porque la oferta se carga con JavaScript (pasa con Orbio AI y otros), la abre con Edge o Chrome sin ventana y usa el contenido ya cargado. No hace falta instalar nada: Edge viene con Windows.
 
-Guardá la página (Ctrl+S) y subila solo cuando:
-- la oferta pide iniciar sesión (LinkedIn suele hacerlo);
-- el sitio tiene un control anti-bots ("Security Check", captcha). El flujo no intenta esquivarlo: te avisa para que la guardes vos.
+**Pegá el texto del aviso** cuando la oferta pide iniciar sesión (LinkedIn suele hacerlo) o el sitio tiene un control anti-bots ("Security Check", captcha). El flujo no intenta esquivarlo: te avisa. Podés escribir también el puesto y la empresa. Si además dejás la URL, se usa solo para detectar el ATS.
+
+También podés subir la página guardada (Ctrl+S), que trae más datos para detectar el ATS. Si cargás más de una cosa, manda el texto pegado, después el archivo y después la URL.
 
 ### Convertir sin abrir n8n
 
@@ -267,7 +275,7 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 - **Control anti-invento**: `node pruebas\probar_validador.js` corre el banco de trampas (con `-v` muestra cada alerta).
 - **Nodos**: `node pruebas\probar_nodos.js` corre en memoria los nodos de entrada y el de validación, y revisa que sin la clave local no responda ningún webhook.
 - **Workflow armado**: `node pruebas\verificar_workflow.js` revisa que compile el código de cada nodo y que las conexiones estén bien.
-- **Sin navegador**: la página llama a `POST /webhook/cv/procesar` (multipart con `modo` = `detectar`, `adaptar`, `convertir`, `traducir` u `ordenar`, `motor` = `claude_code` o `api`, `idioma` = `auto`, `es` o `en`, `url`, `notas` y los archivos `oferta` y `cv`) y responde JSON. Por ejemplo:
+- **Sin navegador**: la página llama a `POST /webhook/cv/procesar` (multipart con `modo` = `detectar`, `adaptar`, `convertir`, `traducir` u `ordenar`, `motor` = `claude_code` o `api`, `idioma` = `auto`, `es` o `en`, `url`, `aviso` (texto pegado, con `puesto` y `empresa` opcionales), `notas` y los archivos `oferta` y `cv`) y responde JSON. Por ejemplo:
   ```
   curl -X POST "http://localhost:5678/webhook/cv/procesar?t=CLAVE" -F modo=detectar -F url=https://jobs.lever.co/empresa/123
   ```
@@ -311,7 +319,7 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 - **"Llegaste al límite de uso de tu plan"**: es el límite de tu suscripción de Claude. Esperá a que se renueve o elegí la API key.
 - **"Access to the file is not allowed"**: n8n solo puede escribir dentro de la carpeta del proyecto. Si la moviste, corré `instalar.bat` de nuevo.
 - **La página no abre o dice "webhook not registered"**: en el editor (`http://localhost:5678`), entrá al workflow "CV adaptado a ATS" y fijate que esté publicado.
-- **"El sitio bloquea las descargas automáticas" o "pide iniciar sesión"**: abrí la oferta en tu navegador, guardala con Ctrl+S y subí el `.html`.
+- **"El sitio bloquea las descargas automáticas" o "pide iniciar sesión"**: abrí la oferta en tu navegador, copiá el texto y pegalo en la página (o guardala con Ctrl+S y subí el `.html`).
 - **"No encontré Edge ni Chrome"**: instalá uno o indicá la ruta del navegador en la variable de entorno `CV_NAVEGADOR`. También podés subir la página guardada.
 - **La página muestra un error**: dice en qué paso falló. Para ver el detalle, en el editor entrá a **Executions**.
 - **Falla la instalación de n8n con un error de Visual Studio**: el instalador ya lo evita. Si instalás n8n a mano con Node 26, usá `npm install -g n8n --ignore-scripts` y mirá la función `Instalar-Nativos` en `instalar.ps1`.

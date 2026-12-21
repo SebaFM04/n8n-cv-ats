@@ -219,7 +219,7 @@ const { validarCv, terminosAjenos } = (() => {
 
   // cv: el que devolvió la IA. cvBase y fuenteTexto: el CV fuente. noTengo: lista del bloque NO_TENGO.
   // oferta: puesto y empresa del aviso, para distinguir "lo sacó del aviso" de "lo inventó".
-  // Devuelve { cv, alertas, corregidos, sacados, omitidos, sospechosos, rojas, amarillas }
+  // Devuelve { cv, alertas, corregidos, sacados, omitidos, sospechosos, rojas, amarillas, cambios, mismoIdioma }
   function validarCv({ cv, cvBase, fuenteTexto, oferta = '', noTengo = [], lang = 'es', langFuente = 'es', modo = 'adaptar', terminosEn, textoDeCv }) {
     const mismoIdioma = lang === langFuente;
     const completar = it => { const n = { job: 4, edu: 4, proj: 3, kv: 3 }[it[0]] || 2; const r = it.slice(0, n).map(x => String(x == null ? '' : x)); while (r.length < n) r.push(''); return r; };
@@ -404,9 +404,45 @@ const { validarCv, terminosAjenos } = (() => {
     for (const t of terminosEn(textoFinal)) if (deLaFuente.has(t.nombre)) claves.push(t.forma);
     nuevo.keywords = claves.filter((k, i) => claves.findIndex(x => norm(x) === norm(k)) === i).join(', ');
 
+    // 6) Qué cambió, línea por línea: cada una con la más parecida de tu CV
+    const cambios = [];
+    const igualA = (a, b) => palabras(a).join(' ') === palabras(b).join(' ');
+    const comparar = (donde, nuevas, fuentes) => {
+      const libres = new Set(fuentes);
+      nuevas.forEach((x, k) => {
+        const texto = textoItem(x);
+        const mejor = mismoIdioma ? [...libres].map(y => [igualA(textoItem(y), texto) ? 2 : parecido(textoItem(y), texto), y]).sort((a, b) => b[0] - a[0])[0]
+          : fuentes[k] && [1, fuentes[k]];
+        const par = mejor && mejor[0] >= 0.35 ? mejor[1] : null;
+        if (par) libres.delete(par);
+        const estado = !par ? 'nueva' : igualA(textoItem(par), texto) ? 'igual' : 'reescrita';
+        cambios.push({ donde, estado, tipo: x[0], adaptado: texto, fuente: par ? textoItem(par) : '' });
+      });
+      return [...libres];
+    };
+    const quedo = raices(textoDeCv(nuevo));
+    const falta = (donde, restos) => {
+      if (mismoIdioma) for (const x of restos) {
+        const r = [...raices(textoItem(x))];
+        if (r.length && r.filter(w => quedo.has(w)).length / r.length < 0.6) cambios.push({ donde, estado: 'omitida', tipo: x[0], adaptado: '', fuente: textoItem(x) });
+      }
+    };
+    if (nuevo.headline) comparar('Titular', [['p', nuevo.headline]], [['p', cvBase.headline || '']]);
+    for (const [e, f] of pares) falta(rotulo(e), comparar(rotulo(e), e.hijos, f.hijos));
+    // Las habilidades se reagrupan seguido: lo suelto se compara contra todo lo suelto del mismo tipo
+    for (const t of ['p', 'kv', 'b']) {
+      const fuentes = F.sueltos.filter(x => x.item[0] === t).map(x => x.item);
+      let restos = fuentes;
+      for (const [titulo] of nuevo.sections) {
+        const suyas = N.sueltos.filter(x => x.seccion === titulo && x.item[0] === t).map(x => x.item);
+        if (suyas.length) restos = comparar(titulo, suyas, restos);
+      }
+      falta(t === 'p' ? 'Texto' : t === 'kv' ? 'Habilidades e idiomas' : 'Lista', restos);
+    }
+
     alertas.sort((a, b) => (a.nivel === b.nivel ? 0 : a.nivel === 'rojo' ? -1 : 1));
     const cuantas = nivel => alertas.filter(a => a.nivel === nivel).length + omitidos.filter(a => a.nivel === nivel).length;
-    return { cv: nuevo, alertas, corregidos, sacados, omitidos, sospechosos, rojas: cuantas('rojo'), amarillas: cuantas('amarillo') };
+    return { cv: nuevo, alertas, corregidos, sacados, omitidos, sospechosos, rojas: cuantas('rojo'), amarillas: cuantas('amarillo'), cambios, mismoIdioma };
   }
 
   return { validarCv, terminosAjenos };

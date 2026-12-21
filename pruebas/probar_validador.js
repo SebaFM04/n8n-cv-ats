@@ -39,5 +39,23 @@ for (const t of LIMITES) {
 const conAnios = JSON.stringify(correr(TRAMPAS.find(t => t.id === 'anios')).alertas);
 ver('los avisos muestran "3 años", no "3 anos"', /3 años/.test(conAnios) && !/3 anos/.test(conAnios), { alertas: [], corregidos: [], sacados: [], omitidos: [] });
 
+// "Qué cambió": cada línea con la suya
+const cambios = caso => correr(caso).cambios;
+const cuantas = (c, estado) => c.filter(x => x.estado === estado).length;
+const probar = (nombre, ok, c) => { console.log(`${ok ? 'OK   ' : 'FALLA'} ${nombre}`); if (!ok) { fallas++; console.log(JSON.stringify(c.filter(x => x.estado !== 'igual'), null, 1)); } };
+const buscar = id => [...TRAMPAS, ...LEGITIMOS].find(t => t.id === id);
+let c = cambios(buscar('igual'));
+probar('sin cambios: todas iguales', c.length === cuantas(c, 'igual') && c.length > 12, c);
+c = cambios(buscar('orden'));
+probar('otro orden: todas iguales', c.length === cuantas(c, 'igual'), c);
+c = cambios(buscar('vinetas'));
+probar('viñetas reescritas: cada una con la suya', cuantas(c, 'reescrita') === 3 && !cuantas(c, 'nueva') && !cuantas(c, 'omitida') && c.filter(x => x.estado === 'reescrita').every(x => x.adaptado.match(/NUnit|Angular|SQL Server/)[0] === x.fuente.match(/NUnit|Angular|SQL Server/)[0]), c);
+c = cambios(buscar('sin_vineta'));
+probar('viñeta omitida: aparece', cuantas(c, 'omitida') === 1, c);
+c = cambios(buscar('logro'));
+probar('viñeta inventada: queda sin par', cuantas(c, 'nueva') === 1, c);
+c = cambios(buscar('en_igual'));
+probar('en inglés: cada línea al lado de la suya', !cuantas(c, 'nueva') && !cuantas(c, 'omitida') && c.find(x => /stored procedures/.test(x.adaptado)).fuente.includes('procedimientos'), c);
+
 console.log(fallas ? `${fallas} falla(s)` : `Todo OK: ${TRAMPAS.length} trampas, ${LEGITIMOS.length} legítimos, ${LIMITES.length} límites conocidos`);
 process.exit(fallas ? 1 : 0);

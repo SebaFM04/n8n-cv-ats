@@ -115,7 +115,7 @@ ${lista(inf.consejos)}
 const v = validarCv({ cv, cvBase: f.cvBase, fuenteTexto: f.fuenteTexto, noTengo: f.noTengo, lang, langFuente: detectarIdioma(f.fuenteTexto).idioma || 'es',
   modo, oferta: traducir ? '' : `${o.oferta.titulo} ${o.oferta.empresa}`, terminosEn, textoDeCv });
 const sospechosos = v.sospechosos;
-const control = { alertas: v.alertas, corregidos: v.corregidos, sacados: v.sacados, omitidos: v.omitidos, rojas: v.rojas, amarillas: v.amarillas };
+const control = { alertas: v.alertas, corregidos: v.corregidos, sacados: v.sacados, omitidos: v.omitidos, cambios: v.cambios, mismoIdioma: v.mismoIdioma, rojas: v.rojas, amarillas: v.amarillas };
 const alertasDe = nivel => v.alertas.filter(a => a.nivel === nivel).map(a => `${a.donde}: ${a.motivos.map(m => m.texto).join('. ')}`)
   .concat(v.omitidos.filter(x => x.nivel === nivel).map(x => `${x.tipo} de tu CV que no quedó: ${x.texto}`));
 const informeControl = `## REVISAR ANTES DE MANDAR
@@ -150,7 +150,7 @@ ${lista(inf.cambios)}
 ${lista(inf.consejos)}
 `;
   const respuesta = {
-    ok: true, modo: 'traducir', idioma: { cv: lang, nombre: L.nombre }, sospechosos, control,
+    ok: true, modo: 'traducir', idioma: { cv: lang, nombre: L.nombre }, sospechosos, control, md: aMarkdown(v.cv), base,
     cambios: inf.cambios || [], consejos: inf.consejos || [], informe,
     carpeta: o.carpeta.split('/salidas/')[1], carpetaVisible: c.carpetaVisible,
     archivos: nombresArchivos(base),
@@ -221,7 +221,7 @@ const mensaje = `ATS detectado: ${o.ats} (confianza ${o.ats_confianza}), perfil 
 const respuesta = {
   ok: true, modo: 'adaptar', ats: o.atsInfo, oferta: { titulo: o.oferta.titulo, empresa, ubicacion: o.oferta.ubicacion },
   avisos: o.avisos, sospechosos, control, cobertura: cob, perfil, idioma: { ...o.idioma, nombre: L.nombre }, cubiertas: inf.palabras_clave_cubiertas || [], faltantes: inf.palabras_clave_faltantes || [],
-  cambios: inf.cambios || [], consejos: inf.consejos || [], informe,
+  cambios: inf.cambios || [], consejos: inf.consejos || [], informe, md: aMarkdown(v.cv), base,
   carpeta: o.carpeta.split('/salidas/')[1], carpetaVisible: c.carpetaVisible,
   archivos: nombresArchivos(base),
 };
@@ -231,6 +231,8 @@ return [{ json: {
   archivos: [
     { nombre: 'cv.json', contenido: JSON.stringify(v.cv, null, 1), mime: 'application/json' },
     { nombre: 'informe.md', contenido: informe, mime: 'text/markdown' },
+    // El aviso como lo leyó el flujo: las ofertas se dan de baja y sirve para preparar la entrevista
+    { nombre: 'aviso.txt', contenido: [o.oferta.titulo, empresa, o.oferta.ubicacion, o.url, '', o.oferta.descripcion].filter((x, k) => x || k === 4).join('\n'), mime: 'text/plain' },
     ...archivosTexto(v.cv, base),
   ],
 } }];

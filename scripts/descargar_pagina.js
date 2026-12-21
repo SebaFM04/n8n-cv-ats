@@ -29,9 +29,9 @@ function bloqueo(h) {
   const t = textoVisible(h);
   if (/security check|enable javascript and cookies|verify you are (a )?human|checking your browser|are you a robot|captcha|access denied/i.test(t)
     || /cf-challenge|challenge-platform|cf_chl_|px-captcha/i.test(String(h || '').slice(0, 200000)))
-    return 'El sitio bloquea las descargas automáticas (control anti-bots). Abrí la oferta en tu navegador, guardala con Ctrl+S y subí el .html.';
+    return 'El sitio bloquea las descargas automáticas (control anti-bots). Abrí la oferta en tu navegador, copiá el texto del aviso y pegalo en la página (o guardala con Ctrl+S y subí el .html).';
   if (/authwall|sign in to (view|see)|inici(a|á) sesi(o|ó)n para (ver|continuar)/i.test(t))
-    return 'El sitio pide iniciar sesión para ver la oferta. Abrila en tu navegador con tu cuenta, guardala con Ctrl+S y subí el .html.';
+    return 'El sitio pide iniciar sesión para ver la oferta. Abrila en tu navegador con tu cuenta, copiá el texto del aviso y pegalo en la página (o guardala con Ctrl+S y subí el .html).';
   return '';
 }
 
@@ -106,11 +106,11 @@ function conNavegador(url, navegador) {
       if (r.html) break; // abrió bien pero no había más texto: no tiene sentido probar otro
     }
     if (!navegadores.length && html) {
-      avisos.push('La página parece cargar la oferta con JavaScript y no encontré Edge ni Chrome para abrirla. Guardala desde el navegador (Ctrl+S) y subí el .html.');
+      avisos.push('La página parece cargar la oferta con JavaScript y no encontré Edge ni Chrome para abrirla. Abrila en el navegador, copiá el texto del aviso y pegalo en la página.');
     }
   }
 
-  if (!html) return salir({ ok: false, message: `No pude descargar la oferta: ${errorDirecta || 'la página vino vacía'}. Guardala desde el navegador (Ctrl+S) y subí el .html.` });
+  if (!html) return salir({ ok: false, message: `No pude descargar la oferta: ${errorDirecta || 'la página vino vacía'}. Abrila en el navegador, copiá el texto del aviso y pegalo en la página.` });
   const motivo = bloqueo(html);
   if (motivo) return salir({ ok: false, bloqueo: true, message: motivo });
   if (metodo === 'navegador') avisos.push('La oferta se carga con JavaScript: la descargué abriéndola con el navegador sin ventana.');
