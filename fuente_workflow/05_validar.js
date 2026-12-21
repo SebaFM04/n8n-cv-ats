@@ -233,6 +233,9 @@ return [{ json: {
   archivos: [
     { nombre: 'cv.json', contenido: JSON.stringify(v.cv, null, 1), mime: 'application/json' },
     { nombre: 'informe.md', contenido: informe, mime: 'text/markdown' },
+    // Para "Mis postulaciones" (scripts/postulaciones.js)
+    { nombre: 'postulacion.json', contenido: JSON.stringify({ empresa: o.oferta.empresa || inf.empresa || '', puesto: o.oferta.titulo || inf.puesto || '', url: o.url || '',
+      ats: o.ats_tipo === 'ninguno' ? '' : o.ats || '', cv: `${base}.pdf`, estado: 'generada', enviada: '' }, null, 2) + '\n', mime: 'application/json' },
     // El aviso como lo leyó el flujo: las ofertas se dan de baja y sirve para preparar la entrevista
     { nombre: 'aviso.txt', contenido: [o.oferta.titulo, empresa, o.oferta.ubicacion, o.url, '', o.oferta.descripcion].filter((x, k) => x || k === 4).join('\n'), mime: 'text/plain' },
     ...archivosTexto(v.cv, base),

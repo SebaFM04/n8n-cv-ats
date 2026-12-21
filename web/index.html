@@ -156,6 +156,13 @@
   .sin-guardar { color: var(--alerta); font-weight: 600; }
   #markdown { min-height: 520px; font-family: Consolas, monospace; font-size: 13px; }
 
+  /* Mis postulaciones */
+  .postu { display: flex; gap: 14px; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--borde); padding: 12px 0; }
+  .postu:last-child { border-bottom: none; }
+  .postu > div { min-width: 0; overflow-wrap: anywhere; }
+  .postu select { padding: 7px 9px; border: 1px solid var(--borde); border-radius: 7px; font: inherit; background: var(--fondo); color: var(--texto); }
+  .postu-links { display: flex; gap: 12px; margin-top: 4px; font-size: 14px; }
+
   /* Lista de ATS */
   .recuadro-ats { border: 1px dashed var(--acento); border-radius: 8px; padding: 14px; margin-top: 14px; background: var(--acento-suave); }
   .recuadro-ats h3 { margin-top: 0; }
@@ -175,6 +182,7 @@
     <div class="grupo">Postularme</div>
     <button type="button" class="item" data-seccion="detectar">Detectar ATS<small>Qué sistema usa la oferta</small></button>
     <button type="button" class="item" data-seccion="adaptar">Adaptar mi CV<small>Con Claude, a una oferta</small></button>
+    <button type="button" class="item" data-seccion="postulaciones">Mis postulaciones<small>Qué mandaste y cuándo</small></button>
     <button type="button" class="item" data-seccion="mis-ats">Mis ATS<small>Los que agregaste vos</small></button>
     <div class="grupo">Mi CV</div>
     <button type="button" class="item" data-seccion="mi-cv">Editar mi CV<small>Agregar o cambiar datos</small></button>
@@ -277,6 +285,11 @@
       </div>
     </section>
 
+    <section id="postulaciones" hidden>
+      <div class="tarjeta"><div id="postu-lista"><p class="ayuda">Cargando...</p></div>
+        <div class="acciones"><button type="button" class="boton sec" id="postu-csv" hidden>Exportar a CSV</button><span class="estado" id="postu-estado" aria-live="polite"></span></div></div>
+    </section>
+
     <section id="mis-ats" class="editor" hidden>
       <div class="tarjeta"><h2>Tu lista</h2><div id="ats-aviso"></div><div id="ats-lista"><p class="ayuda">Cargando...</p></div></div>
       <div class="tarjeta" data-recuadro>
@@ -297,6 +310,7 @@
       <div class="tarjeta"><details><summary id="ats-conocidos-titulo">ATS que ya reconozco</summary><div class="chips" id="ats-conocidos" style="margin-top:10px"></div></details></div>
     </section>
 
+    <div class="salida" data-modo="postulaciones"><div class="peligro" role="alert" hidden></div><div class="resultado" hidden></div></div>
     <div class="salida" data-modo="mis-ats"><div class="peligro" role="alert" hidden></div><div class="resultado" hidden></div></div>
     <div class="salida" data-modo="detectar"><div class="peligro" role="alert" hidden></div><div class="resultado" hidden></div></div>
     <div class="salida" data-modo="adaptar"><div class="peligro" role="alert" hidden></div><div class="resultado" hidden></div></div>
@@ -554,6 +568,7 @@ const SECCIONES = {
   detectar: { titulo: 'Detectar ATS', sub: 'Pegá la URL de una oferta y te digo qué sistema usa. Gratis: no usa IA.', boton: 'Detectar ATS', espera: 'Detectando el ATS' },
   adaptar: { titulo: 'Adaptar mi CV', sub: 'Claude ajusta tu CV maestro a la oferta usando solo lo que ya está en tu CV. PDF, DOCX, TeX, TXT y MD.', boton: 'Adaptar mi CV', espera: 'Adaptando tu CV (tarda entre 30 y 90 segundos)' },
   convertir: { titulo: 'Convertir mi CV', sub: 'Pasa tu CV a PDF, DOCX, TeX, TXT y MD aptos para ATS, tal cual o traducido al inglés.', boton: 'Convertir', espera: 'Generando el PDF, el DOCX y los demás formatos' },
+  postulaciones: { titulo: 'Mis postulaciones', sub: 'Una por cada CV que adaptaste. Anotá cuáles mandaste para saber cuándo insistir.' },
   'mis-ats': { titulo: 'Mis ATS', sub: 'Los sistemas que agregaste vos. La detección los reconoce igual que a los de la lista de siempre.' },
   'mi-cv': { titulo: 'Editar mi CV', sub: 'Tu CV maestro: de acá salen todos los CV adaptados. Agregá o cambiá lo que quieras, o importalo desde un PDF, Word o LaTeX.' },
 };
@@ -576,11 +591,13 @@ function mostrarSeccion(m) {
   $('titulo').textContent = version ? 'Corregir esta versión' : SECCIONES[m].titulo;
   $('subtitulo').textContent = version ? 'Cambiá lo que haga falta y rehacé los archivos de esta postulación.' : SECCIONES[m].sub;
   const esEditor = m === 'mi-cv';
-  $('form').hidden = esEditor || m === 'mis-ats';
+  $('form').hidden = esEditor || m === 'mis-ats' || m === 'postulaciones';
+  $('postulaciones').hidden = m !== 'postulaciones';
   $('editor').hidden = !esEditor;
   $('mis-ats').hidden = m !== 'mis-ats';
   if (esEditor) { abrirEditor(); return; }
   if (m === 'mis-ats') { abrirMisAts(); return; }
+  if (m === 'postulaciones') { abrirPostulaciones(); return; }
   $('bloque-oferta').hidden = m === 'convertir';
   $('bloque-cv').hidden = m === 'detectar';
   const conIa = m === 'adaptar' || (m === 'convertir' && traduce());
@@ -798,6 +815,76 @@ function bloqueCobertura(c) {
   }
   return h + '</section>';
 }
+
+// ===================== Mis postulaciones =====================
+const ESTADOS = { generada: 'Sin mandar', enviada: 'Enviada', entrevista: 'Entrevista', oferta: 'Oferta', rechazo: 'Rechazada' };
+let postus = [];
+const fechaCorta = f => f.split('-').reverse().join('/');
+const haceDias = d => (d === 0 ? 'hoy' : d === 1 ? 'ayer' : `hace ${d} días`);
+async function pedirPostulaciones(cambio) {
+  let opciones;
+  if (cambio) {
+    opciones = { method: 'POST', body: new FormData() };
+    for (const [k, v] of Object.entries(cambio)) opciones.body.append(k, v);
+  }
+  const r = await fetch(api('postulaciones'), opciones);
+  const j = await r.json().catch(() => ({ ok: false, message: `Error ${r.status}` }));
+  if (!j.ok) throw new Error(j.message || 'no pude leer la lista');
+  return j;
+}
+async function abrirPostulaciones() {
+  salida('postulaciones').querySelector('.peligro').hidden = true;
+  try { dibujarPostulaciones(await pedirPostulaciones()); } catch (err) {
+    $('postu-lista').innerHTML = '';
+    mostrarError(`No pude abrir tus postulaciones: ${err.message}. ${AYUDA_ERROR}`, 'postulaciones');
+  }
+}
+function dibujarPostulaciones(j) {
+  postus = j.postulaciones;
+  $('postu-csv').hidden = !postus.length;
+  const link = (p, n) => api(`archivo?carpeta=${encodeURIComponent(p.carpeta)}&nombre=${encodeURIComponent(n)}`);
+  const cuando = p => (p.estado === 'enviada' ? `enviada ${haceDias(p.dias)}${p.sinRespuesta ? ', sin respuesta' : ''}` : p.enviada ? `enviada el ${fechaCorta(p.enviada)}` : `generada el ${fechaCorta(p.fecha)}`);
+  const cuenta = Object.keys(ESTADOS).map(e => [e, postus.filter(p => p.estado === e).length]).filter(([, n]) => n).map(([e, n]) => `${ESTADOS[e]}: ${n}`).join(' · ');
+  $('postu-lista').innerHTML = !postus.length
+    ? '<p>Todavía no hay ninguna. Aparecen solas cuando adaptás tu CV a una oferta.</p><p class="ayuda">Las que hiciste antes de esta versión no figuran.</p>'
+    : `<p class="ayuda">${cuenta}</p>` + (j.avisos || []).map(a => `<div class="aviso">${esc(a)}</div>`).join('') + postus.map(p => `<div class="postu"><div>
+        <b>${esc(p.puesto || 'Sin puesto')}</b>${p.empresa ? ` · ${esc(p.empresa)}` : ''}
+        <div class="ayuda">${p.sinRespuesta ? `<span class="pill media">${cuando(p)}</span>` : cuando(p)}${p.ats ? ` · ${esc(p.ats)}` : ''}</div>
+        <div class="postu-links">${p.cv ? `<a href="${link(p, p.cv)}&ver=1" target="_blank" rel="noopener">CV</a>` : ''}${p.aviso ? `<a href="${link(p, 'aviso.txt')}&ver=1" target="_blank" rel="noopener">Aviso</a>` : ''}${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">Oferta</a>` : ''}</div></div>
+        <select data-postu="${esc(p.carpeta)}" aria-label="Estado de ${esc(p.puesto || p.carpeta)}">${Object.entries(ESTADOS).map(([e, t]) => `<option value="${e}"${e === p.estado ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`).join('');
+}
+$('postu-lista').addEventListener('change', async e => {
+  const carpeta = e.target.dataset.postu;
+  if (!carpeta) return;
+  salida('postulaciones').querySelector('.peligro').hidden = true;
+  $('postu-estado').textContent = 'Guardando...';
+  try { dibujarPostulaciones(await pedirPostulaciones({ carpeta, estado: e.target.value })); $('postu-estado').textContent = 'Guardado'; } catch (err) {
+    $('postu-estado').textContent = '';
+    dibujarPostulaciones({ postulaciones: postus }); // el selector vuelve al estado que sigue guardado
+    mostrarError(`No pude cambiar el estado: ${err.message}`, 'postulaciones');
+  }
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-enviada]');
+  if (!b) return;
+  b.disabled = true;
+  try { await pedirPostulaciones({ carpeta: b.dataset.enviada, estado: 'enviada' }); b.textContent = 'Anotada como enviada'; } catch (err) {
+    b.disabled = false;
+    mostrarError(`No pude anotarla: ${err.message}`, 'adaptar');
+    salida('adaptar').querySelector('.resultado').hidden = false;
+  }
+});
+// CSV para Excel en español (punto y coma y BOM). El texto viene de páginas ajenas: si empieza como fórmula, va con apóstrofo
+function postulacionesACsv(lista) {
+  const celda = v => { const s = String(v ?? '').replace(/\s+/g, ' '); return `"${(/^[=+\-@]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`; };
+  const filas = lista.map(p => [p.puesto, p.empresa, ESTADOS[p.estado], fechaCorta(p.fecha), p.enviada ? fechaCorta(p.enviada) : '', p.ats, p.url]);
+  return '\ufeff' + [['Puesto', 'Empresa', 'Estado', 'Generada', 'Enviada', 'ATS', 'URL'], ...filas].map(f => f.map(celda).join(';')).join('\r\n') + '\r\n';
+}
+$('postu-csv').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([postulacionesACsv(postus)], { type: 'text/csv;charset=utf-8' }));
+  Object.assign(document.createElement('a'), { href: url, download: 'postulaciones.csv' }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+});
 
 // ===================== Lista propia de ATS =====================
 const REPO = 'SebaFM04/n8n-cv-ats';
@@ -1026,6 +1113,8 @@ function mostrarResultado(j, m = modo) {
     h += '</section>';
     h += bloqueCambios(j);
     h += bloqueArchivos(j);
+    h += `<section class="tarjeta"><h3>¿La mandaste?</h3><div class="acciones" style="margin-top:0"><button type="button" class="boton sec" data-enviada="${esc(j.carpeta)}">Ya la mandé</button>
+      <span class="ayuda">Queda anotada con la fecha de hoy en <a href="#postulaciones">Mis postulaciones</a>.</span></div></section>`;
     h += bloqueCobertura(j.cobertura);
     h += bloqueAts(j.ats, j.oferta, j.avisos);
   } else {

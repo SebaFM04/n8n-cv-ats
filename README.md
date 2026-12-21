@@ -104,6 +104,7 @@ Teléfono · email · [linkedin.com/in/usuario](https://www.linkedin.com/in/usua
 3. Elegí qué querés hacer en el menú de la izquierda (cada sección guarda su último resultado mientras la página esté abierta):
    - **Detectar ATS**: pegá la URL de la oferta o el texto del aviso. Te dice qué ATS usa, con qué confianza y en qué se basó. Es gratis: no usa IA.
    - **Adaptar mi CV**: lo mismo, más tu CV adaptado en PDF y DOCX. Usa Claude: elegís si con Claude Code (tu suscripción) o con la API key, y en qué idioma sale el CV.
+   - **Mis postulaciones**: una por cada CV que adaptaste, con su CV, su aviso y su estado. Ver [Mis postulaciones](#mis-postulaciones).
    - **Mis ATS**: los sistemas que agregaste vos cuando una oferta salió "No identificado".
    - **Editar mi CV**: cambiá tu CV maestro con el formulario o importalo desde otro formato. **Guardar y ver / bajar** guarda y genera todos los formatos.
    - **Convertir mi CV**: pasa tu CV a PDF, DOCX, TeX, TXT y MD sin cambiar nada (no usa IA), o lo traduce al inglés con Claude.
@@ -119,6 +120,12 @@ Debajo del resultado, **Qué cambió** cuenta cuántas líneas quedaron iguales,
 Si algo no te convence, tocá **Corregir esta versión**: abre ese CV adaptado en el mismo editor, con lo que marcó el control y un botón **Volver al original** en cada línea reescrita. **Rehacer los archivos** genera de nuevo todos los formatos en la misma carpeta. Tu CV maestro no se toca.
 
 En la carpeta de cada adaptación queda además `aviso.txt`, con el texto de la oferta: los avisos se dan de baja y te sirve para preparar la entrevista.
+
+### Mis postulaciones
+
+Cada CV adaptado queda anotado solo. Cuando lo mandes, tocá **Ya la mandé** en el resultado, o cambiá el estado en **Mis postulaciones**: sin mandar, enviada, entrevista, oferta o rechazada. A partir del séptimo día sin novedades la marca como "sin respuesta", para que sepas cuándo insistir. **Exportar a CSV** la abre en Excel.
+
+Los datos están en `postulacion.json`, dentro de la carpeta de cada una: si borrás la carpeta, sale de la lista. Las que hiciste antes de la versión 1.9 no figuran.
 
 ### Formatos y vista previa
 
@@ -290,6 +297,7 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 - **Actualizador**: `powershell -ExecutionPolicy Bypass -File pruebas\probar_actualizador.ps1` prueba `actualizar.ps1` entero en una carpeta temporal, con un zip local y n8n simulado: que actualice, que no toque tu CV y que vuelva atrás si algo falla.
 - **Control anti-invento**: `node pruebas\probar_validador.js` corre el banco de trampas (con `-v` muestra cada alerta).
 - **Nodos**: `node pruebas\probar_nodos.js` corre en memoria los nodos de entrada y el de validación, y revisa que sin la clave local no responda ningún webhook.
+- **Mis postulaciones**: `node pruebas\probar_postulaciones.js` prueba la lista, los cambios de estado y el CSV en una carpeta temporal.
 - **Workflow armado**: `node pruebas\verificar_workflow.js` revisa que compile el código de cada nodo y que las conexiones estén bien.
 - **Sin navegador**: la página llama a `POST /webhook/cv/procesar` (multipart con `modo` = `detectar`, `adaptar`, `convertir`, `traducir`, `ordenar` o `regenerar`, `motor` = `claude_code` o `api`, `idioma` = `auto`, `es` o `en`, `url`, `aviso` (texto pegado, con `puesto` y `empresa` opcionales), `notas` y los archivos `oferta` y `cv`) y responde JSON. Por ejemplo:
   ```
@@ -297,7 +305,7 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
   ```
   `CLAVE` es el contenido de `token_local.txt`, que se crea al instalar. La página la manda sola en cada pedido: sin ella, cualquier otra web abierta en tu navegador podría leer o pisar tu CV mientras n8n está prendido. No la compartas.
 
-  El editor del CV usa `GET /webhook/cv/maestro` (devuelve `{ok, existe, md}`) y `POST /webhook/cv/maestro` (multipart con `md`; respalda la versión anterior en `historial_cv\`). Importar usa `POST /webhook/cv/importar` (multipart con `archivo`; devuelve `{ok, md, texto, avisos}`) y "Ordenar con Claude" manda ese `texto` como archivo `cv` con `modo=ordenar`. Los archivos se bajan con `GET /webhook/cv/archivo?carpeta=...&nombre=...` (con `&ver=1` se abren en el navegador). Tu lista de ATS usa `GET /webhook/cv/ats` y `POST /webhook/cv/ats` (multipart con `accion` = `agregar` o `borrar`, `nombre`, `dominio` y `tips`).
+  El editor del CV usa `GET /webhook/cv/maestro` (devuelve `{ok, existe, md}`) y `POST /webhook/cv/maestro` (multipart con `md`; respalda la versión anterior en `historial_cv\`). Importar usa `POST /webhook/cv/importar` (multipart con `archivo`; devuelve `{ok, md, texto, avisos}`) y "Ordenar con Claude" manda ese `texto` como archivo `cv` con `modo=ordenar`. Los archivos se bajan con `GET /webhook/cv/archivo?carpeta=...&nombre=...` (con `&ver=1` se abren en el navegador). Mis postulaciones usa `GET /webhook/cv/postulaciones` y `POST /webhook/cv/postulaciones` (multipart con `carpeta` y `estado` = `generada`, `enviada`, `entrevista`, `oferta` o `rechazo`). Tu lista de ATS usa `GET /webhook/cv/ats` y `POST /webhook/cv/ats` (multipart con `accion` = `agregar` o `borrar`, `nombre`, `dominio` y `tips`).
 
 ### Estructura
 
@@ -317,6 +325,7 @@ Cómo encajan las piezas y por qué, en [ARQUITECTURA.md](ARQUITECTURA.md).
 | `scripts\vista_pdf.py` | Pasa cada página del PDF a PNG para la vista previa |
 | `scripts\importar_cv.py`, `importar.bat` | Pasan un CV en PDF, DOCX, TeX o TXT a Markdown, sin IA |
 | `render.bat`, `convertir_md.bat` | Atajos para generar los archivos |
+| `scripts\postulaciones.js` | Lista tus postulaciones y cambia su estado |
 | `scripts\claude_code.js` | Llama a Claude Code (`claude -p`) con tu suscripción |
 | `scripts\descargar_pagina.js` | Baja la oferta de la URL; si se carga con JavaScript, la abre con Edge o Chrome sin ventana |
 | `instalar.bat`, `instalar.ps1`, `iniciar_n8n.bat` | Instalación y arranque |

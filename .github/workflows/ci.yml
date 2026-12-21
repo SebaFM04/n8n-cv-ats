@@ -75,6 +75,9 @@ jobs:
       - name: Nodos de entrada y validación (sin n8n)
         run: node pruebas/probar_nodos.js
 
+      - name: Mis postulaciones
+        run: node pruebas/probar_postulaciones.js
+
       - name: Actualizador (zip local y n8n simulado)
         if: runner.os == 'Windows'
         shell: powershell

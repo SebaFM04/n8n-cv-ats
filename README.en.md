@@ -106,6 +106,7 @@ Phone · email · [linkedin.com/in/user](https://www.linkedin.com/in/user/)
 3. Choose what you want to do in the menu on the left (each section keeps its last result while the page is open):
    - **Detectar ATS** (detect ATS): paste the posting URL or its text. It tells you which ATS it uses, with what confidence and why. Free: it does not use AI.
    - **Adaptar mi CV** (tailor my CV): the same, plus your tailored CV as PDF and DOCX. It uses Claude: you choose Claude Code (your subscription) or the API key, and the CV language.
+   - **Mis postulaciones** (my applications): one per tailored CV, with its CV, its posting and its status. See [My applications](#my-applications).
    - **Mis ATS** (my ATSs): the systems you added yourself when a posting came out "No identificado".
    - **Editar mi CV** (edit my CV): change your master CV with the form or import it from another format. **Guardar y ver / bajar** (save and view / download) saves it and creates every format.
    - **Convertir mi CV** (convert my CV): turns your CV into PDF, DOCX, TeX, TXT and MD without changing anything (no AI), or translates it into English with Claude.
@@ -121,6 +122,12 @@ Below the result, **Qué cambió** (what changed) counts how many lines stayed t
 If you don't like something, click **Corregir esta versión** (fix this version): it opens that tailored CV in the same editor, with what the check flagged and a **Volver al original** (back to the original) button on each rewritten line. **Rehacer los archivos** (rebuild the files) creates every format again in the same folder. Your master CV is not touched.
 
 Each tailored CV's folder also keeps `aviso.txt`, with the text of the posting: postings get taken down, and it helps you prepare for the interview.
+
+### My applications
+
+Every tailored CV is logged by itself. When you send it, click **Ya la mandé** (I sent it) in the result, or change the status in **Mis postulaciones** (my applications): not sent, sent, interview, offer or rejected. From the seventh day without news it is marked "sin respuesta" (no reply), so you know when to follow up. **Exportar a CSV** (export to CSV) opens it in Excel.
+
+The data lives in `postulacion.json`, inside each application's folder: if you delete the folder, it leaves the list. The ones you made before version 1.9 are not listed.
 
 ### Formats and preview
 
@@ -292,6 +299,7 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 - **Updater**: `powershell -ExecutionPolicy Bypass -File pruebas\probar_actualizador.ps1` tests all of `actualizar.ps1` in a temporary folder, with a local zip and a fake n8n: that it updates, leaves your CV alone and rolls back if something fails.
 - **Made-up content check**: `node pruebas\probar_validador.js` runs the test bank (`-v` shows every alert).
 - **Nodes**: `node pruebas\probar_nodos.js` runs the entry nodes and the validation node in memory, and checks that no webhook answers without the local key.
+- **My applications**: `node pruebas\probar_postulaciones.js` tests the list, the status changes and the CSV in a temporary folder.
 - **Built workflow**: `node pruebas\verificar_workflow.js` checks that every node's code compiles and that the connections are valid.
 - **Without a browser**: the page calls `POST /webhook/cv/procesar` (multipart with `modo` = `detectar`, `adaptar`, `convertir`, `traducir`, `ordenar` or `regenerar`, `motor` = `claude_code` or `api`, `idioma` = `auto`, `es` or `en`, `url`, `aviso` (pasted text, with optional `puesto` and `empresa`), `notas` and the files `oferta` and `cv`) and gets JSON back. For example:
   ```
@@ -299,7 +307,7 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
   ```
   `KEY` is the content of `token_local.txt`, created during installation. The page sends it with every request: without it, any other website open in your browser could read or overwrite your CV while n8n is running. Don't share it.
 
-  The CV editor uses `GET /webhook/cv/maestro` (returns `{ok, existe, md}`) and `POST /webhook/cv/maestro` (multipart with `md`; backs up the previous version in `historial_cv\`). Import uses `POST /webhook/cv/importar` (multipart with `archivo`; returns `{ok, md, texto, avisos}`) and "Ordenar con Claude" sends that `texto` as the `cv` file with `modo=ordenar`. Files are downloaded with `GET /webhook/cv/archivo?carpeta=...&nombre=...` (add `&ver=1` to open them in the browser). Your ATS list uses `GET /webhook/cv/ats` and `POST /webhook/cv/ats` (multipart with `accion` = `agregar` or `borrar`, `nombre`, `dominio` and `tips`).
+  The CV editor uses `GET /webhook/cv/maestro` (returns `{ok, existe, md}`) and `POST /webhook/cv/maestro` (multipart with `md`; backs up the previous version in `historial_cv\`). Import uses `POST /webhook/cv/importar` (multipart with `archivo`; returns `{ok, md, texto, avisos}`) and "Ordenar con Claude" sends that `texto` as the `cv` file with `modo=ordenar`. Files are downloaded with `GET /webhook/cv/archivo?carpeta=...&nombre=...` (add `&ver=1` to open them in the browser). My applications uses `GET /webhook/cv/postulaciones` and `POST /webhook/cv/postulaciones` (multipart with `carpeta` and `estado` = `generada`, `enviada`, `entrevista`, `oferta` or `rechazo`). Your ATS list uses `GET /webhook/cv/ats` and `POST /webhook/cv/ats` (multipart with `accion` = `agregar` or `borrar`, `nombre`, `dominio` and `tips`).
 
 ### Structure
 
@@ -319,6 +327,7 @@ How the pieces fit together, and why, is in [ARQUITECTURA.md](ARQUITECTURA.md) (
 | `scripts\vista_pdf.py` | Turns each PDF page into a PNG for the preview |
 | `scripts\importar_cv.py`, `importar.bat` | Turn a PDF, DOCX, TeX or TXT CV into Markdown, without AI |
 | `render.bat`, `convertir_md.bat` | Shortcuts to generate the files |
+| `scripts\postulaciones.js` | Lists your applications and changes their status |
 | `scripts\claude_code.js` | Calls Claude Code (`claude -p`) with your subscription |
 | `scripts\descargar_pagina.js` | Downloads the posting from the URL; if it loads with JavaScript, opens it with headless Edge or Chrome |
 | `instalar.bat`, `instalar.ps1`, `iniciar_n8n.bat` | Installation and startup |

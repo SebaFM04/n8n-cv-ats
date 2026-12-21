@@ -135,6 +135,15 @@ leer_importado = code_node("CV importado", "18_importado.js", -1620)
 resp_importado = responder_json("Mandar CV importado", "$json", -1620)
 x = iter(range(0, 100000, 240))
 
+# Mis postulaciones: GET las lista, POST (multipart: carpeta, estado) cambia una. Los dos comparten los nodos
+postu_get = webhook("Pedido de mis postulaciones", "GET", "cv/postulaciones", -1860)
+postu_post = webhook("Cambiar una postulación", "POST", "cv/postulaciones", -1980)
+validar_postu = code_node("Validar postulación", "20_postulaciones.js", -1860)
+correr_postu = node("Leer postulaciones", "n8n-nodes-base.executeCommand", 1, {"executeOnce": True, "command": "={{ $json.comando }}"}, -1860)
+leer_postu = code_node("Lista de postulaciones", "21_postulaciones_leer.js", -1860)
+resp_postu = responder_json("Mandar postulaciones", "$json", -1860)
+x = iter(range(0, 100000, 240))
+
 # Procesar: POST /webhook/cv/procesar (multipart: modo, url, notas, archivos)
 procesar = webhook("Pedido de la página", "POST", "cv/procesar")
 entradas = code_node("Obtener entradas", "01_entradas.js")
@@ -225,11 +234,11 @@ error_resp = node("Responder error", "n8n-nodes-base.respondToWebhook", 1.1, {
                     " : ($json.error && ($json.error.message || JSON.stringify($json.error)))) || 'Error desconocido').replace(/ \\[line \\d+\\]$/, '') }) }}",
     "options": {"responseCode": 500}}, 300)
 error_resp["executeOnce"] = True
-con_error = [preparar_pagina, validar_archivo, maestro_json, lista_ats, validar_importar, mkdir_importar, archivo_importar, escribir_importar, correr_importar, leer_importado, agregar_ats, escribir_ats, leer_maestro, validar_maestro, respaldar, archivo_maestro, escribir_maestro, entradas, descargar, descargada, leer_cv, fuente, ats, claude, guardar_pedido, correr_cc, leer_cc, validar, convertir, mkdir, render]
+con_error = [validar_postu, correr_postu, leer_postu, preparar_pagina, validar_archivo, maestro_json, lista_ats, validar_importar, mkdir_importar, archivo_importar, escribir_importar, correr_importar, leer_importado, agregar_ats, escribir_ats, leer_maestro, validar_maestro, respaldar, archivo_maestro, escribir_maestro, entradas, descargar, descargada, leer_cv, fuente, ats, claude, guardar_pedido, correr_cc, leer_cc, validar, convertir, mkdir, render]
 for n in con_error:
     n["onError"] = "continueErrorOutput"
 
-nodes = [pagina, leer_pagina, preparar_pagina, resp_pagina, importar, validar_importar, mkdir_importar, archivo_importar, escribir_importar, correr_importar, leer_importado, resp_importado, ats_get, leer_lista_get, lista_ats, resp_lista,
+nodes = [postu_get, postu_post, validar_postu, correr_postu, leer_postu, resp_postu, pagina, leer_pagina, preparar_pagina, resp_pagina, importar, validar_importar, mkdir_importar, archivo_importar, escribir_importar, correr_importar, leer_importado, resp_importado, ats_get, leer_lista_get, lista_ats, resp_lista,
          ats_post, leer_lista_post, agregar_ats, escribir_ats, resp_ats, leer_propios, maestro_get, leer_maestro, leer_ejemplo, maestro_json, resp_maestro,
          maestro_post, validar_maestro, respaldar, archivo_maestro, escribir_maestro, resp_guardado, archivo, validar_archivo, leer_archivo, resp_archivo,
          procesar, entradas, hay_descarga, descargar, descargada, leer_cv, fuente, traducir, si, ats, solo, resp_deteccion, prompt, con_cc, guardar_pedido, correr_cc,
@@ -242,7 +251,8 @@ def link(*names):
 
 
 conn = {}
-for a, b in [(pagina, leer_pagina), (leer_pagina, preparar_pagina), (preparar_pagina, resp_pagina),
+for a, b in [(postu_get, validar_postu), (postu_post, validar_postu), (validar_postu, correr_postu), (correr_postu, leer_postu), (leer_postu, resp_postu),
+             (pagina, leer_pagina), (leer_pagina, preparar_pagina), (preparar_pagina, resp_pagina),
              (importar, validar_importar), (validar_importar, mkdir_importar), (mkdir_importar, archivo_importar),
              (archivo_importar, escribir_importar), (escribir_importar, correr_importar), (correr_importar, leer_importado),
              (leer_importado, resp_importado),
