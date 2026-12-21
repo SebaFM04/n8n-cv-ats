@@ -49,6 +49,14 @@ function Cargar-Flow {
     if ($LASTEXITCODE -ne 0) { throw 'n8n no pudo publicar el workflow' }
 }
 
+# Rutas relativas de todos los archivos de una carpeta, armadas con los nombres. No se cortan a partir de FullName:
+# si %TEMP% viene en formato corto (C:\Users\NOMBRE~1), FullName viene en formato largo y el corte cae en cualquier lado.
+function Listar-Relativos($carpeta, $prefijo = '') {
+    foreach ($x in Get-ChildItem -LiteralPath $carpeta -Force) {
+        if ($x.PSIsContainer) { Listar-Relativos (Join-Path $carpeta $x.Name) "$prefijo$($x.Name)\" } else { "$prefijo$($x.Name)" }
+    }
+}
+
 function Instalar-LibreriasNode {
     Push-Location $Proj
     try { & npm.cmd install --omit=dev --no-audit --no-fund | Out-Null; if ($LASTEXITCODE -ne 0) { throw 'falló npm install' } } finally { Pop-Location }
@@ -72,8 +80,7 @@ try {
     $antesPkg = if (Test-Path "$Proj\package.json") { (Get-FileHash "$Proj\package.json").Hash } else { '' }
     # Lo tuyo no se pisa nunca
     $propios = @('cv_maestro.md', 'python_path.txt', 'workflow_cv_ats.json', 'salidas', 'no_actualizar.txt', 'VERSION', 'node_modules', 'historial_cv', 'ats_propios.json', 'importados')
-    foreach ($archivo in Get-ChildItem $src -Recurse -File) {
-        $relativo = $archivo.FullName.Substring($src.Length + 1)
+    foreach ($relativo in Listar-Relativos $src) {
         if ($propios -contains $relativo.Split('\')[0]) { continue }
         if ($relativo -eq 'pruebas\respuesta_claude_local.json') { continue }
         $destino = Join-Path $Proj $relativo
@@ -84,7 +91,7 @@ try {
             $pisados += $relativo
         } else { $agregados += $relativo }
         New-Item -ItemType Directory -Force -Path (Split-Path $destino) | Out-Null
-        Copy-Item $archivo.FullName $destino -Force
+        Copy-Item (Join-Path $src $relativo) $destino -Force
     }
 
     if ((Get-FileHash "$Proj\package.json").Hash -ne $antesPkg) {
