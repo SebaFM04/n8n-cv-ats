@@ -1,6 +1,7 @@
 // Prueba la detección de ATS contra las páginas reales de pruebas\ats\.
 // Uso: node pruebas\probar_ats.js        (agregá -v para ver la evidencia)
 // Las páginas no se suben a git: bajalas con node pruebas\descargar_ats.js
+// Sin ellas (en GitHub, por ejemplo) quedan los casos por URL y los armados a mano.
 const fs = require('fs');
 const path = require('path');
 const { detectarAts } = require('../scripts/ats_detector.js');
@@ -27,13 +28,24 @@ const NIVEL = { ninguna: 0, baja: 1, media: 2, alta: 3 };
 const verbose = process.argv.includes('-v');
 
 let fallas = 0;
+let casos = 0;
+let salteadas = 0;
 for (const [archivo, [esperado, minConf, esperadoSinUrl]] of Object.entries(ESPERADO)) {
   const archivoHtml = path.join(dir, archivo + '.html');
-  if (!fs.existsSync(archivoHtml)) { console.log(`--    ${archivo.padEnd(25)} falta la página (node pruebas\\descargar_ats.js)`); continue; }
+  // Solo con la URL: urls.tsv está en git, así que esto corre siempre
+  if (urls[archivo]) {
+    const r = detectarAts({ url: urls[archivo], html: '' });
+    const ok = r.nombre === esperado && NIVEL[r.confianza] >= NIVEL[minConf];
+    casos++;
+    if (!ok) fallas++;
+    console.log(`${ok ? 'OK  ' : 'FALLA'} ${archivo.padEnd(25)} solo URL  -> ${r.nombre} (confianza ${r.confianza})${ok ? '' : `  esperaba ${esperado} >= ${minConf}`}`);
+  }
+  if (!fs.existsSync(archivoHtml)) { salteadas++; console.log(`--    ${archivo.padEnd(25)} falta la página (node pruebas\\descargar_ats.js)`); continue; }
   const html = fs.readFileSync(archivoHtml, 'utf8');
   for (const [modo, url, esp, min] of [['con URL', urls[archivo] || '', esperado, minConf], ['solo HTML', '', esperadoSinUrl, 'ninguna']]) {
     const r = detectarAts({ url, html });
     const ok = r.nombre === esp && NIVEL[r.confianza] >= NIVEL[min];
+    casos++;
     if (!ok) fallas++;
     console.log(`${ok ? 'OK  ' : 'FALLA'} ${archivo.padEnd(25)} ${modo.padEnd(9)} -> ${r.nombre} (${r.tipo}, confianza ${r.confianza}, ${r.puntaje} pts)`
       + (ok ? '' : `  esperaba ${esp} >= ${min}`)
@@ -63,6 +75,9 @@ const SINTETICOS = [
   ['botón a sitio desconocido que es Lever (se sigue)', 'https://empresa.com.ar/empleos/dev',
     pagina('<a href="https://careers.empresa.com/apply/123">Apply now</a>'),
     'Lever', 'alta', async u => (u.includes('careers.empresa.com') ? leverHtml : '')],
+  ['Teamtailor en el dominio de la empresa', 'https://careers.empresa.com/jobs/123',
+    pagina('<script src="https://scripts.teamtailor-cdn.com/packs/careersite.js"></script><a href="https://empresa.teamtailor.com/jobs/123/applications/new">Apply for this job</a>'),
+    'Teamtailor', 'alta'],
   ['botón que no se puede abrir', 'https://empresa.com.ar/empleos/dev',
     pagina('<a href="https://careers.empresa.com/apply/123">Postulate</a>'),
     'No identificado', 'ninguna', async () => { throw new Error('timeout'); }],
@@ -71,6 +86,7 @@ const SINTETICOS = [
   for (const [desc, url, html, esp, min = 'ninguna', descargar] of SINTETICOS) {
     const r = await detectarSiguiendoEnlace({ url, html }, descargar || (async () => ''));
     const ok = r.nombre === esp && NIVEL[r.confianza] >= NIVEL[min];
+    casos++;
     if (!ok) fallas++;
     console.log(`${ok ? 'OK  ' : 'FALLA'} [sintético] ${desc} -> ${r.nombre} (confianza ${r.confianza})${ok ? '' : `  esperaba ${esp} >= ${min}`}`);
     if (verbose || !ok) {
@@ -79,7 +95,7 @@ const SINTETICOS = [
     }
   }
   // ATS que no está en la lista: candidatos para agregarlo, y la lista propia del usuario (ats_propios.json)
-  const chequear = (desc, ok, detalle) => { if (!ok) fallas++; console.log(`${ok ? 'OK  ' : 'FALLA'} [lista propia] ${desc}${ok ? '' : `  ${detalle}`}`); };
+  const chequear = (desc, ok, detalle) => { casos++; if (!ok) fallas++; console.log(`${ok ? 'OK  ' : 'FALLA'} [lista propia] ${desc}${ok ? '' : `  ${detalle}`}`); };
   const desconocida = pagina('<link href="https://fonts.googleapis.com/css2?family=Inter" rel="stylesheet">'
     + '<script src="https://www.googletagmanager.com/gtag/js"></script><form action="https://api.ejemplo-ats.io/apply/123"><button>Enviar</button></form>');
   const urlDesconocida = 'https://jobs.ejemplo-ats.io/empresa/oferta/1';
@@ -100,6 +116,7 @@ const SINTETICOS = [
   r = detectarAts({ url: urlDesconocida, html: desconocida, propios: [{ nombre: 'Roto' }, null, 'x'] });
   chequear('una lista propia mal armada no rompe nada', r.nombre === 'No identificado', r.nombre);
 
-  console.log(fallas ? `\n${fallas} falla(s)` : '\nTodo OK');
+  const paginas = salteadas ? `, ${salteadas} páginas reales salteadas porque no están en esta carpeta` : '';
+  console.log(`\n${fallas ? `${fallas} falla(s) de ${casos} casos` : `Todo OK: ${casos} casos`}${paginas}`);
   process.exit(fallas ? 1 : 0);
 })();
