@@ -37,7 +37,7 @@ try {
 
     $antesPkg = if (Test-Path "$Proj\package.json") { (Get-FileHash "$Proj\package.json").Hash } else { '' }
     # Lo tuyo no se pisa nunca
-    $propios = @('cv_maestro.md', 'python_path.txt', 'workflow_cv_ats.json', 'salidas', 'no_actualizar.txt', 'VERSION', 'node_modules', 'historial_cv', 'ats_propios.json')
+    $propios = @('cv_maestro.md', 'python_path.txt', 'workflow_cv_ats.json', 'salidas', 'no_actualizar.txt', 'VERSION', 'node_modules', 'historial_cv', 'ats_propios.json', 'importados')
     Get-ChildItem $src -Recurse -File | ForEach-Object {
         $relativo = $_.FullName.Substring($src.Length + 1)
         if ($propios -contains $relativo.Split('\')[0]) { return }
@@ -57,6 +57,13 @@ try {
     if (Test-Path "$Proj\python_path.txt") { $py = (Get-Content "$Proj\python_path.txt" -Raw).Trim().Trim('"') }
     & $py "$Proj\fuente_workflow\assemble.py" "$Proj\workflow_cv_ats.json"
     if ($LASTEXITCODE -ne 0) { throw 'no pude armar el workflow' }
+    # Desde la v1.6.0: pypdfium2 para la vista previa del PDF e importar el CV desde un PDF
+    & $py -c "import pypdfium2" 2>$null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host 'Instalando pypdfium2 (vista previa del PDF)...'
+        & $py -m pip install --user --quiet pypdfium2 | Out-Null
+        if ($LASTEXITCODE -ne 0) { Write-Host 'AVISO: no se pudo instalar pypdfium2: no vas a tener vista previa del PDF.' -ForegroundColor Yellow }
+    }
     $env:NODES_EXCLUDE = '[]'
     $env:N8N_RESTRICT_FILE_ACCESS_TO = $Proj
     $env:N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS = 'false'

@@ -78,6 +78,11 @@
   .cifra { font-size: 28px; font-weight: 700; }
   .ed-campo select { width: 100%; padding: 9px 10px; border: 1px solid var(--borde); border-radius: 8px; font: inherit; background: var(--tarjeta); color: var(--texto); }
   .descargas { display: flex; gap: 10px; flex-wrap: wrap; }
+  .descargas .boton { padding: 9px 14px; }
+  .vista-barra { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .vista-previa { max-height: 820px; overflow: auto; background: var(--fondo); border: 1px solid var(--borde); border-radius: 8px; padding: 14px; }
+  .vista-previa img { display: block; width: 100%; height: auto; margin: 0 auto 14px; background: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, .18); }
+  .vista-previa.real img { width: auto; max-width: none; }
   .ruta { font-family: Consolas, monospace; font-size: 13px; color: var(--suave); word-break: break-all; margin-top: 10px; }
   details { margin-top: 14px; }
   summary { cursor: pointer; color: var(--acento); }
@@ -165,7 +170,7 @@
     <button type="button" class="item" data-seccion="mis-ats">Mis ATS<small>Los que agregaste vos</small></button>
     <div class="grupo">Mi CV</div>
     <button type="button" class="item" data-seccion="mi-cv">Editar mi CV<small>Agregar o cambiar datos</small></button>
-    <button type="button" class="item" data-seccion="convertir">Convertir mi CV<small>Markdown a PDF y DOCX</small></button>
+    <button type="button" class="item" data-seccion="convertir">Convertir mi CV<small>A PDF, Word, TeX y texto</small></button>
   </nav>
 
   <main>
@@ -187,8 +192,8 @@
       <section id="bloque-cv" hidden>
         <h2>Tu CV</h2>
         <label class="zona" id="zona-cv">
-          <input type="file" id="archivo-cv" accept=".md,.markdown,.txt">
-          <span data-texto>Opcional: subí otro CV en Markdown. Si no, uso tu CV maestro (el de "Editar mi CV").</span>
+          <input type="file" id="archivo-cv" accept=".md,.markdown,.txt,.tex,.docx,.pdf">
+          <span data-texto>Opcional: subí otro CV (.md, .docx, .pdf, .tex o .txt). Si no, uso tu CV maestro (el de "Editar mi CV").</span>
         </label>
       </section>
 
@@ -248,8 +253,10 @@
       </div>
       <div class="barra">
         <span class="estado" id="editor-estado" aria-live="polite"></span>
+        <input type="file" id="importar-archivo" accept=".md,.markdown,.txt,.tex,.docx,.pdf" hidden>
+        <button type="button" class="boton sec" id="editor-importar" title="Cargar tu CV desde un PDF, Word, LaTeX, texto o Markdown">Importar CV</button>
         <button type="button" class="boton sec" id="editor-descartar">Descartar cambios</button>
-        <button type="button" class="boton sec" id="editor-pdf">Guardar y ver PDF</button>
+        <button type="button" class="boton sec" id="editor-pdf">Guardar y ver / bajar</button>
         <button type="button" class="boton" id="editor-guardar">Guardar</button>
       </div>
     </section>
@@ -526,10 +533,10 @@ window.addEventListener('error', ev => {
 const BASE = location.pathname.replace(/\/+$/, '');
 const SECCIONES = {
   detectar: { titulo: 'Detectar ATS', sub: 'Pegá la URL de una oferta y te digo qué sistema usa. Gratis: no usa IA.', boton: 'Detectar ATS', espera: 'Detectando el ATS' },
-  adaptar: { titulo: 'Adaptar mi CV', sub: 'Claude ajusta tu CV maestro a la oferta usando solo lo que ya está en tu CV. PDF y DOCX.', boton: 'Adaptar mi CV', espera: 'Adaptando tu CV (tarda entre 30 y 90 segundos)' },
-  convertir: { titulo: 'Convertir mi CV', sub: 'Pasa tu CV a PDF y DOCX aptos para ATS, tal cual o traducido al inglés.', boton: 'Convertir a PDF y DOCX', espera: 'Generando el PDF y el DOCX' },
+  adaptar: { titulo: 'Adaptar mi CV', sub: 'Claude ajusta tu CV maestro a la oferta usando solo lo que ya está en tu CV. PDF, DOCX, TeX, TXT y MD.', boton: 'Adaptar mi CV', espera: 'Adaptando tu CV (tarda entre 30 y 90 segundos)' },
+  convertir: { titulo: 'Convertir mi CV', sub: 'Pasa tu CV a PDF, DOCX, TeX, TXT y MD aptos para ATS, tal cual o traducido al inglés.', boton: 'Convertir', espera: 'Generando el PDF, el DOCX y los demás formatos' },
   'mis-ats': { titulo: 'Mis ATS', sub: 'Los sistemas que agregaste vos. La detección los reconoce igual que a los de la lista de siempre.' },
-  'mi-cv': { titulo: 'Editar mi CV', sub: 'Tu CV maestro: de acá salen todos los CV adaptados. Agregá o cambiá lo que quieras y guardá.' },
+  'mi-cv': { titulo: 'Editar mi CV', sub: 'Tu CV maestro: de acá salen todos los CV adaptados. Agregá o cambiá lo que quieras, o importalo desde un PDF, Word o LaTeX.' },
 };
 let modo = 'detectar';
 const ocupado = {};
@@ -622,8 +629,8 @@ prepararZona('zona-oferta', 'archivo-oferta');
 prepararZona('zona-cv', 'archivo-cv');
 
 // Manda el pedido a n8n y devuelve el JSON (o tira un error con el motivo)
-async function pedir(datos) {
-  const r = await fetch(`${BASE}/procesar`, { method: 'POST', body: datos });
+async function pedir(datos, ruta = 'procesar') {
+  const r = await fetch(`${BASE}/${ruta}`, { method: 'POST', body: datos });
   const texto = await r.text();
   let json;
   try { json = JSON.parse(texto); } catch { json = null; }
@@ -631,6 +638,13 @@ async function pedir(datos) {
   return json;
 }
 const AYUDA_ERROR = 'Si sigue pasando, abrí http://localhost:5678, entrá a "Executions" y mirá en qué paso falló.';
+// Pasa un CV en PDF, DOCX, TeX, TXT o MD al Markdown del proyecto, sin IA (scripts/importar_cv.py): { md, texto, avisos }
+const esMarkdown = f => /\.(md|markdown)$/i.test(f.name);
+async function importarArchivo(archivo) {
+  const datos = new FormData();
+  datos.append('archivo', archivo);
+  return pedir(datos, 'importar');
+}
 
 $('form').addEventListener('submit', async e => {
   e.preventDefault();
@@ -646,17 +660,33 @@ $('form').addEventListener('submit', async e => {
   const datos = new FormData();
   datos.append('modo', traducir ? 'traducir' : m);
   if (m !== 'convertir') { datos.append('url', url); if (oferta) datos.append('oferta', oferta); }
-  if (m !== 'detectar' && $('archivo-cv').files[0]) datos.append('cv', $('archivo-cv').files[0]);
   if (m === 'adaptar') datos.append('idioma', idiomaElegido());
   if (m === 'adaptar' || traducir) { datos.append('notas', $('notas').value.trim()); datos.append('motor', motorElegido()); }
 
   ocupado[m] = true;
   ponerOcupado(m);
+  const cvSubido = m !== 'detectar' ? $('archivo-cv').files[0] : null;
+  let convertido = '';
+  if (cvSubido && !esMarkdown(cvSubido)) {
+    // Otro formato: primero se pasa a Markdown sin IA
+    $('estado').textContent = 'Leyendo tu CV...';
+    try {
+      const imp = await importarArchivo(cvSubido);
+      datos.append('cv', new File([imp.md], cvSubido.name.replace(/\.[^.]+$/, '') + '.md', { type: 'text/markdown' }));
+      convertido = cvSubido.name;
+    } catch (err) {
+      ocupado[m] = false;
+      ponerOcupado(m);
+      return mostrarError(`No pude leer tu CV: ${err.message}`, m);
+    }
+  } else if (cvSubido) datos.append('cv', cvSubido);
   const inicio = Date.now();
   const espera = traducir ? 'Traduciendo tu CV (tarda entre 30 y 90 segundos)' : SECCIONES[m].espera;
   const reloj = setInterval(() => { if (modo === m) $('estado').textContent = `${espera}... ${Math.round((Date.now() - inicio) / 1000)} s`; }, 500);
   try {
     mostrarResultado(await pedir(datos), m);
+    if (convertido) salida(m).querySelector('.resultado').insertAdjacentHTML('afterbegin', `<div class="aviso">Usé <b>${esc(convertido)}</b> convertido a Markdown sin IA.
+      Si algo salió raro, importalo en <a href="#mi-cv">Editar mi CV</a>, revisalo y guardalo como tu CV maestro.</div>`);
   } catch (err) {
     mostrarError(`No se pudo terminar: ${err.message}. ${AYUDA_ERROR}`, m);
   } finally {
@@ -854,17 +884,37 @@ async function abrirMisAts() {
 }
 
 function bloqueArchivos(j) {
+  const a = j.archivos;
   const link = n => `${BASE}/archivo?carpeta=${encodeURIComponent(j.carpeta)}&nombre=${encodeURIComponent(n)}`;
-  return `<section class="tarjeta"><h3>Archivos</h3>
+  const boton = (n, texto, sec, titulo) => (n ? `<a class="boton${sec ? ' sec' : ''}" href="${link(n)}" title="${esc(titulo)}">${texto}</a>` : '');
+  const paginas = a.paginas || [];
+  const vista = paginas.length ? `<section class="tarjeta"><h3>Vista previa</h3>
+    <div class="vista-barra">
+      <button type="button" class="boton sec" data-zoom="ancho">Ajustar al ancho</button>
+      <button type="button" class="boton sec" data-zoom="real">Tamaño real</button>
+      <a class="boton sec" href="${link(a.pdf)}&ver=1" target="_blank" rel="noopener">Abrir PDF en pestaña nueva</a>
+      <span class="ayuda">${paginas.length} página${paginas.length > 1 ? 's' : ''}</span>
+    </div>
+    <div class="vista-previa">${paginas.map((p, k) => `<img src="${link(p)}" alt="Página ${k + 1} del CV" loading="lazy">`).join('')}</div>
+  </section>` : '';
+  return vista + `<section class="tarjeta"><h3>Archivos</h3>
     <div class="descargas">
-      <a class="boton" href="${link(j.archivos.pdf)}">Bajar PDF</a>
-      <a class="boton" href="${link(j.archivos.docx)}">Bajar DOCX</a>
-      <a class="boton sec" href="${link(j.archivos.informe)}">Bajar informe</a>
+      ${boton(a.pdf, 'PDF', false, 'Para mandar o subir a la postulación')}
+      ${boton(a.docx, 'DOCX', false, 'Word: lo leen todos los ATS')}
+      ${boton(a.tex, 'TeX', true, 'LaTeX: compilalo con pdflatex u Overleaf')}
+      ${boton(a.txt, 'TXT', true, 'Texto plano: para pegar en los formularios de los portales')}
+      ${boton(a.md, 'MD', true, 'Markdown: sirve como CV maestro')}
+      ${boton(a.informe, 'Informe', true, 'Qué se hizo y qué revisar')}
     </div>
     <div class="ruta">Guardados en ${esc(j.carpetaVisible)}</div>
     <details><summary>Ver el informe completo</summary><pre>${esc(j.informe)}</pre></details>
   </section>`;
 }
+// Zoom de la vista previa (los resultados se dibujan después, por eso se escucha en el documento)
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-zoom]');
+  if (b) b.closest('.tarjeta').querySelector('.vista-previa').classList.toggle('real', b.dataset.zoom === 'real');
+});
 
 function mostrarResultado(j, m = modo) {
   let h = '';
@@ -877,6 +927,17 @@ function mostrarResultado(j, m = modo) {
       ? `<div class="peligro"><b>Estos términos no están en tu CV fuente.</b> Si alguno no corresponde, sacalo o volvé a traducir.${lista(j.sospechosos)}</div>`
       : '<div class="bien">Todo lo técnico sale de tu CV fuente.</div>';
     if (j.cambios.length) h += `<h3>Decisiones de traducción para revisar</h3>${lista(j.cambios)}`;
+    if (j.consejos.length) h += `<h3>Consejos</h3>${lista(j.consejos)}`;
+    h += '</section>' + bloqueArchivos(j);
+  } else if (j.modo === 'ordenar') {
+    h += `<section class="tarjeta"><h3>CV ordenado con Claude</h3><p>Ya está en el editor. <b>Todavía no se guardó</b>: revisalo y tocá Guardar.</p>`;
+    h += j.sospechosos.length
+      ? `<div class="peligro"><b>Estos términos no están en el archivo que subiste.</b> Si alguno no corresponde, borralo antes de guardar.${lista(j.sospechosos)}</div>`
+      : '<div class="bien">Todo sale del archivo que subiste.</div>';
+    h += j.perdidas.length
+      ? `<div class="aviso"><b>Estas palabras del archivo no quedaron en el CV.</b> Fijate si falta algo.${lista(j.perdidas)}</div>`
+      : '<div class="bien">Está todo el texto del archivo.</div>';
+    if (j.cambios.length) h += `<h3>Para revisar</h3>${lista(j.cambios)}`;
     if (j.consejos.length) h += `<h3>Consejos</h3>${lista(j.consejos)}`;
     h += '</section>' + bloqueArchivos(j);
   } else if (j.modo === 'adaptar') {
@@ -1021,6 +1082,7 @@ function actualizarEstadoEditor() {
   const cambios = hayCambios();
   $('editor-estado').innerHTML = !ed.cargado ? '' : cambios ? '<span class="sin-guardar">Cambios sin guardar</span>' : 'Todo guardado';
   $('editor-guardar').disabled = $('editor-pdf').disabled = !ed.cargado || ed.ocupado;
+  $('editor-importar').disabled = ed.ocupado || ed.cargando;
   $('editor-descartar').disabled = !cambios || ed.ocupado;
   const item = document.querySelector('.item[data-seccion="mi-cv"]');
   item.querySelector('.punto')?.remove();
@@ -1112,6 +1174,68 @@ async function guardarCv(conPdf) {
     actualizarEstadoEditor();
   }
 }
+// Importar el CV desde otro formato (sin IA) y, si quedó desordenado, ordenarlo con Claude
+function cargarEnEditor(md) {
+  const nuevo = ModeloCv.mdAModelo(md);
+  // Un PDF o un Word no traen la lista "Lo que NO tengo": se conserva la tuya
+  if (!nuevo.noTengo.length && ed.modelo) nuevo.noTengo = ed.modelo.noTengo;
+  ed.modelo = nuevo;
+  if (ed.vista === 'markdown') $('markdown').value = mdActual();
+  dibujarEditor();
+}
+$('editor-importar').addEventListener('click', () => {
+  if (hayCambios() && !confirm('Tenés cambios sin guardar. ¿Reemplazarlos por el CV que vas a importar?')) return;
+  $('importar-archivo').click();
+});
+$('importar-archivo').addEventListener('change', async () => {
+  const archivo = $('importar-archivo').files[0];
+  $('importar-archivo').value = '';
+  if (!archivo) return;
+  salida('mi-cv').querySelector('.peligro').hidden = true;
+  ed.ocupado = true;
+  actualizarEstadoEditor();
+  $('editor-estado').textContent = `Leyendo ${archivo.name}...`;
+  try {
+    const j = await importarArchivo(archivo);
+    if (!ed.cargado) { ed.cargado = true; ed.guardado = ''; }
+    ed.importado = { nombre: archivo.name, texto: j.texto };
+    cargarEnEditor(j.md);
+    const conIa = !esMarkdown(archivo);
+    $('editor-aviso').innerHTML = `<div class="aviso"><b>Importé ${esc(archivo.name)}.</b> Todavía no se guardó: revisalo y tocá Guardar.
+      ${j.avisos.length ? lista(j.avisos) : ''}
+      ${conIa ? `<p><button type="button" class="boton sec" id="editor-ordenar">Ordenar con Claude</button>
+      <span class="ayuda">Lo pasa a secciones sin agregar nada (tarda alrededor de un minuto; usa ${motorElegido() === 'api' ? 'la API key' : 'Claude Code'}).</span></p>` : ''}</div>`;
+  } catch (err) {
+    mostrarError(`No pude importar ${archivo.name}: ${err.message}`, 'mi-cv');
+  } finally {
+    ed.ocupado = false;
+    actualizarEstadoEditor();
+  }
+});
+$('editor-aviso').addEventListener('click', async e => {
+  if (e.target.id !== 'editor-ordenar' || ed.ocupado || !ed.importado) return;
+  const datos = new FormData();
+  datos.append('modo', 'ordenar');
+  datos.append('motor', motorElegido());
+  datos.append('cv', new File([ed.importado.texto], 'cv_importado.txt', { type: 'text/plain' }));
+  ed.ocupado = true;
+  actualizarEstadoEditor();
+  e.target.disabled = true;
+  const inicio = Date.now();
+  const reloj = setInterval(() => { $('editor-estado').textContent = `Ordenando con Claude... ${Math.round((Date.now() - inicio) / 1000)} s`; }, 500);
+  try {
+    const j = await pedir(datos);
+    cargarEnEditor(j.md);
+    mostrarResultado(j, 'mi-cv');
+  } catch (err) {
+    e.target.disabled = false;
+    mostrarError(`No pude ordenar el CV: ${err.message}. ${AYUDA_ERROR}`, 'mi-cv');
+  } finally {
+    clearInterval(reloj);
+    ed.ocupado = false;
+    actualizarEstadoEditor();
+  }
+});
 $('editor-guardar').addEventListener('click', () => guardarCv(false));
 $('editor-pdf').addEventListener('click', () => guardarCv(true));
 window.addEventListener('beforeunload', e => { if (hayCambios()) { e.preventDefault(); e.returnValue = ''; } });

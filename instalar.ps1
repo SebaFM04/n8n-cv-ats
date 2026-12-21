@@ -66,6 +66,10 @@ Write-Host "OK: $py"
 & $py -m pip install --user --upgrade --quiet reportlab
 if ($LASTEXITCODE -ne 0) { throw "No se pudo instalar reportlab." }
 Write-Host "OK: reportlab"
+# pypdfium2: vista previa del PDF en la página e importar el CV desde un PDF
+& $py -m pip install --user --upgrade --quiet pypdfium2
+if ($LASTEXITCODE -ne 0) { Write-Host "AVISO: no se pudo instalar pypdfium2. Sin él no hay vista previa ni importación desde PDF." -ForegroundColor Yellow }
+else { Write-Host "OK: pypdfium2" }
 
 # 3) Libreria docx (para generar el DOCX)
 Paso "Libreria docx"

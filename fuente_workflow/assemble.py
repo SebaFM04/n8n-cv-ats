@@ -14,7 +14,9 @@ anthropic_url = sys.argv[2] if len(sys.argv) > 2 else "https://api.anthropic.com
 proyecto = B.parent.resolve().as_posix()
 
 parser = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "md_parser.js").read_text(encoding="utf-8"))
-helpers = (B / "comandos.js").read_text(encoding="utf-8")
+texto = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "cv_a_texto.js").read_text(encoding="utf-8"))
+# Los nodos que generan archivos (/*COMANDOS*/) también pasan cv.json a MD, TXT y TeX
+helpers = (B / "comandos.js").read_text(encoding="utf-8") + "\n" + texto
 detector = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "ats_detector.js").read_text(encoding="utf-8"))
 idioma = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "idioma.js").read_text(encoding="utf-8"))
 cobertura = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "cobertura.js").read_text(encoding="utf-8"))
@@ -74,7 +76,7 @@ validar_archivo = code_node("Validar archivo pedido", "07_archivo.js", -300)
 leer_archivo = leer("Leer archivo", "={{ $json.ruta }}", -300)
 resp_archivo = responder_binario("Descargar archivo", [
     ("Content-Type", "={{ $('Validar archivo pedido').first().json.tipo }}"),
-    ("Content-Disposition", "=attachment; filename=\"{{ $('Validar archivo pedido').first().json.nombre }}\"")], -300)
+    ("Content-Disposition", "={{ $('Validar archivo pedido').first().json.disposicion }}; filename=\"{{ $('Validar archivo pedido').first().json.nombre }}\"")], -300)
 x = iter(range(0, 100000, 240))
 
 # Editor del CV maestro: GET /webhook/cv/maestro lee, POST /webhook/cv/maestro (multipart: md) guarda
@@ -108,6 +110,22 @@ escribir_ats = node("Escribir ats_propios.json", "n8n-nodes-base.readWriteFile",
 resp_ats = responder_json("Responder lista de ATS", "{ ok: true, mensaje: $('Actualizar mi lista de ATS').first().json.mensaje, propios: $('Actualizar mi lista de ATS').first().json.propios }", -1380)
 x = iter(range(0, 100000, 240))
 
+# Importar un CV sin IA: POST /webhook/cv/importar (multipart: archivo .md, .txt, .tex, .docx o .pdf) -> { ok, md, texto, avisos }
+importar = webhook("Pedido de importar CV", "POST", "cv/importar", -1620)
+validar_importar = code_node("Validar CV a importar", "16_importar.js", -1620)
+mkdir_importar = node("Crear carpeta importados", "n8n-nodes-base.executeCommand", 1,
+                      {"executeOnce": True, "command": "={{ $('Validar CV a importar').first().json.comandoMkdir }}"}, -1620)
+archivo_importar = node("Preparar copia del CV", "n8n-nodes-base.code", 2, {"jsCode":
+    "// Execute Command descarta los ítems: se vuelve a tomar el archivo subido\nconst v = $('Validar CV a importar').first();\n"
+    "return [{ json: { ruta: v.json.ruta }, binary: v.binary }];"}, -1620)
+escribir_importar = node("Guardar copia del CV", "n8n-nodes-base.readWriteFile", 1.1, {
+    "operation": "write", "fileName": "={{ $json.ruta }}", "dataPropertyName": "data", "options": {}}, -1620)
+correr_importar = node("Convertir a Markdown", "n8n-nodes-base.executeCommand", 1,
+                       {"executeOnce": True, "command": "={{ $('Validar CV a importar').first().json.comando }}"}, -1620)
+leer_importado = code_node("CV importado", "18_importado.js", -1620)
+resp_importado = responder_json("Mandar CV importado", "$json", -1620)
+x = iter(range(0, 100000, 240))
+
 # Procesar: POST /webhook/cv/procesar (multipart: modo, url, notas, archivos)
 procesar = webhook("Pedido de la página", "POST", "cv/procesar")
 entradas = code_node("Obtener entradas", "01_entradas.js")
@@ -124,12 +142,12 @@ descargar = node("Descargar oferta", "n8n-nodes-base.executeCommand", 1,
 descargada = code_node("Oferta descargada", "11_descarga.js", -180)
 leer_cv = leer("Leer cv_maestro.md", "={{ $json.proyecto }}/cv_maestro.md")
 fuente = code_node("Preparar CV fuente", "02_fuente.js")
-# Traducir el CV entero (sin oferta): va directo a "Armar pedido a Claude"
-traducir = node("¿Traducir?", "n8n-nodes-base.if", 2.2, {
+# Traducir el CV entero u ordenar un CV importado (sin oferta): va directo a "Armar pedido a Claude"
+traducir = node("¿Sin oferta con Claude?", "n8n-nodes-base.if", 2.2, {
     "conditions": {
         "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 2},
-        "conditions": [{"id": str(uuid.uuid4()), "leftValue": "={{ $('Obtener entradas').first().json.modo }}", "rightValue": "traducir",
-                        "operator": {"type": "string", "operation": "equals"}}],
+        "conditions": [{"id": str(uuid.uuid4()), "leftValue": "={{ ['traducir', 'ordenar'].includes($('Obtener entradas').first().json.modo) ? 'si' : 'no' }}",
+                        "rightValue": "si", "operator": {"type": "string", "operation": "equals"}}],
         "combinator": "and"},
     "options": {}})
 si = node("¿Hay oferta?", "n8n-nodes-base.if", 2.2, {
@@ -187,7 +205,8 @@ guardar = node("Guardar cv.json e informe.md", "n8n-nodes-base.readWriteFile", 1
     "operation": "write", "fileName": "={{ $json.ruta }}", "dataPropertyName": "data", "options": {}})
 render = node("Generar PDF y DOCX", "n8n-nodes-base.executeCommand", 1,
               {"executeOnce": True, "command": "={{ " + U + ".comando }}"})
-listo = responder_json("Responder resultado", U + ".respuesta")
+vista = code_node("Agregar vista previa", "17_vista.js")
+listo = responder_json("Responder resultado", "$json.respuesta")
 listo["executeOnce"] = True
 
 # Si falla un paso, la página recibe el motivo en vez de "Error in workflow"
@@ -197,16 +216,16 @@ error_resp = node("Responder error", "n8n-nodes-base.respondToWebhook", 1.1, {
                     " : ($json.error && ($json.error.message || JSON.stringify($json.error)))) || 'Error desconocido').replace(/ \\[line \\d+\\]$/, '') }) }}",
     "options": {"responseCode": 500}}, 300)
 error_resp["executeOnce"] = True
-con_error = [agregar_ats, escribir_ats, leer_maestro, validar_maestro, respaldar, archivo_maestro, escribir_maestro, entradas, descargar, descargada, leer_cv, fuente, ats, claude, guardar_pedido, correr_cc, leer_cc, validar, convertir, mkdir, render]
+con_error = [validar_importar, mkdir_importar, archivo_importar, escribir_importar, correr_importar, leer_importado, agregar_ats, escribir_ats, leer_maestro, validar_maestro, respaldar, archivo_maestro, escribir_maestro, entradas, descargar, descargada, leer_cv, fuente, ats, claude, guardar_pedido, correr_cc, leer_cc, validar, convertir, mkdir, render]
 for n in con_error:
     n["onError"] = "continueErrorOutput"
 
-nodes = [pagina, leer_pagina, resp_pagina, ats_get, leer_lista_get, lista_ats, resp_lista,
+nodes = [pagina, leer_pagina, resp_pagina, importar, validar_importar, mkdir_importar, archivo_importar, escribir_importar, correr_importar, leer_importado, resp_importado, ats_get, leer_lista_get, lista_ats, resp_lista,
          ats_post, leer_lista_post, agregar_ats, escribir_ats, resp_ats, leer_propios, maestro_get, leer_maestro, leer_ejemplo, maestro_json, resp_maestro,
          maestro_post, validar_maestro, respaldar, archivo_maestro, escribir_maestro, resp_guardado, archivo, validar_archivo, leer_archivo, resp_archivo,
          procesar, entradas, hay_descarga, descargar, descargada, leer_cv, fuente, traducir, si, ats, solo, resp_deteccion, prompt, con_cc, guardar_pedido, correr_cc,
          leer_cc, claude, validar, convertir,
-         unificar, mkdir, archivos, guardar, render, listo, error_resp]
+         unificar, mkdir, archivos, guardar, render, vista, listo, error_resp]
 
 
 def link(*names):
@@ -215,6 +234,9 @@ def link(*names):
 
 conn = {}
 for a, b in [(pagina, leer_pagina), (leer_pagina, resp_pagina),
+             (importar, validar_importar), (validar_importar, mkdir_importar), (mkdir_importar, archivo_importar),
+             (archivo_importar, escribir_importar), (escribir_importar, correr_importar), (correr_importar, leer_importado),
+             (leer_importado, resp_importado),
              (ats_get, leer_lista_get), (lista_ats, resp_lista), (ats_post, leer_lista_post),
              (agregar_ats, escribir_ats), (escribir_ats, resp_ats),
              (maestro_get, leer_maestro), (leer_maestro, maestro_json), (leer_ejemplo, maestro_json), (maestro_json, resp_maestro),
@@ -224,7 +246,7 @@ for a, b in [(pagina, leer_pagina), (leer_pagina, resp_pagina),
              (procesar, entradas), (entradas, hay_descarga), (descargar, descargada), (descargada, leer_cv), (leer_cv, fuente), (fuente, traducir), (ats, solo), (prompt, con_cc),
              (guardar_pedido, correr_cc), (correr_cc, leer_cc), (leer_cc, validar),
              (claude, validar), (validar, unificar), (convertir, unificar), (unificar, mkdir), (mkdir, archivos),
-             (archivos, guardar), (guardar, render), (render, listo)]:
+             (archivos, guardar), (guardar, render), (render, vista), (vista, listo)]:
     conn[a["name"]] = {"main": link(b["name"])}
 conn[hay_descarga["name"]] = {"main": link(descargar["name"], leer_cv["name"])}
 conn[traducir["name"]] = {"main": link(prompt["name"], si["name"])}

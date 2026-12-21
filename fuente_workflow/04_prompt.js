@@ -1,16 +1,22 @@
-// Arma el pedido a Claude con tu CV fuente (Markdown): adaptar a una oferta o, en modo "traducir", traducir el CV entero.
+// Arma el pedido a Claude con tu CV fuente (Markdown): adaptar a una oferta, traducir el CV entero ("traducir")
+// u ordenar en secciones el texto de un CV importado ("ordenar").
 const f = $('Preparar CV fuente').first().json;
 const e = $('Obtener entradas').first().json;
 /*IDIOMA*/
 const traducir = e.modo === 'traducir';
+const ordenar = e.modo === 'ordenar';
 
 // Contexto que usan este nodo y "Validar respuesta": al adaptar sale de "Detectar ATS"; al traducir se arma acá
 let o;
-if (traducir) {
+if (traducir || ordenar) {
   const ahora = new Date(Date.now() - 3 * 3600 * 1000).toISOString();
   const sello = ahora.slice(0, 10) + '_' + ahora.slice(11, 19).replace(/:/g, '');
-  o = { proyecto: e.proyecto, modelo: e.modelo, sistema: e.sistema, notas: e.notas, url: '', origen: 'traducción del CV',
-    carpeta: `${e.proyecto}/salidas/${sello}_Traduccion_EN`, base: 'CV', idioma: { cv: 'en', elegido: 'en', aviso: '', fuente: '' } };
+  // Al ordenar, el CV queda en el idioma en que está escrito
+  const idiomaTexto = detectarIdioma(f.fuenteTexto).idioma || 'es';
+  o = { proyecto: e.proyecto, modelo: e.modelo, sistema: e.sistema, notas: e.notas, url: '',
+    origen: traducir ? 'traducción del CV' : 'CV importado',
+    carpeta: `${e.proyecto}/salidas/${sello}_${traducir ? 'Traduccion_EN' : 'CV_importado'}`, base: 'CV',
+    idioma: traducir ? { cv: 'en', elegido: 'en', aviso: '', fuente: '' } : { cv: idiomaTexto, elegido: 'auto', aviso: '', fuente: idiomaTexto } };
 } else {
   o = $('Detectar ATS y extraer oferta').first().json;
 }
@@ -20,7 +26,9 @@ const T = L.titulos;
 // Forma de la respuesta (la misma para adaptar y traducir, así sirve el mismo esquema en Claude Code)
 const formato = `FORMATO DE RESPUESTA: devolvé SOLO un objeto JSON válido, sin texto antes ni después, sin bloque de código, con esta forma exacta:
 {
-  "cv": {
+  "cv": {${ordenar ? `
+    "name": "nombre completo",
+    "contact": ["cada línea de contacto: ubicación, teléfono, mail, enlaces"],` : ''}
     "headline": "string",
     "sections": [
       ["${T[0]}", [["p", "párrafo"]]],
@@ -76,10 +84,31 @@ REGLAS INNEGOCIABLES (si rompés una, el CV no sirve):
 
 ${formato}`;
 
-const system = traducir ? systemTraducir : systemAdaptar;
+const systemOrdenar = `Sos un especialista en CVs y sistemas ATS que trabaja para un candidato de Argentina.
+Tu tarea: el candidato subió su CV en un archivo (PDF, Word, LaTeX o texto) y se perdió el formato. Pasá el TEXTO DEL CV al formato de respuesta, sin cambiar el contenido.
+
+REGLAS INNEGOCIABLES (si rompés una, el CV no sirve):
+1. Solo reordenás y clasificás: cada dato tiene que estar en el TEXTO DEL CV. NUNCA agregues, inventes ni completes tecnologías, empresas, puestos, fechas, logros, métricas ni certificaciones.
+2. No saques nada: todo el texto del CV tiene que quedar en alguna sección (trabajos, estudios, proyectos, viñetas, habilidades, idiomas).
+3. No reescribas ni traduzcas: copiá las frases como están. Solo podés unir líneas que el archivo cortó a la mitad y sacar viñetas o símbolos sueltos.
+4. "name" es el nombre del candidato y "contact" son sus datos de contacto (ubicación, teléfono, mail, enlaces), tal como aparecen. "headline" es la línea de título que está debajo del nombre (vacía si no hay).
+5. ${L.fechas}
+6. Títulos de sección en mayúsculas: usá los del CV; si no tiene, los estándar (${T.join(', ')}).
+7. Cada trabajo es ["job", "Puesto", "Empresa", "Fechas"] seguido de sus viñetas ["b", ...]; cada estudio, ["edu", "Título", "Institución", "Fechas"]; cada proyecto, ["proj", "Nombre | Tecnologías", "Contexto"].
+8. No uses guiones largos (—) en ningún texto.
+9. En el informe: "puesto" y "empresa" vacíos, "palabras_clave_cubiertas" y "palabras_clave_faltantes" vacías, "cambios" con las decisiones que conviene revisar (qué no supiste dónde poner, líneas que uniste) y "consejos" vacío o con lo que falte en el CV para que lo lea bien un ATS (sin inventar contenido).
+
+${formato}`;
+
+const system = ordenar ? systemOrdenar : traducir ? systemTraducir : systemAdaptar;
 
 let user;
-if (traducir) {
+if (ordenar) {
+  user = `NOTAS DEL CANDIDATO: ${o.notas || 'ninguna'}
+
+TEXTO DEL CV (sacado del archivo; es la única fuente de verdad):
+${f.fuenteTexto}`;
+} else if (traducir) {
   user = `NOTAS DEL CANDIDATO: ${o.notas || 'ninguna'}
 
 CV FUENTE EN MARKDOWN (única fuente de verdad):
@@ -124,7 +153,7 @@ CV FUENTE EN MARKDOWN (única fuente de verdad):
 ${f.fuenteTexto}`;
 }
 const body = { model: o.modelo, max_tokens: 8000, system, messages: [{ role: 'user', content: user }] };
-const contexto = traducir ? o : null;
+const contexto = traducir || ordenar ? o : null;
 if (e.motor !== 'claude_code') return [{ json: { motor: 'api', body, contexto } }];
 
 // Claude Code (suscripción): el pedido viaja en un archivo que scripts/claude_code.js lee y borra
@@ -133,7 +162,9 @@ const item = { type: 'array', items: { type: 'string' }, minItems: 2 };
 const schema = {
   type: 'object', additionalProperties: false, required: ['cv', 'informe'],
   properties: {
-    cv: { type: 'object', additionalProperties: false, required: ['headline', 'sections', 'keywords'], properties: {
+    cv: { type: 'object', additionalProperties: false,
+      required: ordenar ? ['name', 'contact', 'headline', 'sections', 'keywords'] : ['headline', 'sections', 'keywords'], properties: {
+      ...(ordenar ? { name: { type: 'string' }, contact: lista } : {}),
       headline: { type: 'string' },
       keywords: { type: 'string' },
       sections: { type: 'array', items: { type: 'array', minItems: 2, maxItems: 2,

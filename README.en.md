@@ -28,9 +28,13 @@ The workflow uses **`cv_maestro.md`**, your CV in Markdown. If it does not exist
 
 The easiest way is to edit it from the page, in **Editar mi CV** (edit my CV): a form with your details, each section and its entries (jobs, projects, studies, skills), where you add, change, delete and reorder with buttons. The **Markdown** tab shows the same CV as text. Every time you save, the previous version is kept in `historial_cv\` in case you want to go back. You can also edit the `.md` with any text editor.
 
+### Import your CV from PDF, Word or LaTeX
+
+If your CV is already in another format, go to **Editar mi CV**, click **Importar CV** (import CV) and pick the file: `.pdf`, `.docx`, `.tex`, `.txt` or `.md`. It is turned into Markdown **without AI** and loaded into the editor unsaved, so you can review it. If it comes out messy (two-column PDFs or unusual layouts), click **Ordenar con Claude** (sort with Claude): it arranges the text into sections without adding anything, and flags any term that is not in your file and any word from the file that got lost. It only becomes your master CV when you click **Guardar** (save). A scanned PDF (an image) cannot be read: it needs selectable text.
+
 That file is the **single source of truth**: the AI can pick, reorder and rewrite what is there, but it cannot add anything. If you did something new, add it yourself.
 
-`cv_maestro.md` and `historial_cv\` are not committed to git (they are in `.gitignore`), so your data stays on your PC. n8n only accepts requests from this PC (`N8N_LISTEN_ADDRESS=127.0.0.1`): nobody on your network can see or change your CV.
+`cv_maestro.md`, `historial_cv\` and `importados\` are not committed to git (they are in `.gitignore`), so your data stays on your PC. n8n only accepts requests from this PC (`N8N_LISTEN_ADDRESS=127.0.0.1`): nobody on your network can see or change your CV.
 
 ### Format
 
@@ -72,12 +76,26 @@ Phone · email · [linkedin.com/in/user](https://www.linkedin.com/in/user/)
    - **Detectar ATS** (detect ATS): paste the posting URL or upload the saved page. It tells you which ATS it uses, with what confidence and why. Free: it does not use AI.
    - **Adaptar mi CV** (tailor my CV): the same, plus your tailored CV as PDF and DOCX. It uses Claude: you choose Claude Code (your subscription) or the API key, and the CV language.
    - **Mis ATS** (my ATSs): the systems you added yourself when a posting came out "No identificado".
-   - **Editar mi CV** (edit my CV): change your master CV with the form. **Guardar y ver PDF** (save and view PDF) saves it and creates the PDF and the DOCX.
-   - **Convertir mi CV** (convert my CV): turns your Markdown CV into PDF and DOCX without changing anything (no AI), or translates it into English with Claude.
-4. Optional: upload a different Markdown CV (otherwise `cv_maestro.md` is used) and write notes for the AI, for example "priorizá el backend" (focus on backend).
-5. When it finishes, the page shows the result and buttons to download the PDF, the DOCX and the report. Everything is also saved in `salidas\<date>_<time>_<company>_<role>\` (conversions go to `salidas\<date>_<time>_CV_convertido\`).
+   - **Editar mi CV** (edit my CV): change your master CV with the form or import it from another format. **Guardar y ver / bajar** (save and view / download) saves it and creates every format.
+   - **Convertir mi CV** (convert my CV): turns your CV into PDF, DOCX, TeX, TXT and MD without changing anything (no AI), or translates it into English with Claude.
+4. Optional: upload a different CV (`.md`, `.docx`, `.pdf`, `.tex` or `.txt`; otherwise `cv_maestro.md` is used) and write notes for the AI, for example "priorizá el backend" (focus on backend).
+5. When it finishes, the page shows the result, a **preview** of the PDF and buttons to download each format and the report. Everything is also saved in `salidas\<date>_<time>_<company>_<role>\` (conversions go to `salidas\<date>_<time>_CV_convertido\`).
 
 **Before sending the CV, check the "Revisar antes de mandar" (review before sending) section**: it lists terms the AI added that are not in your CV.
+
+### Formats and preview
+
+Every CV the flow creates comes in five formats, all ATS-friendly:
+
+| Format | Use it to |
+|---|---|
+| PDF | Send it or upload it to the application |
+| DOCX | Job boards that ask for Word (every ATS reads it) |
+| TeX | Edit it in LaTeX: build it with `pdflatex` or Overleaf |
+| TXT | Paste it into the job boards' text forms |
+| MD | Use it as your master CV or upload it as "another CV" |
+
+The **preview** shows the PDF pages inside the page (with zoom); **Abrir PDF en pestaña nueva** (open PDF in a new tab) opens it in the browser's viewer. The preview uses `pypdfium2`, which the installer sets up (and `actualizar.ps1` if it is missing): without it everything still works, you just don't see the pages.
 
 ### URL or saved page?
 
@@ -89,7 +107,7 @@ Save the page (Ctrl+S) and upload it only when:
 
 ### Convert without opening n8n
 
-Drag any `.md` file onto **`convertir_md.bat`**. It creates the PDF and the DOCX next to the file.
+Drag any `.md` file onto **`convertir_md.bat`**. It creates the PDF and the DOCX next to the file. To turn a `.pdf`, `.docx`, `.tex` or `.txt` into Markdown, drag it onto **`importar.bat`** (it prints the Markdown).
 
 ## How the ATS is detected
 
@@ -230,12 +248,13 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 - **CV editor**: `node pruebas\probar_editor_cv.js` checks that moving the CV into the form and back to Markdown changes nothing in the PDF (with `cv_ejemplo.md` and, if present, your `cv_maestro.md`, without printing its content).
 - **Posting download**: `node pruebas\probar_descarga.js` starts a local server with sample pages (static, JavaScript-loaded and anti-bot) and tests `scripts\descargar_pagina.js` without internet.
 - **Claude Code mode without using your plan**: `node pruebas\probar_claude_code.js` tests `scripts\claude_code.js` with a fake Claude Code (`pruebas\claude_falso\`). To use it with n8n, set `CV_CLAUDE_BIN` to the path of `pruebas\claude_falso\claude.cmd` before starting it.
+- **Formats and import**: `node pruebas\probar_formatos.js` creates TeX, TXT, MD, PDF and DOCX from the sample CV, imports them back and checks that no word is missing or added (also with your `cv_maestro.md` if it exists, without printing it). It also tests the preview and that broken files are rejected.
 - **Built workflow**: `node pruebas\verificar_workflow.js` checks that every node's code compiles and that the connections are valid.
-- **Without a browser**: the page calls `POST /webhook/cv/procesar` (multipart with `modo` = `detectar`, `adaptar`, `convertir` or `traducir`, `motor` = `claude_code` or `api`, `idioma` = `auto`, `es` or `en`, `url`, `notas` and the files `oferta` and `cv`) and gets JSON back. For example:
+- **Without a browser**: the page calls `POST /webhook/cv/procesar` (multipart with `modo` = `detectar`, `adaptar`, `convertir`, `traducir` or `ordenar`, `motor` = `claude_code` or `api`, `idioma` = `auto`, `es` or `en`, `url`, `notas` and the files `oferta` and `cv`) and gets JSON back. For example:
   ```
   curl -X POST http://localhost:5678/webhook/cv/procesar -F modo=detectar -F url=https://jobs.lever.co/company/123
   ```
-  The CV editor uses `GET /webhook/cv/maestro` (returns `{ok, existe, md}`) and `POST /webhook/cv/maestro` (multipart with `md`; backs up the previous version in `historial_cv\`). Your ATS list uses `GET /webhook/cv/ats` and `POST /webhook/cv/ats` (multipart with `accion` = `agregar` or `borrar`, `nombre`, `dominio` and `tips`).
+  The CV editor uses `GET /webhook/cv/maestro` (returns `{ok, existe, md}`) and `POST /webhook/cv/maestro` (multipart with `md`; backs up the previous version in `historial_cv\`). Import uses `POST /webhook/cv/importar` (multipart with `archivo`; returns `{ok, md, texto, avisos}`) and "Ordenar con Claude" sends that `texto` as the `cv` file with `modo=ordenar`. Files are downloaded with `GET /webhook/cv/archivo?carpeta=...&nombre=...` (add `&ver=1` to open them in the browser). Your ATS list uses `GET /webhook/cv/ats` and `POST /webhook/cv/ats` (multipart with `accion` = `agregar` or `borrar`, `nombre`, `dominio` and `tips`).
 
 ### Structure
 
@@ -248,6 +267,9 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 | `scripts\idioma.js` | Posting language and the language rules for Claude |
 | `scripts\md_parser.js`, `md_a_cvjson.js` | Turn the Markdown CV into the intermediate `cv.json` format |
 | `scripts\render_pdf.py`, `render_docx.js` | Generate the PDF and the DOCX from `cv.json` |
+| `scripts\cv_a_texto.js` | Turns `cv.json` into Markdown, plain text and LaTeX |
+| `scripts\vista_pdf.py` | Turns each PDF page into a PNG for the preview |
+| `scripts\importar_cv.py`, `importar.bat` | Turn a PDF, DOCX, TeX or TXT CV into Markdown, without AI |
 | `render.bat`, `convertir_md.bat` | Shortcuts to generate the files |
 | `scripts\claude_code.js` | Calls Claude Code (`claude -p`) with your subscription |
 | `scripts\descargar_pagina.js` | Downloads the posting from the URL; if it loads with JavaScript, opens it with headless Edge or Chrome |
@@ -259,6 +281,7 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 | `salidas\` | One folder per application (not committed to git) |
 | `ats_propios.json` | Your ATS list, the one you build from the page (not committed) |
 | `historial_cv\` | Previous versions of your CV, one each time you save from the page (not committed) |
+| `importados\` | Temporary place for the CVs you import; they are deleted once read (not committed) |
 
 ## Troubleshooting
 

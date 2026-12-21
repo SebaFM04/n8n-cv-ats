@@ -10,7 +10,10 @@ if (!md) {
 /*PARSER*/
 
 const { cv, noTengo } = mdACv(md);
-if (!cv.name || !cv.sections.length) {
+// "Ordenar con Claude" recibe el texto crudo de un CV importado: no tiene formato todavía
+if (e.modo === 'ordenar') {
+  if (md.replace(/\s/g, '').length < 40) throw new Error('El CV importado casi no tiene texto.');
+} else if (!cv.name || !cv.sections.length) {
   throw new Error(`No pude leer el CV de ${origenCv}: tiene que empezar con "# Nombre" y tener secciones "## TITULO".`);
 }
 // Texto fuente sin comentarios HTML (la lista NO_TENGO no cuenta como hecho)

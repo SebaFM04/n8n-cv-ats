@@ -45,12 +45,12 @@ jobs:
       - name: Instalar dependencias
         run: |
           npm ci
-          python -m pip install --quiet reportlab
+          python -m pip install --quiet reportlab pypdfium2
           if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get install -y -qq fonts-liberation; fi
 
       - name: Nada privado en el repo
         run: |
-          prohibidos=$(git ls-files | grep -E '^(cv_maestro\.md|CLAUDE\.md|python_path\.txt|workflow_cv_ats\.json|pruebas/respuesta_claude_local\.json)$|^salidas/.+|^historial_cv/|^ats_propios\.json$' | grep -v '^salidas/\.gitkeep$' || true)
+          prohibidos=$(git ls-files | grep -E '^(cv_maestro\.md|CLAUDE\.md|python_path\.txt|workflow_cv_ats\.json|pruebas/respuesta_claude_local\.json)$|^salidas/.+|^historial_cv/|^importados/|^ats_propios\.json$' | grep -v '^salidas/\.gitkeep$' || true)
           if [ -n "$prohibidos" ]; then echo "Archivos que no deberían estar en git:"; echo "$prohibidos"; exit 1; fi
           if git grep -nE 'sk-ant-[A-Za-z0-9_-]{20,}'; then echo "Hay algo que parece una API key"; exit 1; fi
 
@@ -77,6 +77,9 @@ jobs:
       - name: Modo Claude Code (con un Claude falso)
         run: node pruebas/probar_claude_code.js
 
+      - name: Formatos (TeX, TXT, MD), importar CV y vista previa
+        run: node pruebas/probar_formatos.js
+
       - name: Convertir el CV de ejemplo a PDF y DOCX
         run: |
           mkdir -p prueba_salida
@@ -95,6 +98,7 @@ jobs:
           call render.bat prueba_salida\cv.json prueba_salida\cv2.pdf prueba_salida\cv2.docx
           if not exist prueba_salida\cv2.pdf exit /b 1
           if not exist prueba_salida\cv2.docx exit /b 1
+          if not exist prueba_salida\cv2_p1.png exit /b 1
 
   release:
     name: Publicar versión

@@ -26,9 +26,13 @@ El flujo usa **`cv_maestro.md`**, tu CV en formato Markdown. Si no existe, el in
 
 Lo más fácil es editarlo desde la página, en **Editar mi CV**: un formulario con tus datos, cada sección y sus entradas (trabajos, proyectos, estudios, habilidades), donde agregás, cambiás, borrás y reordenás con botones. La pestaña **Markdown** muestra el mismo CV como texto. Cada vez que guardás, la versión anterior queda en `historial_cv\` por si querés volver atrás. También podés editar el `.md` con cualquier editor de texto.
 
+### Importar tu CV desde PDF, Word o LaTeX
+
+Si ya tenés tu CV en otro formato, en **Editar mi CV** tocá **Importar CV** y elegí el archivo: `.pdf`, `.docx`, `.tex`, `.txt` o `.md`. Se pasa a Markdown **sin IA** y queda en el editor sin guardar, para que lo revises. Si quedó desordenado (pasa con PDFs de dos columnas o diseños raros), tocá **Ordenar con Claude**: lo acomoda en secciones sin agregar nada y te marca cualquier término que no esté en tu archivo y cualquier palabra del archivo que se haya perdido. Recién cuando tocás **Guardar** pasa a ser tu CV maestro. Un PDF escaneado (imagen) no se puede leer: necesita texto seleccionable.
+
 Ese archivo es la **única fuente de verdad**: la IA puede elegir, ordenar y reescribir lo que está ahí, pero no agregar nada. Si hiciste algo nuevo, agregalo vos.
 
-`cv_maestro.md` y `historial_cv\` no se suben a git (están en `.gitignore`), así que tus datos quedan solo en tu PC. n8n atiende solo pedidos de esta PC (`N8N_LISTEN_ADDRESS=127.0.0.1`): nadie de tu red puede ver ni cambiar tu CV.
+`cv_maestro.md`, `historial_cv\` e `importados\` no se suben a git (están en `.gitignore`), así que tus datos quedan solo en tu PC. n8n atiende solo pedidos de esta PC (`N8N_LISTEN_ADDRESS=127.0.0.1`): nadie de tu red puede ver ni cambiar tu CV.
 
 ### Formato
 
@@ -70,12 +74,26 @@ Teléfono · email · [linkedin.com/in/usuario](https://www.linkedin.com/in/usua
    - **Detectar ATS**: pegá la URL de la oferta o subí la página guardada. Te dice qué ATS usa, con qué confianza y en qué se basó. Es gratis: no usa IA.
    - **Adaptar mi CV**: lo mismo, más tu CV adaptado en PDF y DOCX. Usa Claude: elegís si con Claude Code (tu suscripción) o con la API key, y en qué idioma sale el CV.
    - **Mis ATS**: los sistemas que agregaste vos cuando una oferta salió "No identificado".
-   - **Editar mi CV**: cambiá tu CV maestro con el formulario. **Guardar y ver PDF** guarda y genera el PDF y el DOCX.
-   - **Convertir mi CV**: pasa tu CV en Markdown a PDF y DOCX sin cambiar nada (no usa IA), o lo traduce al inglés con Claude.
-4. Opcional: subí otro CV en Markdown (si no, se usa `cv_maestro.md`) y escribí notas para la IA, por ejemplo "priorizá el backend".
-5. Al terminar, la página muestra el resultado y los botones para bajar el PDF, el DOCX y el informe. Todo queda guardado también en `salidas\<fecha>_<hora>_<empresa>_<puesto>\` (al convertir, en `salidas\<fecha>_<hora>_CV_convertido\`).
+   - **Editar mi CV**: cambiá tu CV maestro con el formulario o importalo desde otro formato. **Guardar y ver / bajar** guarda y genera todos los formatos.
+   - **Convertir mi CV**: pasa tu CV a PDF, DOCX, TeX, TXT y MD sin cambiar nada (no usa IA), o lo traduce al inglés con Claude.
+4. Opcional: subí otro CV (`.md`, `.docx`, `.pdf`, `.tex` o `.txt`; si no, se usa `cv_maestro.md`) y escribí notas para la IA, por ejemplo "priorizá el backend".
+5. Al terminar, la página muestra el resultado, la **vista previa** del PDF y los botones para bajar cada formato y el informe. Todo queda guardado también en `salidas\<fecha>_<hora>_<empresa>_<puesto>\` (al convertir, en `salidas\<fecha>_<hora>_CV_convertido\`).
 
 **Antes de mandar el CV, mirá la sección "Revisar antes de mandar"**: lista los términos que puso la IA y que no están en tu CV.
+
+### Formatos y vista previa
+
+Cada CV que genera el flujo sale en cinco formatos, todos aptos para ATS:
+
+| Formato | Para qué |
+|---|---|
+| PDF | Mandarlo o subirlo a la postulación |
+| DOCX | Los portales que piden Word (lo leen todos los ATS) |
+| TeX | Editarlo en LaTeX: compilalo con `pdflatex` u Overleaf |
+| TXT | Pegarlo en los formularios de texto de los portales |
+| MD | Usarlo como CV maestro o subirlo como "otro CV" |
+
+La **vista previa** muestra las páginas del PDF en la misma página (con zoom); **Abrir PDF en pestaña nueva** lo abre en el visor del navegador. La vista previa usa `pypdfium2`, que instala el instalador (y `actualizar.ps1` si te falta): sin él todo sigue andando, solo que no ves las páginas.
 
 ### ¿URL o página guardada?
 
@@ -87,7 +105,7 @@ Guardá la página (Ctrl+S) y subila solo cuando:
 
 ### Convertir sin abrir n8n
 
-Arrastrá cualquier `.md` sobre **`convertir_md.bat`**. Genera el PDF y el DOCX al lado del archivo.
+Arrastrá cualquier `.md` sobre **`convertir_md.bat`**. Genera el PDF y el DOCX al lado del archivo. Para pasar un `.pdf`, `.docx`, `.tex` o `.txt` a Markdown, arrastralo sobre **`importar.bat`** (imprime el Markdown).
 
 ## Cómo detecta el ATS
 
@@ -228,12 +246,13 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 - **Editor del CV**: `node pruebas\probar_editor_cv.js` prueba que pasar el CV al formulario y volver a Markdown no cambie nada del PDF (con `cv_ejemplo.md` y, si existe, con tu `cv_maestro.md`, sin mostrar su contenido).
 - **Descarga de ofertas**: `node pruebas\probar_descarga.js` levanta un servidor local con páginas de ejemplo (estática, con JavaScript y con control anti-bots) y prueba `scripts\descargar_pagina.js` sin internet.
 - **Modo Claude Code sin gastar tu plan**: `node pruebas\probar_claude_code.js` prueba `scripts\claude_code.js` con un Claude Code falso (`pruebas\claude_falso\`). Para usarlo con n8n, definí `CV_CLAUDE_BIN` con la ruta a `pruebas\claude_falso\claude.cmd` antes de iniciarlo.
+- **Formatos e importar**: `node pruebas\probar_formatos.js` genera TeX, TXT, MD, PDF y DOCX del CV de ejemplo, los vuelve a importar y revisa que no falte ni sobre ninguna palabra (también con tu `cv_maestro.md` si existe, sin mostrarlo). Prueba además la vista previa y que rechace archivos rotos.
 - **Workflow armado**: `node pruebas\verificar_workflow.js` revisa que compile el código de cada nodo y que las conexiones estén bien.
-- **Sin navegador**: la página llama a `POST /webhook/cv/procesar` (multipart con `modo` = `detectar`, `adaptar`, `convertir` o `traducir`, `motor` = `claude_code` o `api`, `idioma` = `auto`, `es` o `en`, `url`, `notas` y los archivos `oferta` y `cv`) y responde JSON. Por ejemplo:
+- **Sin navegador**: la página llama a `POST /webhook/cv/procesar` (multipart con `modo` = `detectar`, `adaptar`, `convertir`, `traducir` u `ordenar`, `motor` = `claude_code` o `api`, `idioma` = `auto`, `es` o `en`, `url`, `notas` y los archivos `oferta` y `cv`) y responde JSON. Por ejemplo:
   ```
   curl -X POST http://localhost:5678/webhook/cv/procesar -F modo=detectar -F url=https://jobs.lever.co/empresa/123
   ```
-  El editor del CV usa `GET /webhook/cv/maestro` (devuelve `{ok, existe, md}`) y `POST /webhook/cv/maestro` (multipart con `md`; respalda la versión anterior en `historial_cv\`). Tu lista de ATS usa `GET /webhook/cv/ats` y `POST /webhook/cv/ats` (multipart con `accion` = `agregar` o `borrar`, `nombre`, `dominio` y `tips`).
+  El editor del CV usa `GET /webhook/cv/maestro` (devuelve `{ok, existe, md}`) y `POST /webhook/cv/maestro` (multipart con `md`; respalda la versión anterior en `historial_cv\`). Importar usa `POST /webhook/cv/importar` (multipart con `archivo`; devuelve `{ok, md, texto, avisos}`) y "Ordenar con Claude" manda ese `texto` como archivo `cv` con `modo=ordenar`. Los archivos se bajan con `GET /webhook/cv/archivo?carpeta=...&nombre=...` (con `&ver=1` se abren en el navegador). Tu lista de ATS usa `GET /webhook/cv/ats` y `POST /webhook/cv/ats` (multipart con `accion` = `agregar` o `borrar`, `nombre`, `dominio` y `tips`).
 
 ### Estructura
 
@@ -246,6 +265,9 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 | `scripts\idioma.js` | Idioma del aviso y reglas de idioma para Claude |
 | `scripts\md_parser.js`, `md_a_cvjson.js` | Pasan el CV en Markdown al formato intermedio `cv.json` |
 | `scripts\render_pdf.py`, `render_docx.js` | Generan el PDF y el DOCX desde `cv.json` |
+| `scripts\cv_a_texto.js` | Pasa `cv.json` a Markdown, texto plano y LaTeX |
+| `scripts\vista_pdf.py` | Pasa cada página del PDF a PNG para la vista previa |
+| `scripts\importar_cv.py`, `importar.bat` | Pasan un CV en PDF, DOCX, TeX o TXT a Markdown, sin IA |
 | `render.bat`, `convertir_md.bat` | Atajos para generar los archivos |
 | `scripts\claude_code.js` | Llama a Claude Code (`claude -p`) con tu suscripción |
 | `scripts\descargar_pagina.js` | Baja la oferta de la URL; si se carga con JavaScript, la abre con Edge o Chrome sin ventana |
@@ -257,6 +279,7 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 | `salidas\` | Una carpeta por postulación (no se sube a git) |
 | `ats_propios.json` | Tu lista de ATS, la que armás desde la página (no se sube a git) |
 | `historial_cv\` | Versiones anteriores de tu CV, una por cada vez que guardás desde la página (no se sube a git) |
+| `importados\` | Lugar de paso de los CV que importás; se borran al leerlos (no se sube a git) |
 
 ## Problemas comunes
 

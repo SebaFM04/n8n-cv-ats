@@ -14,7 +14,7 @@ process.stdin.on('end', () => {
   const sp = valor('--system-prompt-file');
   if (!sp || !fs.existsSync(sp)) problemas.push('no llegó el archivo del system prompt');
   try { JSON.parse(valor('--json-schema')); } catch { problemas.push('el --json-schema no es JSON válido'); }
-  if (!entrada.includes('CV FUENTE')) problemas.push('el pedido no llegó por stdin');
+  if (!entrada.includes('CV FUENTE') && !entrada.includes('TEXTO DEL CV')) problemas.push('el pedido no llegó por stdin');
   fs.writeFileSync(path.join(__dirname, 'ultima_llamada.json'), JSON.stringify({ args, largoEntrada: entrada.length, problemas }, null, 2));
   if (problemas.length) {
     console.log(JSON.stringify({ type: 'result', subtype: 'success', is_error: true, result: 'Claude falso: ' + problemas.join('; ') }));

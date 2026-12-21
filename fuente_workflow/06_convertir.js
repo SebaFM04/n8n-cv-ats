@@ -36,14 +36,15 @@ Si falta algo, revisá que en el .md cada sección empiece con "## " y cada pues
 const respuesta = {
   ok: true, modo: 'convertir', informe, nombre: cv.name, secciones: cv.sections.map(([t, items]) => ({ titulo: t, elementos: items.length })),
   carpeta: carpeta.split('/salidas/')[1], carpetaVisible: c.carpetaVisible,
-  archivos: { pdf: `${base}.pdf`, docx: `${base}.docx`, informe: 'informe.md', json: 'cv.json' },
+  archivos: nombresArchivos(base),
 };
 return [{ json: {
   respuesta,
   carpeta, base, comandoMkdir: c.comandoMkdir, comando: c.comando, ats: '-', sospechosos: [],
-  mensaje: `CV convertido sin cambios de contenido. Archivos en ${c.carpetaVisible} (PDF, DOCX, cv.json e informe.md).`,
+  mensaje: `CV convertido sin cambios de contenido. Archivos en ${c.carpetaVisible} (PDF, DOCX, TeX, TXT, MD, cv.json e informe.md).`,
   archivos: [
     { nombre: 'cv.json', contenido: JSON.stringify(cv, null, 1), mime: 'application/json' },
     { nombre: 'informe.md', contenido: informe, mime: 'text/markdown' },
+    ...archivosTexto(cv, base),
   ],
 } }];

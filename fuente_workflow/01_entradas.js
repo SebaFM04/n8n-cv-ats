@@ -10,7 +10,7 @@ const item = $input.first();
 // Llega desde la página web (webhook POST multipart): los campos de texto vienen en body
 const form = item.json.body || item.json;
 const modoTexto = String(form.modo || 'adaptar').toLowerCase();
-const modo = modoTexto.includes('traducir') ? 'traducir' : modoTexto.includes('convertir') ? 'convertir' : modoTexto.includes('detectar') ? 'detectar' : 'adaptar';
+const modo = modoTexto.includes('ordenar') ? 'ordenar' : modoTexto.includes('traducir') ? 'traducir' : modoTexto.includes('convertir') ? 'convertir' : modoTexto.includes('detectar') ? 'detectar' : 'adaptar';
 // Idioma del CV: 'auto' (el del aviso), 'es' o 'en'. "traducir" siempre va al inglés.
 const idiomaTexto = String(form.idioma || 'auto').toLowerCase();
 const idioma = modo === 'traducir' ? 'en' : ['es', 'en'].includes(idiomaTexto) ? idiomaTexto : 'auto';
@@ -32,8 +32,9 @@ for (const [clave, info] of Object.entries(item.binary || {})) {
 
 // Sin página subida, la baja scripts/descargar_pagina.js (nodo "Descargar oferta"): primero directo y,
 // si la oferta se carga con JavaScript, con Edge o Chrome sin ventana. La URL va en base64 para que cmd no la toque.
+if (modo === 'ordenar' && !md) throw new Error('Para ordenar con Claude subí el CV importado (.txt o .md).');
 let comandoDescarga = '';
-if (!['convertir', 'traducir'].includes(modo) && !html) {
+if (!['convertir', 'traducir', 'ordenar'].includes(modo) && !html) {
   if (!url) throw new Error('Pegá la URL de la oferta o subí la página guardada (.html).');
   if (!/^https?:\/\/[^\s/]+/i.test(url)) throw new Error('La URL de la oferta tiene que empezar con http:// o https://.');
   const sep = config.sistema === 'windows' ? '\\' : '/';
