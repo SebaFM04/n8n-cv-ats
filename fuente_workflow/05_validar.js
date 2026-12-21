@@ -47,7 +47,9 @@ if (ordenar) {
   cv.contact = (Array.isArray(cv.contact) ? cv.contact : []).map(limpiar).filter(x => x.trim());
   if (!cv.name) throw new Error('Claude no encontró el nombre en el CV. Revisá el archivo o completalo a mano en el editor.');
 }
-cv.sections = cv.sections.map(([t, items]) => [limpiar(t), (items || []).map(it => it.map(limpiar))]);
+// Una lista de habilidades no repite: al reponer el punto, "NET, .NET" quedaba ".NET, .NET"
+const sinRepetir = s => { const vistos = new Set(); return s.split(', ').filter(x => { const k = x.trim().toLowerCase(); return !vistos.has(k) && vistos.add(k); }).join(', '); };
+cv.sections = cv.sections.map(([t, items]) => [limpiar(t), (items || []).map(it => it.map(limpiar)).map(it => (it[0] === 'kv' ? [it[0], it[1], sinRepetir(it[2] || '')] : it))]);
 
 const lista = a => (a && a.length ? a.map(x => `- ${x}`).join('\n') : '- (ninguno)');
 const motorTexto = $('Obtener entradas').first().json.motor === 'claude_code' ? 'Claude Code (tu suscripción)' : 'API de Anthropic';

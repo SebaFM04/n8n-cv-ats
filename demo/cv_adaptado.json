@@ -1,0 +1,140 @@
+{
+ "headline": "Desarrolladora Backend .NET Jr. | C#, .NET, ASP.NET Core, SQL Server, Angular",
+ "sections": [
+  [
+   "PERFIL PROFESIONAL",
+   [
+    [
+     "p",
+     "Técnica en Programación con experiencia en desarrollo de APIs REST con C#, .NET y ASP.NET Core, y en consultas y procedimientos almacenados en SQL Server. Trabajé en un equipo ágil con Scrum, Jira y Git, corrigiendo bugs y escribiendo pruebas unitarias con NUnit. También tengo experiencia con Angular. Busco seguir creciendo en backend y en calidad de código."
+    ]
+   ]
+  ],
+  [
+   "HABILIDADES TÉCNICAS",
+   [
+    [
+     "kv",
+     "Lenguajes",
+     "C#, SQL, TypeScript"
+    ],
+    [
+     "kv",
+     "Frameworks",
+     ".NET, ASP.NET, ASP.NET Core, Angular"
+    ],
+    [
+     "kv",
+     "Bases de datos",
+     "SQL Server, procedimientos almacenados"
+    ],
+    [
+     "kv",
+     "Backend",
+     "APIs REST, arquitectura en capas, autenticación con JWT, pruebas unitarias (NUnit)"
+    ],
+    [
+     "kv",
+     "Herramientas y metodologías",
+     "Git, GitHub, Scrum, Jira, Visual Studio"
+    ]
+   ]
+  ],
+  [
+   "EXPERIENCIA LABORAL",
+   [
+    [
+     "job",
+     "Desarrolladora Trainee",
+     "Empresa Ejemplo S.A.",
+     "03/2025 - 12/2025"
+    ],
+    [
+     "b",
+     "Consultas y procedimientos almacenados en SQL Server."
+    ],
+    [
+     "b",
+     "Pruebas unitarias con NUnit para servicios de backend."
+    ],
+    [
+     "b",
+     "Corrección de bugs en una aplicación web con ASP.NET Core y Angular."
+    ],
+    [
+     "b",
+     "Trabajo en equipo ágil con Scrum, gestión de tareas en Jira y control de versiones con Git y GitHub."
+    ]
+   ]
+  ],
+  [
+   "PROYECTOS",
+   [
+    [
+     "proj",
+     "Sistema de turnos para un consultorio | C#, ASP.NET Core, SQL Server",
+     "Proyecto académico"
+    ],
+    [
+     "b",
+     "APIs REST para alta, baja y consulta de turnos."
+    ],
+    [
+     "b",
+     "Arquitectura en capas y autenticación con JWT."
+    ],
+    [
+     "proj",
+     "Tablero de gastos personales | Angular, TypeScript",
+     "Proyecto personal"
+    ],
+    [
+     "b",
+     "Gráficos de gastos por categoría y exportación a CSV."
+    ]
+   ]
+  ],
+  [
+   "EDUCACIÓN",
+   [
+    [
+     "edu",
+     "Técnica Superior en Programación",
+     "Instituto Ejemplo",
+     "2022 - 2024"
+    ]
+   ]
+  ],
+  [
+   "CURSOS Y CERTIFICACIONES",
+   [
+    [
+     "b",
+     "Curso de Angular | Plataforma Ejemplo | 2024"
+    ]
+   ]
+  ],
+  [
+   "IDIOMAS",
+   [
+    [
+     "kv",
+     "Español",
+     "nativo"
+    ],
+    [
+     "kv",
+     "Inglés",
+     "intermedio (B1)"
+    ]
+   ]
+  ]
+ ],
+ "keywords": "C#, .NET, ASP.NET Core, ASP.NET, SQL Server, procedimientos almacenados, APIs REST, pruebas unitarias, Git, GitHub, Scrum, Angular, Inglés, Backend, Jr., TypeScript, SQL, REST, APIs, arquitectura en capas, NUnit, Jira, Visual Studio, equipo ágil",
+ "name": "JUANA EJEMPLO PÉREZ",
+ "contact": [
+  "Ciudad Autónoma de Buenos Aires",
+  "(+54) 11 0000-0000 | juana.ejemplo@example.com | linkedin.com/in/juana-ejemplo | github.com/juana-ejemplo"
+ ],
+ "lang": "es"
+}

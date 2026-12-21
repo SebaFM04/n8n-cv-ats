@@ -1,0 +1,50 @@
+// Arma la demo web (una sola página, sin pedidos a ningún lado) con el código real del proyecto: scripts\, los estilos y las
+// tarjetas de web\index.html, el banco de trampas y el CV de ejemplo. Así la demo muestra siempre lo mismo que hace el flujo.
+// Uso: node demo/armar.js [carpeta de salida]   (por defecto _site)
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const RAIZ = path.join(__dirname, '..');
+const leer = ruta => fs.readFileSync(path.join(RAIZ, ruta), 'utf8').replace(/\r\n/g, '\n');
+const web = leer('web/index.html');
+
+// Cada script queda en su propia función, con sus nombres aislados
+const modulo = ruta => `(() => { const module = { exports: {} };\n${leer(ruta)}\nreturn module.exports; })()`;
+// Las tarjetas de resultados son las de la página real: si cambian de nombre, esto corta y avisa
+const funcion = nombre => {
+  const m = web.match(new RegExp(`^function ${nombre}\\([\\s\\S]*?^}$`, 'm')) || web.match(new RegExp(`^const ${nombre} = .*;$`, 'm'));
+  if (!m) throw new Error(`No encontré "${nombre}" en web/index.html`);
+  return m[0];
+};
+const estilos = web.match(/<style>([\s\S]*?)<\/style>/)[1];
+
+const datos = { md: leer('cv_ejemplo.md'), aviso: leer('demo/aviso.txt').trim(), adaptado: JSON.parse(leer('demo/cv_adaptado.json')) };
+const motor = `
+const { mdACv } = ${modulo('scripts/md_parser.js')};
+const { cobertura, terminosEn, textoDeCv } = ${modulo('scripts/cobertura.js')};
+const { validarCv } = ${modulo('scripts/validador.js')};
+const { aMarkdown, aTexto } = ${modulo('scripts/cv_a_texto.js')};
+const { TRAMPAS, LEGITIMOS, LIMITES, aplicar } = ${modulo('pruebas/trampas.js')};
+const DATOS = ${JSON.stringify(datos).replace(/</g, '\\u003c')};
+const { cv: cvBase, noTengo } = mdACv(DATOS.md);
+const fuenteTexto = DATOS.md.replace(/<!--[\\s\\S]*?-->/g, '');
+const controlar = (cv, idioma = 'es', oferta = '') => validarCv({ cv, cvBase, fuenteTexto, oferta, noTengo, lang: idioma, langFuente: 'es', terminosEn, textoDeCv });
+`;
+
+// Antes de publicar: el ejemplo grabado no tiene nada inventado y las trampas saltan
+vm.runInNewContext(`${motor}
+if (controlar(DATOS.adaptado, 'es', DATOS.aviso).rojas) throw new Error('El ejemplo grabado tiene alertas rojas');
+for (const t of TRAMPAS) {
+  const r = controlar(aplicar(t, cvBase), t.idioma);
+  if (t.id !== 'keywords' && !(r.rojas + r.amarillas + r.corregidos.length + r.sacados.length)) throw new Error('La demo no detecta: ' + t.titulo);
+}`, { console });
+
+const pagina = leer('demo/plantilla.html')
+  .replace('/*ESTILOS*/', () => estilos)
+  .replace('/*MOTOR*/', () => motor)
+  .replace('/*TARJETAS*/', () => ['esc', 'lista', 'bloqueCobertura', 'bloqueControl', 'bloqueCambios'].map(funcion).join('\n'));
+const salida = path.resolve(process.argv[2] || path.join(RAIZ, '_site'));
+fs.mkdirSync(salida, { recursive: true });
+fs.writeFileSync(path.join(salida, 'index.html'), pagina);
+console.log(`Demo lista: ${path.join(salida, 'index.html')} (${Math.round(pagina.length / 1024)} KB)`);

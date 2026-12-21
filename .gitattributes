@@ -5,5 +5,8 @@
 # Sin la carpeta de GitHub en el zip
 .github export-ignore
 .gitattributes export-ignore
+# La demo y las imágenes son para GitHub, no para el zip
+demo export-ignore
+docs export-ignore
 # El Claude falso de Linux tiene que quedar con LF
 pruebas/claude_falso/claude text eol=lf

@@ -1,0 +1,56 @@
+# Arquitectura
+
+Todo corre en la PC del usuario. n8n sirve la página, orquesta los pasos y guarda los archivos. A internet salen solo la descarga de la oferta, el pedido a Claude y la búsqueda de versiones nuevas.
+
+```mermaid
+flowchart LR
+  P["Página web<br>(web/index.html)"] -->|clave local| E[Obtener entradas]
+  M[("cv_maestro.md<br>única fuente de verdad")] --> F
+  E --> F["Preparar CV fuente<br>(md_parser.js)"]
+  F --> A["Detectar ATS y leer la oferta<br>(ats_detector.js, cobertura.js)"]
+  A --> C["Claude<br>(claude -p o API)"]
+  C --> V["Control anti-invento<br>(validador.js, sin IA)"]
+  M --> V
+  F -->|convertir, sin IA| J
+  V --> J[("cv.json")]
+  J --> R[PDF, DOCX, TeX, TXT, MD]
+  R --> P
+```
+
+## Tres decisiones
+
+### 1. El workflow se arma desde código
+
+Los workflows de n8n son un JSON enorme con el código metido en strings: imposible de revisar en un diff y de probar. Acá cada nodo es un `.js` en `fuente_workflow/` y [`assemble.py`](fuente_workflow/assemble.py) arma el JSON, inyectando los módulos de `scripts/` donde hacen falta.
+
+Gracias a eso, el mismo `validador.js` corre en n8n, en las pruebas con Node y en el navegador de la [demo](https://sebafm04.github.io/n8n-cv-ats/), y los nodos se prueban en memoria, sin levantar n8n ([`correr_nodo.js`](pruebas/correr_nodo.js)).
+
+**El costo:** no se puede editar desde la interfaz de n8n. Un cambio hecho ahí se pierde al reimportar.
+
+### 2. `cv.json` es el contrato
+
+Entre leer un CV y dibujarlo hay un formato intermedio chico: secciones con párrafos, trabajos, proyectos, estudios y viñetas. Claude devuelve eso (con un esquema JSON), el control trabaja sobre eso y los cinco formatos salen de ahí. Agregar un formato es escribir una función; cambiar de modelo no toca nada del resto.
+
+**El costo:** lo que no entra en el esquema no existe. No hay fotos, columnas ni diseños propios, que de todos modos los ATS leen mal.
+
+### 3. Verificar en vez de confiar
+
+El pedido le prohíbe a Claude agregar datos, pero un pedido no es una garantía. Después de cada respuesta, [`validador.js`](scripts/validador.js) empareja cada trabajo, estudio y proyecto con el original, y con reglas fijas repone lo que tiene una única respuesta correcta (fechas, empresas), saca lo que no existe y marca lo que necesita ojos (números, tecnologías, niveles).
+
+Son reglas y no otra IA porque así el resultado se repite, corre en milisegundos y se puede probar: [`trampas.js`](pruebas/trampas.js) tiene CV alterados que se tienen que detectar, legítimos que no se tienen que marcar en rojo y casos que se sabe que pasan.
+
+**El costo:** compara datos, no sentido. "Amplio dominio de C#" pasa si C# está en tu CV. Por eso la página muestra qué cambió, línea por línea, y pide leerlo antes de mandarlo.
+
+## Seguridad
+
+- n8n escucha solo en `127.0.0.1`, y cada webhook pide una clave local que solo tiene la página. Sin eso, cualquier web abierta en el navegador podría pedirle el CV a `localhost`.
+- El texto de la oferta es de un tercero: va delimitado en el pedido, como dato y no como instrucciones. Claude Code corre sin herramientas, así que aunque el aviso intentara algo, no puede leer archivos ni ejecutar nada.
+- Las descargas solo leen dentro de `salidas/`, con los nombres validados.
+- La demo publica una política de contenido que le impide hacer pedidos a cualquier sitio.
+
+## Límites
+
+- Solo Windows para el usuario final. Las pruebas corren también en Linux.
+- La detección del ATS depende de huellas en la página: un ATS nuevo sale "No identificado" hasta que se agrega.
+- Las palabras clave salen de un diccionario de tecnología: en otros rubros la cobertura encuentra poco.
+- No se postula solo ni esquiva controles anti-bots, a propósito.

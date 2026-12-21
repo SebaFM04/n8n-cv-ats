@@ -98,6 +98,8 @@ const fuente = (modo, md, maestro) => correrNodo('Preparar CV fuente',
   r = await validar('adaptar', caso('igual'));
   ver('adaptar sin cambios: nada para revisar', r.respuesta.control.rojas === 0 && r.respuesta.control.amarillas === 0);
   ver('adaptar guarda el aviso y manda el CV en Markdown para corregirlo', /^Backend Developer\nAcme\n/.test(r.archivos.find(a => a.nombre === 'aviso.txt').contenido) && r.respuesta.md.startsWith('# ANA PRUEBA') && !!r.respuesta.base);
+  r = await validar('adaptar', { cambiar: cv => { cv.sections.find(s => /HABILIDADES/.test(s[0]))[1].find(it => it[1] === 'Frameworks')[2] = 'NET, .NET, ASP.NET Core'; } });
+  ver('repone el punto de .NET sin repetirlo', /\*\*Frameworks:\*\* \.NET, ASP\.NET Core/.test(r.respuesta.md));
   r = await validar('traducir', caso('en_igual'));
   ver('traducir fiel: nada en rojo', r.respuesta.modo === 'traducir' && r.respuesta.control.rojas === 0);
   r = await validar('traducir', { idioma: 'en', cambiar: cv => { cv.sections = cv.sections.filter(s => s[0] !== 'PROJECTS'); } });

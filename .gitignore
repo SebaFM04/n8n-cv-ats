@@ -35,3 +35,5 @@ pruebas/claude_falso/ultima_llamada.json
 no_actualizar.txt
 VERSION
 prueba_salida/
+_site/
+prueba_demo/

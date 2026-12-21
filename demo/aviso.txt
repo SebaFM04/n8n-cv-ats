@@ -1,0 +1,24 @@
+Desarrollador/a Backend .NET Jr.
+Empresa Inventada S.A.
+
+Somos un equipo de producto que hace software de turnos y pagos para clínicas. Buscamos una persona con ganas de crecer en backend, que ya haya trabajado en un equipo de desarrollo aunque sea en una pasantía.
+
+Qué vas a hacer:
+- Desarrollar y mantener APIs REST con C# y ASP.NET Core.
+- Escribir consultas y procedimientos almacenados en SQL Server.
+- Escribir pruebas unitarias y participar en las revisiones de código.
+- Trabajar con Scrum en un equipo de seis personas.
+
+Qué pedimos:
+- C# y .NET.
+- SQL Server.
+- Git.
+- 2 años de experiencia en desarrollo.
+- Inglés intermedio.
+
+Suma si conocés:
+- Docker y Azure.
+- CI/CD con GitHub Actions.
+- Angular.
+
+Modalidad híbrida en Buenos Aires, lunes a viernes.

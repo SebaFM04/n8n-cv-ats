@@ -7,7 +7,7 @@ name: CI y release
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'LICENSE']
+    paths-ignore: ['**.md', 'LICENSE', 'docs/**', 'demo/**', '.github/workflows/demo.yml']
   pull_request:
   workflow_dispatch:
     inputs:
@@ -68,6 +68,9 @@ jobs:
 
       - name: Control anti-invento (banco de trampas)
         run: node pruebas/probar_validador.js
+
+      - name: Demo web (se arma y detecta las trampas)
+        run: node demo/armar.js prueba_demo
 
       - name: Nodos de entrada y validación (sin n8n)
         run: node pruebas/probar_nodos.js

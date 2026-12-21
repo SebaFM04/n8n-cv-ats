@@ -413,7 +413,7 @@ const { validarCv, terminosAjenos } = (() => {
         const texto = textoItem(x);
         const mejor = mismoIdioma ? [...libres].map(y => [igualA(textoItem(y), texto) ? 2 : parecido(textoItem(y), texto), y]).sort((a, b) => b[0] - a[0])[0]
           : fuentes[k] && [1, fuentes[k]];
-        const par = mejor && mejor[0] >= 0.35 ? mejor[1] : null;
+        const par = mejor && (mejor[0] >= 0.35 || donde === 'Titular') ? mejor[1] : null; // titular hay uno solo
         if (par) libres.delete(par);
         const estado = !par ? 'nueva' : igualA(textoItem(par), texto) ? 'igual' : 'reescrita';
         cambios.push({ donde, estado, tipo: x[0], adaptado: texto, fuente: par ? textoItem(par) : '' });

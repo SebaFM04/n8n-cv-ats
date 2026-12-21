@@ -52,6 +52,8 @@ c = cambios(buscar('vinetas'));
 probar('viñetas reescritas: cada una con la suya', cuantas(c, 'reescrita') === 3 && !cuantas(c, 'nueva') && !cuantas(c, 'omitida') && c.filter(x => x.estado === 'reescrita').every(x => x.adaptado.match(/NUnit|Angular|SQL Server/)[0] === x.fuente.match(/NUnit|Angular|SQL Server/)[0]), c);
 c = cambios(buscar('sin_vineta'));
 probar('viñeta omitida: aparece', cuantas(c, 'omitida') === 1, c);
+c = cambios({ cambiar: cv => { cv.headline = 'Backend .NET y SQL Server'; } });
+probar('titular reescrito entero: se compara con el tuyo', cuantas(c, 'reescrita') === 1 && !cuantas(c, 'nueva'), c);
 c = cambios(buscar('logro'));
 probar('viñeta inventada: queda sin par', cuantas(c, 'nueva') === 1, c);
 c = cambios(buscar('en_igual'));

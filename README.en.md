@@ -1,19 +1,50 @@
-# ATS-ready CV with n8n
+# n8n-ats-Passthrough
 
 *[Versión en español](README.md)*
 
-An [n8n](https://n8n.io) workflow that runs on your PC and helps you apply for jobs:
+**Tailors your CV to each job posting with Claude, then checks, without AI, that nothing was made up.** It runs on your PC with [n8n](https://n8n.io).
+
+### [Try the demo in your browser](https://sebafm04.github.io/n8n-cv-ats/) (in Spanish)
+
+Nothing to install: slip a lie into a CV and see what the check does.
+
+![Walkthrough: paste the posting, tailor, check, see what changed, fix and download](docs/demo.gif)
+
+*The person and the company are made up. The lies in steps 3 and 5 were added on purpose, to show the check.*
+
+[What it does](#what-it-does) · [Made-up content check](#made-up-content-check) · [Installation](#installation) · [Usage](#usage) · [Architecture (in Spanish)](ARQUITECTURA.md) · [For developers](#for-developers)
+
+## What it does
 
 1. **Detects which ATS a job posting uses** (Workday, Greenhouse, Lever, SuccessFactors, Teamtailor, HiringRoom and about 25 more), or whether it is posted on a job board such as LinkedIn or Computrabajo.
 2. **Tailors your CV to that posting with Claude**, and then **checks what the AI returned** against your CV, without using AI: it restores dates and companies, removes made-up jobs and projects and flags anything your CV does not back up. [What it catches and what it doesn't](#made-up-content-check).
 3. **Generates the CV as ATS-friendly PDF and DOCX**: one column, no tables or images, embedded fonts and selectable text.
 4. **Writes a report** with the detected ATS, the evidence behind it, which keywords from the posting you cover, which ones you lack and which terms to check by hand.
 
-It also converts your Markdown CV to PDF and DOCX without using AI.
+It also translates your CV into English, and imports it or converts it between PDF, DOCX, LaTeX, text and Markdown without using AI.
+
+| Made-up content, flagged | What changed, line by line | The PDF, before you download it |
+|---|---|---|
+| ![Alerts from the check](docs/control.png) | ![Comparison with the original CV](docs/cambios.png) | ![PDF preview](docs/vista.png) |
 
 > **Language:** the web page, the messages and the reports are in Spanish. The tailored CV is written in Spanish or English, following the posting or your choice. The plain conversion keeps whatever language your CV is in.
 
 > Runs on Windows 10 or 11. To tailor the CV you need one of these: **Claude Code** with your own Claude subscription (Pro or Max), or an **Anthropic API key** (get one at [console.anthropic.com](https://console.anthropic.com)). ATS detection and conversion do not use AI.
+
+## Made-up content check
+
+Claude is told not to add anything, but the workflow does not rely on that: it compares every job, degree and project with the ones in your CV, using fixed rules ([`scripts/validador.js`](scripts/validador.js)).
+
+| What it does | With what |
+|---|---|
+| **Restores it** | Companies, institutions and dates. Also job titles, degrees and project names, if the CV stays in the same language |
+| **Removes it and tells you** | Jobs, degrees and projects that are not in your CV |
+| **Flags it in red** | Technologies missing from your CV, years of experience and numbers without support (also written as words), changed language levels, seniority or degrees you don't have, made-up courses, and jobs or degrees of yours that are missing |
+| **Leaves it for you to check** | Technologies moved from one entry to another, verbs such as "led" or "coordinated", omitted projects and translated job titles |
+
+The keywords stored in the PDF and DOCX metadata are built by code, only from what is in your CV.
+
+**What it does not catch:** an exaggerated sentence made of words that are already in your CV ("extensive command of C#"), or a change of meaning with the same words. You have to read for that. The test bank ([`pruebas/trampas.js`](pruebas/trampas.js)) has 42 altered CVs it must catch, 15 legitimate ones it must not flag in red and 3 cases it is known to miss.
 
 ## Installation
 
@@ -82,21 +113,6 @@ Phone · email · [linkedin.com/in/user](https://www.linkedin.com/in/user/)
 5. When it finishes, the page shows the result, a **preview** of the PDF and buttons to download each format and the report. Everything is also saved in `salidas\<date>_<time>_<company>_<role>\` (conversions go to `salidas\<date>_<time>_CV_convertido\`).
 
 **Before sending the CV, check the "Revisar antes de mandar" (review before sending) section** and read the whole CV.
-
-### Made-up content check
-
-Claude is told not to add anything, but the workflow does not rely on that: it compares every job, degree and project with the ones in your CV, using fixed rules ([`scripts/validador.js`](scripts/validador.js)).
-
-| What it does | With what |
-|---|---|
-| **Restores it** | Companies, institutions and dates. Also job titles, degrees and project names, if the CV stays in the same language |
-| **Removes it and tells you** | Jobs, degrees and projects that are not in your CV |
-| **Flags it in red** | Technologies missing from your CV, years of experience and numbers without support (also written as words), changed language levels, seniority or degrees you don't have, made-up courses, and jobs or degrees of yours that are missing |
-| **Leaves it for you to check** | Technologies moved from one entry to another, verbs such as "led" or "coordinated", omitted projects and translated job titles |
-
-The keywords stored in the PDF and DOCX metadata are built by code, only from what is in your CV.
-
-**What it does not catch:** an exaggerated sentence made of words that are already in your CV ("extensive command of C#"), or a change of meaning with the same words. You have to read for that. The test bank ([`pruebas/trampas.js`](pruebas/trampas.js)) has 42 altered CVs it must catch, 15 legitimate ones it must not flag in red and 3 cases it is known to miss.
 
 ### What changed, and fixing a version
 
@@ -277,7 +293,7 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 - **Made-up content check**: `node pruebas\probar_validador.js` runs the test bank (`-v` shows every alert).
 - **Nodes**: `node pruebas\probar_nodos.js` runs the entry nodes and the validation node in memory, and checks that no webhook answers without the local key.
 - **Built workflow**: `node pruebas\verificar_workflow.js` checks that every node's code compiles and that the connections are valid.
-- **Without a browser**: the page calls `POST /webhook/cv/procesar` (multipart with `modo` = `detectar`, `adaptar`, `convertir`, `traducir` or `ordenar`, `motor` = `claude_code` or `api`, `idioma` = `auto`, `es` or `en`, `url`, `aviso` (pasted text, with optional `puesto` and `empresa`), `notas` and the files `oferta` and `cv`) and gets JSON back. For example:
+- **Without a browser**: the page calls `POST /webhook/cv/procesar` (multipart with `modo` = `detectar`, `adaptar`, `convertir`, `traducir`, `ordenar` or `regenerar`, `motor` = `claude_code` or `api`, `idioma` = `auto`, `es` or `en`, `url`, `aviso` (pasted text, with optional `puesto` and `empresa`), `notas` and the files `oferta` and `cv`) and gets JSON back. For example:
   ```
   curl -X POST "http://localhost:5678/webhook/cv/procesar?t=KEY" -F modo=detectar -F url=https://jobs.lever.co/company/123
   ```
@@ -287,11 +303,14 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 
 ### Structure
 
+How the pieces fit together, and why, is in [ARQUITECTURA.md](ARQUITECTURA.md) (in Spanish).
+
 | Path | Purpose |
 |---|---|
 | `web\index.html` | The web page (served by n8n at `/webhook/cv`) |
 | `fuente_workflow\` | Code of the workflow nodes and `assemble.py`, which builds the workflow |
 | `scripts\ats_detector.js` | ATS and job board detection, and each one's profile |
+| `scripts\validador.js` | Made-up content check: compares the tailored CV with yours |
 | `scripts\cobertura.js` | Posting keywords and how many your CV covers |
 | `scripts\idioma.js` | Posting language and the language rules for Claude |
 | `scripts\md_parser.js`, `md_a_cvjson.js` | Turn the Markdown CV into the intermediate `cv.json` format |
@@ -306,6 +325,7 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 | `actualizar.ps1` | Downloads and installs the latest release |
 | `requirements.txt`, `scripts\dependencias.py` | Python libraries with their tested versions, and the check that they are installed |
 | `.github\` | Tests, releases and version calculation |
+| `demo\` | The web demo; `demo\armar.js` builds it with the real scripts |
 | `cv_ejemplo.md` | Sample CV with made-up data |
 | `pruebas\` | Fake APIs, detection tests and the list of test postings |
 | `salidas\` | One folder per application (not committed to git) |

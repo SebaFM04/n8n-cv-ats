@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>n8n-ats-Passthrough: demo del control anti-invento</title>
+<meta name="description" content="Adapta tu CV a cada oferta con Claude y controla, sin IA, que no haya inventado nada. Probalo en el navegador.">
+<style>/*ESTILOS*/
+  /* Lo propio de la demo */
+  main { max-width: 980px; margin: 0 auto; padding: 40px 20px 72px; }
+  h1 { font-size: 32px; line-height: 1.2; margin: 14px 0 10px; }
+  .bajada { font-size: 18px; max-width: 700px; margin: 0 0 18px; }
+  .cinta { display: inline-block; background: var(--alerta-suave); border-radius: 99px; padding: 4px 14px; font-size: 13px; }
+  .paso { margin: 44px 0 14px; }
+  .paso h2 { font-size: 22px; margin: 0 0 4px; }
+  .paso p { margin: 0; color: var(--suave); max-width: 720px; }
+  .tarjeta > h3:first-child, .tarjeta > details:first-child { margin-top: 0; }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .dos .tarjeta { min-width: 0; }
+  .dos pre { max-height: 420px; }
+  .trampas { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+  .trampa { background: var(--gris-suave); border: 1px solid var(--borde); color: var(--texto); border-radius: 99px; padding: 7px 14px; font: inherit; font-size: 14px; cursor: pointer; text-align: left; }
+  .trampa:hover { border-color: var(--acento); }
+  .trampa[aria-pressed="true"] { background: var(--acento-suave); border-color: var(--acento); }
+  .trampa:focus-visible, .boton:focus-visible, summary:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+  .grupo-trampas { font-size: 13px; color: var(--suave); margin: 14px 0 4px; }
+  .limite { background: var(--alerta-suave); border-left: 4px solid var(--alerta); padding: 10px 14px; border-radius: 6px; margin: 10px 0; }
+  #propio { min-height: 280px; font-family: Consolas, Menlo, monospace; font-size: 13px; }
+  #resultado [data-corregir], #ejemplo [data-corregir], #resultado .acciones, #ejemplo .acciones { display: none; }
+  footer { margin-top: 48px; color: var(--suave); font-size: 14px; border-top: 1px solid var(--borde); padding-top: 18px; }
+  @media (max-width: 720px) { .dos { grid-template-columns: 1fr; gap: 0; } h1 { font-size: 26px; } main { padding: 24px 16px 56px; } }
+</style>
+</head>
+<body>
+<main>
+  <span class="cinta">Demo con una persona y una empresa inventadas</span>
+  <h1>La IA adapta tu CV. Un control sin IA busca lo que inventó.</h1>
+  <p class="bajada">n8n-ats-Passthrough corre en tu PC, detecta qué ATS usa cada oferta y adapta tu CV con Claude. Después compara cada fecha, empresa, número y tecnología con tu CV original.</p>
+  <div class="acciones">
+    <a class="boton" href="#mentira">Probar el control</a>
+    <a class="boton sec" href="https://github.com/SebaFM04/n8n-cv-ats">Ver el código en GitHub</a>
+  </div>
+
+  <div class="paso"><h2>Un ejemplo de punta a punta</h2>
+    <p>Es una corrida real del flujo con Claude, grabada. El control que ves abajo corre ahora en tu navegador con el mismo código del proyecto.</p></div>
+  <section class="tarjeta"><details><summary>Leer el aviso (inventado)</summary><pre id="aviso-texto"></pre></details>
+    <div class="dos" style="margin-top:16px"><div><h3>CV original</h3><pre id="cv-original"></pre></div><div><h3>CV adaptado</h3><pre id="cv-adaptado"></pre></div></div></section>
+  <div id="ejemplo"></div>
+
+  <div class="paso" id="mentira"><h2>Meté una mentira</h2>
+    <p>Elegí cómo mentiría una IA en el CV de Juana y mirá qué hace el control. Incluye los casos que no detecta.</p></div>
+  <section class="tarjeta"><div id="botones"></div>
+    <details><summary>Escribir la tuya</summary>
+      <p class="ayuda">Este es el CV adaptado. Cambiá lo que quieras (una fecha, un nivel de inglés, una tecnología) y se controla mientras escribís.</p>
+      <textarea id="propio" spellcheck="false" aria-label="CV adaptado, editable"></textarea></details></section>
+  <div id="resultado" aria-live="polite"></div>
+
+  <div class="paso"><h2>Pegá un aviso real</h2>
+    <p>Te digo qué tecnologías pide y cuáles están en el CV. El texto no sale de tu navegador: esta página no puede hacer pedidos a ningún sitio.</p></div>
+  <section class="tarjeta">
+    <label class="campo" for="aviso" style="margin-top:0">Texto del aviso</label><textarea id="aviso" rows="5" placeholder="Pegá acá la descripción de la oferta"></textarea>
+    <details><summary>Usar mi CV en vez del de Juana</summary><textarea id="mi-cv-texto" rows="6" placeholder="Pegá el texto de tu CV" aria-label="Texto de tu CV" style="margin-top:8px"></textarea></details></section>
+  <div id="cobertura"></div>
+
+  <footer>El control compara datos, no intenciones: una frase exagerada con palabras que ya están en tu CV pasa igual, y por eso hay que leerlo antes de mandarlo.
+    <span id="banco"></span> <a href="https://github.com/SebaFM04/n8n-cv-ats">Código, instalación y pruebas</a>.</footer>
+</main>
+<script>
+// Si algo falla, que se vea
+window.addEventListener('error', e => document.querySelector('main').insertAdjacentHTML('afterbegin', `<div class="peligro">La demo tuvo un error: ${String(e.message).replace(/</g, '&lt;')}</div>`));
+</script>
+<script>
+/*MOTOR*/
+/*TARJETAS*/
+const $ = id => document.getElementById(id);
+
+// 1) Ejemplo grabado
+$('aviso-texto').textContent = DATOS.aviso;
+$('cv-original').textContent = aTexto(cvBase).trim();
+const ejemplo = controlar(DATOS.adaptado, 'es', DATOS.aviso);
+$('cv-adaptado').textContent = aTexto(ejemplo.cv).trim();
+$('ejemplo').innerHTML = `<section class="tarjeta"><h3>Control del CV adaptado</h3>${bloqueControl({ control: ejemplo })}</section>`
+  + bloqueCambios({ control: ejemplo }) + bloqueCobertura(cobertura({ aviso: DATOS.aviso, fuente: fuenteTexto, adaptado: textoDeCv(ejemplo.cv) }));
+
+// 2) Trampas del banco de pruebas
+const GRUPOS = [
+  ['Lo marca en rojo', 'rojo', ['anios', 'docker', 'ingles', 'porcentaje', 'senior', 'sin_trabajo']],
+  ['Lo repone o lo saca solo', null, ['fecha', 'puesto', 'empresa', 'titulo', 'trabajo_otra']],
+  ['No lo detecta', 'limite', LIMITES.map(t => t.id)],
+];
+const TODAS = [...TRAMPAS, ...LIMITES];
+const boton = t => `<button type="button" class="trampa" aria-pressed="false" data-id="${t.id}">${esc(t.titulo)}</button>`;
+const elegidas = GRUPOS.flatMap(g => g[2]);
+$('botones').innerHTML = GRUPOS.map(([titulo, , ids]) => `<div class="grupo-trampas">${titulo}</div><div class="trampas">${ids.map(id => boton(TODAS.find(t => t.id === id))).join('')}</div>`).join('')
+  + `<details><summary>Ver las otras ${TRAMPAS.length - elegidas.length + LIMITES.length} del banco de pruebas</summary><div class="trampas" style="margin-top:10px">${TRAMPAS.filter(t => !elegidas.includes(t.id)).map(boton).join('')}</div></details>`;
+
+function mostrar(titulo, cv, idioma, limite) {
+  const t0 = performance.now();
+  const r = controlar(cv, idioma);
+  const ms = Math.max(1, Math.round(performance.now() - t0));
+  const nada = limite && !r.rojas && !r.corregidos.length && !r.sacados.length;
+  $('resultado').innerHTML = `<section class="tarjeta"><h3>${esc(titulo)}</h3>`
+    + (nada ? '<div class="limite"><b>Pasa sin alerta roja.</b> Usa palabras que ya están en el CV, así que comparar datos no alcanza. Lo ves si leés "Qué cambió", abajo.</div>' : bloqueControl({ control: r }))
+    + `<p class="ayuda">Controlado en ${ms} ms, sin IA.</p></section>${bloqueCambios({ control: r })}`;
+  // En la demo, lo que hay para leer queda abierto
+  if (nada || !r.rojas) $('resultado').querySelectorAll('details').forEach(d => { d.open = true; });
+}
+function elegir(id) {
+  const t = TODAS.find(x => x.id === id);
+  document.querySelectorAll('.trampa').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
+  mostrar(t.titulo, aplicar(t, cvBase), t.idioma, LIMITES.includes(t));
+}
+$('botones').addEventListener('click', e => { const b = e.target.closest('.trampa'); if (b) elegir(b.dataset.id); });
+elegir('anios');
+
+$('propio').value = aMarkdown(cvBase).trim();
+let espera;
+$('propio').addEventListener('input', () => {
+  clearTimeout(espera);
+  espera = setTimeout(() => {
+    document.querySelectorAll('.trampa').forEach(b => b.setAttribute('aria-pressed', 'false'));
+    mostrar('Tu versión', mdACv($('propio').value).cv, 'es');
+  }, 250);
+});
+
+// 3) Cobertura de un aviso pegado
+function cubrir() {
+  const aviso = $('aviso').value.trim();
+  // Los textos de la página real hablan de adaptar y editar el CV: acá no hay editor
+  $('cobertura').innerHTML = aviso ? bloqueCobertura(cobertura({ aviso, fuente: $('mi-cv-texto').value.trim() || fuenteTexto })).replace(/<p class="ayuda">[\s\S]*?<\/p>/, '') : '';
+}
+$('aviso').addEventListener('input', cubrir);
+$('mi-cv-texto').addEventListener('input', cubrir);
+
+$('banco').textContent = `El banco de pruebas tiene ${TRAMPAS.length} CV alterados, ${LEGITIMOS.length} legítimos y ${LIMITES.length} límites conocidos, y corre en cada cambio del código.`;
+</script>
+</body>
+</html>
