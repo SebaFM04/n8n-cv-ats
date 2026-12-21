@@ -1,0 +1,3 @@
+# Librerias de Python que usa el proyecto, con las versiones probadas
+reportlab==5.1.3
+pypdfium2==5.16.0

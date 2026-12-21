@@ -24,7 +24,7 @@ It also converts your Markdown CV to PDF and DOCX without using AI.
 
 ## Your CV
 
-The workflow uses **`cv_maestro.md`**, your CV in Markdown. If it does not exist, the installer copies `cv_ejemplo.md` to that name so you can replace the data with yours.
+The workflow uses **`cv_maestro.md`**, your CV in Markdown. If it does not exist, the installer copies `cv_ejemplo.md` to that name so you can replace the data with yours. While it is still the sample CV you can't tailor or translate it, so nobody sends Juana Ejemplo's CV by mistake.
 
 The easiest way is to edit it from the page, in **Editar mi CV** (edit my CV): a form with your details, each section and its entries (jobs, projects, studies, skills), where you add, change, delete and reorder with buttons. The **Markdown** tab shows the same CV as text. Every time you save, the previous version is kept in `historial_cv\` in case you want to go back. You can also edit the `.md` with any text editor.
 
@@ -197,6 +197,7 @@ Each person uses their own Claude Code and their own account. This project does 
 Every time you open `iniciar_n8n.bat`, it checks [Releases](https://github.com/SebaFM04/n8n-cv-ats/releases) for a new version. If there is one, it downloads it, installs it and re-imports the workflow before starting n8n. It can take up to a minute. Without internet, it keeps the version you have.
 
 - **It does not touch** your `cv_maestro.md`, the `salidas\` folder or your API key (which lives inside n8n).
+- **If something fails**, it goes back to the version you had and tries again next time.
 - **To turn it off**, create an empty file named `no_actualizar.txt` in the project folder.
 - **If you cloned with git**, it does not update itself: use `git pull`.
 - If you edited any project file other than your CV, the update overwrites it.
@@ -207,7 +208,7 @@ Every time you open `iniciar_n8n.bat`, it checks [Releases](https://github.com/S
 2. Go to **Overview > Credentials > Anthropic API**.
 3. Paste your key in **Value** (the **Name** field must say `x-api-key`) and save.
 
-The key is stored encrypted inside n8n, never in the project folder.
+The key is stored encrypted inside n8n, never in the project folder. If you run `instalar.bat` again, press Enter when it asks and the one you already had stays.
 
 ## Change the model
 
@@ -249,6 +250,8 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 - **Posting download**: `node pruebas\probar_descarga.js` starts a local server with sample pages (static, JavaScript-loaded and anti-bot) and tests `scripts\descargar_pagina.js` without internet.
 - **Claude Code mode without using your plan**: `node pruebas\probar_claude_code.js` tests `scripts\claude_code.js` with a fake Claude Code (`pruebas\claude_falso\`). To use it with n8n, set `CV_CLAUDE_BIN` to the path of `pruebas\claude_falso\claude.cmd` before starting it.
 - **Formats and import**: `node pruebas\probar_formatos.js` creates TeX, TXT, MD, PDF and DOCX from the sample CV, imports them back and checks that no word is missing or added (also with your `cv_maestro.md` if it exists, without printing it). It also tests the preview and that broken files are rejected.
+- **Updater**: `powershell -ExecutionPolicy Bypass -File pruebas\probar_actualizador.ps1` tests all of `actualizar.ps1` in a temporary folder, with a local zip and a fake n8n: that it updates, leaves your CV alone and rolls back if something fails.
+- **Entry nodes**: `node pruebas\probar_nodos.js` runs the first workflow nodes in memory.
 - **Built workflow**: `node pruebas\verificar_workflow.js` checks that every node's code compiles and that the connections are valid.
 - **Without a browser**: the page calls `POST /webhook/cv/procesar` (multipart with `modo` = `detectar`, `adaptar`, `convertir`, `traducir` or `ordenar`, `motor` = `claude_code` or `api`, `idioma` = `auto`, `es` or `en`, `url`, `notas` and the files `oferta` and `cv`) and gets JSON back. For example:
   ```
@@ -275,6 +278,7 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 | `scripts\descargar_pagina.js` | Downloads the posting from the URL; if it loads with JavaScript, opens it with headless Edge or Chrome |
 | `instalar.bat`, `instalar.ps1`, `iniciar_n8n.bat` | Installation and startup |
 | `actualizar.ps1` | Downloads and installs the latest release |
+| `requirements.txt`, `scripts\dependencias.py` | Python libraries with their tested versions, and the check that they are installed |
 | `.github\` | Tests, releases and version calculation |
 | `cv_ejemplo.md` | Sample CV with made-up data |
 | `pruebas\` | Fake APIs, detection tests and the list of test postings |

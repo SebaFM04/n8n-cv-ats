@@ -45,7 +45,8 @@ jobs:
       - name: Instalar dependencias
         run: |
           npm ci
-          python -m pip install --quiet reportlab pypdfium2
+          python -m pip install --quiet -r requirements.txt
+          python scripts/dependencias.py
           if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get install -y -qq fonts-liberation; fi
 
       - name: Nada privado en el repo
@@ -64,6 +65,14 @@ jobs:
 
       - name: Descarga de ofertas (servidor local)
         run: node pruebas/probar_descarga.js
+
+      - name: Nodos de entrada (sin n8n)
+        run: node pruebas/probar_nodos.js
+
+      - name: Actualizador (zip local y n8n simulado)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File pruebas\probar_actualizador.ps1
 
       - name: Editor del CV (formulario y Markdown)
         run: node pruebas/probar_editor_cv.js

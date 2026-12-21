@@ -13,24 +13,58 @@ if (Test-Path "$Proj\no_actualizar.txt") { exit 0 }
 $actual = ''
 if (Test-Path "$Proj\VERSION") { $actual = (Get-Content "$Proj\VERSION" -Raw).Trim() }
 
-try {
-    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    $rel = Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/latest" -Headers @{ 'User-Agent' = 'n8n-cv-ats' } -TimeoutSec 15
-} catch {
-    Write-Host 'No pude buscar actualizaciones (¿sin internet?). Sigo con la versión que tenés.'
-    exit 0
+$zipLocal = $env:CV_ACTUALIZAR_ZIP   # solo para pruebas\probar_actualizador.ps1: usa este zip en vez de GitHub
+if ($zipLocal) {
+    $nueva = [string]$env:CV_ACTUALIZAR_VERSION
+} else {
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        $rel = Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/latest" -Headers @{ 'User-Agent' = 'n8n-cv-ats' } -TimeoutSec 15
+    } catch {
+        Write-Host 'No pude buscar actualizaciones (¿sin internet?). Sigo con la versión que tenés.'
+        exit 0
+    }
+    $nueva = [string]$rel.tag_name
 }
-$nueva = [string]$rel.tag_name
 if (-not $Forzar -and $nueva -eq $actual) { Write-Host "Versión al día ($actual)."; exit 0 }
-$zip = $rel.assets | Where-Object { $_.name -eq 'n8n-cv-ats.zip' } | Select-Object -First 1
-if (-not $zip) { exit 0 }
+if (-not $zipLocal) {
+    $zip = $rel.assets | Where-Object { $_.name -eq 'n8n-cv-ats.zip' } | Select-Object -First 1
+    if (-not $zip) { exit 0 }
+}
+
+$py = 'python'
+if (Test-Path "$Proj\python_path.txt") { $py = (Get-Content "$Proj\python_path.txt" -Raw).Trim().Trim('"') }
+
+# Arma el flow, lo importa en n8n y lo publica (n8n está apagado: este script corre antes de arrancarlo)
+function Cargar-Flow {
+    & $py "$Proj\fuente_workflow\assemble.py" "$Proj\workflow_cv_ats.json" | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw 'no pude armar el workflow' }
+    $env:NODES_EXCLUDE = '[]'
+    $env:N8N_RESTRICT_FILE_ACCESS_TO = $Proj
+    $env:N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS = 'false'
+    $env:N8N_DIAGNOSTICS_ENABLED = 'false'
+    & n8n.cmd import:workflow --input="$Proj\workflow_cv_ats.json" | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'n8n no pudo importar el workflow' }
+    & n8n.cmd publish:workflow --id=cvAtsWorkflow001 | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'n8n no pudo publicar el workflow' }
+}
+
+function Instalar-LibreriasNode {
+    Push-Location $Proj
+    try { & npm.cmd install --omit=dev --no-audit --no-fund | Out-Null; if ($LASTEXITCODE -ne 0) { throw 'falló npm install' } } finally { Pop-Location }
+}
 
 $desde = if ($actual) { $actual } else { 'una versión sin número' }
 Write-Host "Hay una versión nueva: $nueva (tenés $desde). Actualizando..." -ForegroundColor Cyan
 $tmp = Join-Path $env:TEMP ('cv-ats-' + [Guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $tmp | Out-Null
+$pisados = @()      # archivos que ya estaban: su copia queda en $tmp\antes
+$agregados = @()    # archivos que trajo la versión nueva
+$nodeCambio = $false
+$tocoFlow = $false
 try {
-    Invoke-WebRequest $zip.browser_download_url -OutFile "$tmp\paquete.zip" -UseBasicParsing -TimeoutSec 300
+    if ($zipLocal) { Copy-Item $zipLocal "$tmp\paquete.zip" }
+    else { Invoke-WebRequest $zip.browser_download_url -OutFile "$tmp\paquete.zip" -UseBasicParsing -TimeoutSec 300 }
     Expand-Archive "$tmp\paquete.zip" "$tmp\x"
     $src = Join-Path "$tmp\x" 'n8n-cv-ats'
     if (-not (Test-Path "$src\VERSION")) { throw 'el paquete descargado no tiene el archivo VERSION' }
@@ -38,46 +72,58 @@ try {
     $antesPkg = if (Test-Path "$Proj\package.json") { (Get-FileHash "$Proj\package.json").Hash } else { '' }
     # Lo tuyo no se pisa nunca
     $propios = @('cv_maestro.md', 'python_path.txt', 'workflow_cv_ats.json', 'salidas', 'no_actualizar.txt', 'VERSION', 'node_modules', 'historial_cv', 'ats_propios.json', 'importados')
-    Get-ChildItem $src -Recurse -File | ForEach-Object {
-        $relativo = $_.FullName.Substring($src.Length + 1)
-        if ($propios -contains $relativo.Split('\')[0]) { return }
-        if ($relativo -eq 'pruebas\respuesta_claude_local.json') { return }
+    foreach ($archivo in Get-ChildItem $src -Recurse -File) {
+        $relativo = $archivo.FullName.Substring($src.Length + 1)
+        if ($propios -contains $relativo.Split('\')[0]) { continue }
+        if ($relativo -eq 'pruebas\respuesta_claude_local.json') { continue }
         $destino = Join-Path $Proj $relativo
+        if (Test-Path $destino) {
+            $copia = Join-Path "$tmp\antes" $relativo
+            New-Item -ItemType Directory -Force -Path (Split-Path $copia) | Out-Null
+            Copy-Item $destino $copia -Force
+            $pisados += $relativo
+        } else { $agregados += $relativo }
         New-Item -ItemType Directory -Force -Path (Split-Path $destino) | Out-Null
-        Copy-Item $_.FullName $destino -Force
+        Copy-Item $archivo.FullName $destino -Force
     }
 
     if ((Get-FileHash "$Proj\package.json").Hash -ne $antesPkg) {
         Write-Host 'Actualizando librerías de Node...'
-        Push-Location $Proj; try { & npm.cmd install --omit=dev --no-audit --no-fund | Out-Null } finally { Pop-Location }
+        $nodeCambio = $true
+        Instalar-LibreriasNode
     }
 
-    # Rearmar y reimportar el flow (n8n está apagado: este script corre antes de arrancarlo)
-    $py = 'python'
-    if (Test-Path "$Proj\python_path.txt") { $py = (Get-Content "$Proj\python_path.txt" -Raw).Trim().Trim('"') }
-    & $py "$Proj\fuente_workflow\assemble.py" "$Proj\workflow_cv_ats.json"
-    if ($LASTEXITCODE -ne 0) { throw 'no pude armar el workflow' }
-    # Desde la v1.6.0: pypdfium2 para la vista previa del PDF e importar el CV desde un PDF
-    & $py -c "import pypdfium2" 2>$null
+    # Librerías de Python: dependencias.py avisa por stdout. Acá no hay que usar "2>": con ErrorActionPreference = Stop,
+    # PowerShell 5.1 convierte cualquier línea de stderr en una excepción (así se cortaba la v1.6.0).
+    & $py "$Proj\scripts\dependencias.py" | Out-Host
     if ($LASTEXITCODE -ne 0) {
-        Write-Host 'Instalando pypdfium2 (vista previa del PDF)...'
-        & $py -m pip install --user --quiet pypdfium2 | Out-Null
-        if ($LASTEXITCODE -ne 0) { Write-Host 'AVISO: no se pudo instalar pypdfium2: no vas a tener vista previa del PDF.' -ForegroundColor Yellow }
+        Write-Host 'Instalando las librerías de Python que faltan...'
+        & $py -m pip install --user --quiet -r "$Proj\requirements.txt" | Out-Host
+        & $py "$Proj\scripts\dependencias.py" | Out-Host
+        if ($LASTEXITCODE -eq 2) { throw 'no pude instalar reportlab, que genera el PDF' }
+        if ($LASTEXITCODE -ne 0) { Write-Host 'AVISO: faltan librerías. Puede que no tengas vista previa ni importación desde PDF.' -ForegroundColor Yellow }
     }
-    $env:NODES_EXCLUDE = '[]'
-    $env:N8N_RESTRICT_FILE_ACCESS_TO = $Proj
-    $env:N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS = 'false'
-    $env:N8N_DIAGNOSTICS_ENABLED = 'false'
-    & n8n.cmd import:workflow --input="$Proj\workflow_cv_ats.json" | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw 'n8n no pudo importar el workflow nuevo' }
-    & n8n.cmd publish:workflow --id=cvAtsWorkflow001 | Out-Null
+
+    $tocoFlow = $true
+    Cargar-Flow
 
     Copy-Item "$src\VERSION" "$Proj\VERSION" -Force
     Write-Host "Listo: quedó la versión $nueva." -ForegroundColor Green
     exit 10
 } catch {
     Write-Host "La actualización falló: $($_.Exception.Message)" -ForegroundColor Yellow
-    Write-Host 'Sigo con lo que tenés. Si algo no anda, bajá el zip de nuevo desde Releases en GitHub.'
+    # Vuelve todo a la versión anterior, menos este script: si el problema era del actualizador, la próxima vez corre el nuevo
+    try {
+        foreach ($r in $pisados) { if ($r -ne 'actualizar.ps1') { Copy-Item (Join-Path "$tmp\antes" $r) (Join-Path $Proj $r) -Force } }
+        foreach ($r in $agregados) { Remove-Item (Join-Path $Proj $r) -Force -ErrorAction SilentlyContinue }
+        if ($nodeCambio) { Instalar-LibreriasNode }
+        if ($tocoFlow) { Cargar-Flow }
+        $queda = if ($actual) { "la versión $actual" } else { 'la versión que tenías' }
+        Write-Host "Quedó $queda. Pruebo de nuevo la próxima vez que lo abras."
+    } catch {
+        Write-Host "Tampoco pude volver a la versión anterior: $($_.Exception.Message)" -ForegroundColor Red
+        Write-Host 'Bajá el zip desde Releases en GitHub, descomprimilo encima de esta carpeta y corré instalar.bat. Tu CV no se toca.'
+    }
     exit 0
 } finally {
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue

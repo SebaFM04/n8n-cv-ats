@@ -22,7 +22,7 @@ También convierte tu CV en Markdown a PDF y DOCX sin usar IA.
 
 ## Tu CV
 
-El flujo usa **`cv_maestro.md`**, tu CV en formato Markdown. Si no existe, el instalador copia `cv_ejemplo.md` con ese nombre para que reemplaces los datos por los tuyos.
+El flujo usa **`cv_maestro.md`**, tu CV en formato Markdown. Si no existe, el instalador copia `cv_ejemplo.md` con ese nombre para que reemplaces los datos por los tuyos. Mientras siga siendo el de ejemplo no se puede adaptar ni traducir, para que nadie mande por error el CV de Juana Ejemplo.
 
 Lo más fácil es editarlo desde la página, en **Editar mi CV**: un formulario con tus datos, cada sección y sus entradas (trabajos, proyectos, estudios, habilidades), donde agregás, cambiás, borrás y reordenás con botones. La pestaña **Markdown** muestra el mismo CV como texto. Cada vez que guardás, la versión anterior queda en `historial_cv\` por si querés volver atrás. También podés editar el `.md` con cualquier editor de texto.
 
@@ -195,6 +195,7 @@ Cada persona usa su propio Claude Code y su propia cuenta. Este proyecto no comp
 Cada vez que abrís `iniciar_n8n.bat`, se fija si hay una versión nueva en [Releases](https://github.com/SebaFM04/n8n-cv-ats/releases). Si la hay, la baja, la instala y reimporta el flujo antes de arrancar n8n. Puede tardar hasta un minuto. Sin internet, sigue con la versión que tenés.
 
 - **No toca** tu `cv_maestro.md`, la carpeta `salidas\` ni tu API key (que vive dentro de n8n).
+- **Si algo falla**, vuelve sola a la versión que tenías y prueba de nuevo la próxima vez.
 - **Para desactivarlo**, creá un archivo vacío llamado `no_actualizar.txt` en la carpeta del proyecto.
 - **Si clonaste con git** no se actualiza solo: usá `git pull`.
 - Si cambiaste a mano algún archivo del proyecto que no sea tu CV, la actualización lo pisa.
@@ -205,7 +206,7 @@ Cada vez que abrís `iniciar_n8n.bat`, se fija si hay una versión nueva en [Rel
 2. Entrá a **Overview > Credentials > Anthropic API**.
 3. En **Value** pegá tu key (el campo **Name** tiene que decir `x-api-key`) y guardá.
 
-La key queda cifrada dentro de n8n, nunca en la carpeta del proyecto.
+La key queda cifrada dentro de n8n, nunca en la carpeta del proyecto. Si volvés a correr `instalar.bat`, apretá Enter cuando la pida y queda la que ya tenías.
 
 ## Cambiar el modelo
 
@@ -247,6 +248,8 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 - **Descarga de ofertas**: `node pruebas\probar_descarga.js` levanta un servidor local con páginas de ejemplo (estática, con JavaScript y con control anti-bots) y prueba `scripts\descargar_pagina.js` sin internet.
 - **Modo Claude Code sin gastar tu plan**: `node pruebas\probar_claude_code.js` prueba `scripts\claude_code.js` con un Claude Code falso (`pruebas\claude_falso\`). Para usarlo con n8n, definí `CV_CLAUDE_BIN` con la ruta a `pruebas\claude_falso\claude.cmd` antes de iniciarlo.
 - **Formatos e importar**: `node pruebas\probar_formatos.js` genera TeX, TXT, MD, PDF y DOCX del CV de ejemplo, los vuelve a importar y revisa que no falte ni sobre ninguna palabra (también con tu `cv_maestro.md` si existe, sin mostrarlo). Prueba además la vista previa y que rechace archivos rotos.
+- **Actualizador**: `powershell -ExecutionPolicy Bypass -File pruebas\probar_actualizador.ps1` prueba `actualizar.ps1` entero en una carpeta temporal, con un zip local y n8n simulado: que actualice, que no toque tu CV y que vuelva atrás si algo falla.
+- **Nodos de entrada**: `node pruebas\probar_nodos.js` corre en memoria los primeros nodos del flujo.
 - **Workflow armado**: `node pruebas\verificar_workflow.js` revisa que compile el código de cada nodo y que las conexiones estén bien.
 - **Sin navegador**: la página llama a `POST /webhook/cv/procesar` (multipart con `modo` = `detectar`, `adaptar`, `convertir`, `traducir` u `ordenar`, `motor` = `claude_code` o `api`, `idioma` = `auto`, `es` o `en`, `url`, `notas` y los archivos `oferta` y `cv`) y responde JSON. Por ejemplo:
   ```
@@ -273,6 +276,7 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 | `scripts\descargar_pagina.js` | Baja la oferta de la URL; si se carga con JavaScript, la abre con Edge o Chrome sin ventana |
 | `instalar.bat`, `instalar.ps1`, `iniciar_n8n.bat` | Instalación y arranque |
 | `actualizar.ps1` | Baja e instala la última release |
+| `requirements.txt`, `scripts\dependencias.py` | Librerías de Python con su versión probada, y el chequeo de que estén |
 | `.github\` | Pruebas, releases y cálculo de la versión |
 | `cv_ejemplo.md` | CV de ejemplo con datos inventados |
 | `pruebas\` | API simulada, pruebas de detección y lista de ofertas de prueba |

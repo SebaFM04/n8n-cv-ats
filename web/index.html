@@ -187,6 +187,7 @@
           <input type="file" id="archivo-oferta" accept=".html,.htm">
           <span data-texto>O subí la página guardada (.html): solo si la descarga automática falla, por ejemplo si pide iniciar sesión.</span>
         </label>
+        <div class="aviso" id="aviso-archivo" hidden></div>
       </section>
 
       <section id="bloque-cv" hidden>
@@ -625,6 +626,17 @@ function prepararZona(zonaId, inputId) {
     if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; mostrar(); }
   });
 }
+// Con archivo y URL a la vez manda el archivo: que se vea, para no adaptar el CV a la oferta anterior
+function avisarArchivo() {
+  const f = $('archivo-oferta').files[0];
+  const doble = !!f && !!$('url').value.trim();
+  $('aviso-archivo').hidden = !doble;
+  if (doble) $('aviso-archivo').innerHTML = `Voy a leer la oferta de <b>${esc(f.name)}</b>, no de la URL. Si cambiaste de oferta, quitá el archivo.`;
+}
+$('archivo-oferta').addEventListener('change', avisarArchivo);
+$('zona-oferta').addEventListener('drop', () => setTimeout(avisarArchivo));
+$('zona-oferta').addEventListener('click', () => setTimeout(avisarArchivo));
+$('url').addEventListener('input', avisarArchivo);
 prepararZona('zona-oferta', 'archivo-oferta');
 prepararZona('zona-cv', 'archivo-cv');
 
@@ -685,6 +697,8 @@ $('form').addEventListener('submit', async e => {
   const reloj = setInterval(() => { if (modo === m) $('estado').textContent = `${espera}... ${Math.round((Date.now() - inicio) / 1000)} s`; }, 500);
   try {
     mostrarResultado(await pedir(datos), m);
+    // La página guardada ya se usó: si queda cargada, le gana a la URL de la próxima oferta. Al detectar se deja, para adaptar con la misma.
+    if (oferta && m === 'adaptar') $('zona-oferta').querySelector('.quitar')?.click();
     if (convertido) salida(m).querySelector('.resultado').insertAdjacentHTML('afterbegin', `<div class="aviso">Usé <b>${esc(convertido)}</b> convertido a Markdown sin IA.
       Si algo salió raro, importalo en <a href="#mi-cv">Editar mi CV</a>, revisalo y guardalo como tu CV maestro.</div>`);
   } catch (err) {
@@ -992,8 +1006,8 @@ async function abrirEditor() {
     ed.modelo = ModeloCv.mdAModelo(j.md);
     ed.guardado = j.existe ? mdActual() : '';
     ed.cargado = true;
-    $('editor-aviso').innerHTML = j.existe ? ''
-      : '<div class="aviso">Todavía no tenés <b>cv_maestro.md</b>: te muestro el CV de ejemplo. Cambiá los datos por los tuyos y guardá.</div>';
+    $('editor-aviso').innerHTML = j.existe && !j.ejemplo ? ''
+      : '<div class="aviso">Este es el <b>CV de ejemplo</b>, no el tuyo. Tocá <b>Importar CV</b> para cargarlo desde un PDF o un Word, o cambiá los datos acá, y guardá. Hasta entonces no se puede adaptar.</div>';
     dibujarEditor();
   } catch (err) {
     $('editor-form').innerHTML = '';

@@ -1,0 +1,95 @@
+﻿# Prueba actualizar.ps1 entero, sin internet ni n8n: arma una instalación de mentira en una carpeta temporal,
+# le da un zip "nuevo" (CV_ACTUALIZAR_ZIP) y reemplaza n8n, npm y python por simuladores que anotan cómo los llaman.
+# Uso: powershell -NoProfile -ExecutionPolicy Bypass -File pruebas\probar_actualizador.ps1
+$ErrorActionPreference = 'Stop'
+$Raiz = Split-Path $PSScriptRoot
+$T = Join-Path $env:TEMP ('probar-act-' + [Guid]::NewGuid().ToString())
+$script:fallas = 0
+function Ver($nombre, $ok) { if ($ok) { Write-Host "OK    $nombre" } else { Write-Host "FALLA $nombre"; $script:fallas++ } }
+
+$pyReal = 'python'
+if (Test-Path "$Raiz\python_path.txt") { $pyReal = (Get-Content "$Raiz\python_path.txt" -Raw).Trim().Trim('"') }
+$ascii = New-Object Text.ASCIIEncoding
+
+# Copia lo que usa el actualizador
+function Copiar-Proyecto($destino) {
+    New-Item -ItemType Directory -Force $destino | Out-Null
+    foreach ($d in 'fuente_workflow', 'scripts', 'web') { Copy-Item "$Raiz\$d" "$destino\$d" -Recurse }
+    foreach ($a in 'actualizar.ps1', 'package.json', 'requirements.txt', 'cv_ejemplo.md') { Copy-Item "$Raiz\$a" "$destino\$a" }
+}
+
+# Instalación vieja en $T\<caso>\inst y simuladores en $T\<caso>\bin
+function Nuevo-Caso($nombre) {
+    $c = "$T\$nombre"; $inst = "$c\inst"; $bin = "$c\bin"
+    Copiar-Proyecto $inst
+    New-Item -ItemType Directory -Force $bin | Out-Null
+    'v1.0.0' | Set-Content "$inst\VERSION"
+    'mi cv' | Set-Content "$inst\cv_maestro.md"
+    '[]' | Set-Content "$inst\ats_propios.json"
+    'version vieja' | Set-Content "$inst\web\index.html"
+    # Python: dice que falta una librería (también por stderr, como el error real) hasta que se corre pip
+    [IO.File]::WriteAllText("$bin\python_falso.cmd", @"
+@echo off
+echo python %*>>"$c\llamadas.txt"
+echo %*| findstr /c:"-m pip" >nul && (echo listo>"$c\pip.txt" & exit /b 0)
+echo %*| findstr /c:"dependencias.py" >nul && (if exist "$c\pip.txt" (exit /b 0) else (echo Falta pypdfium2& echo Traceback 1>&2& exit /b 1))
+"$pyReal" %*
+"@, $ascii)
+    [IO.File]::WriteAllText("$inst\python_path.txt", "`"$bin\python_falso.cmd`"", $ascii)
+    # n8n: falla una vez si existe falla_<subcomando>.txt
+    [IO.File]::WriteAllText("$bin\n8n.cmd", @"
+@echo off
+echo n8n %1>>"$c\llamadas.txt"
+if "%1"=="import:workflow" if exist "$c\falla_import.txt" (del "$c\falla_import.txt" & exit /b 1)
+if "%1"=="publish:workflow" if exist "$c\falla_publish.txt" (del "$c\falla_publish.txt" & exit /b 1)
+exit /b 0
+"@, $ascii)
+    [IO.File]::WriteAllText("$bin\npm.cmd", "@echo off`r`necho npm %*>>`"$c\llamadas.txt`"`r`nexit /b 0`r`n", $ascii)
+    return $c
+}
+
+function Correr($c) {
+    $antes = $env:PATH
+    $env:PATH = "$c\bin;$antes"; $env:CV_ACTUALIZAR_ZIP = "$T\paquete.zip"; $env:CV_ACTUALIZAR_VERSION = 'v9.9.9'
+    try { & powershell -NoProfile -ExecutionPolicy Bypass -File "$c\inst\actualizar.ps1" | ForEach-Object { Write-Host "        $_" }; return $LASTEXITCODE }
+    finally { $env:PATH = $antes; $env:CV_ACTUALIZAR_ZIP = $null; $env:CV_ACTUALIZAR_VERSION = $null }
+}
+function Leer($a) { if (Test-Path $a) { (Get-Content $a -Raw).Trim() } else { '' } }
+
+try {
+    # Paquete "nuevo": cambia la página, trae un archivo más y un CV que NO tiene que pisar al del usuario
+    Copiar-Proyecto "$T\paq\n8n-cv-ats"
+    $P = "$T\paq\n8n-cv-ats"
+    'version nueva' | Set-Content "$P\web\index.html"
+    'extra' | Set-Content "$P\scripts\archivo_nuevo.txt"
+    'cv ajeno' | Set-Content "$P\cv_maestro.md"
+    Add-Content "$P\actualizar.ps1" '# marca de la version nueva'
+    'v9.9.9' | Set-Content "$P\VERSION"
+    Compress-Archive "$T\paq\n8n-cv-ats" "$T\paquete.zip"
+
+    $c = Nuevo-Caso 'normal'
+    $cod = Correr $c; $ll = Leer "$c\llamadas.txt"
+    Ver 'actualiza y avisa con el código 10' ($cod -eq 10)
+    Ver 'deja la versión nueva y sus archivos' ((Leer "$c\inst\VERSION") -eq 'v9.9.9' -and (Leer "$c\inst\web\index.html") -eq 'version nueva' -and (Test-Path "$c\inst\scripts\archivo_nuevo.txt"))
+    Ver 'instala la librería que falta, aunque Python escriba en stderr' ($ll -match '-m pip install')
+    Ver 'importa y publica el flow' ($ll -match 'n8n import:workflow' -and $ll -match 'n8n publish:workflow')
+    Ver 'no toca el CV ni la lista de ATS' ((Leer "$c\inst\cv_maestro.md") -eq 'mi cv' -and (Leer "$c\inst\ats_propios.json") -eq '[]')
+    Remove-Item "$c\llamadas.txt"
+    $cod = Correr $c
+    Ver 'si ya está al día no hace nada' ($cod -eq 0 -and -not (Test-Path "$c\llamadas.txt"))
+
+    foreach ($paso in 'import', 'publish') {
+        $c = Nuevo-Caso "falla_$paso"
+        'x' | Set-Content "$c\falla_$paso.txt"
+        $cod = Correr $c; $ll = Leer "$c\llamadas.txt"
+        Ver "si falla $paso, vuelve a la versión anterior" ($cod -eq 0 -and (Leer "$c\inst\VERSION") -eq 'v1.0.0' -and (Leer "$c\inst\web\index.html") -eq 'version vieja' -and -not (Test-Path "$c\inst\scripts\archivo_nuevo.txt"))
+        Ver "si falla $paso, vuelve a cargar el flow anterior" (([regex]::Matches($ll, 'n8n import:workflow')).Count -eq 2 -and $ll.EndsWith('n8n publish:workflow'))
+        Ver "si falla $paso, conserva el actualizador nuevo y el CV" ((Leer "$c\inst\actualizar.ps1") -match 'marca de la version nueva' -and (Leer "$c\inst\cv_maestro.md") -eq 'mi cv')
+        $cod = Correr $c
+        Ver "después de fallar $paso, el arranque siguiente actualiza" ($cod -eq 10 -and (Leer "$c\inst\VERSION") -eq 'v9.9.9')
+    }
+} finally {
+    Remove-Item $T -Recurse -Force -ErrorAction SilentlyContinue
+}
+if ($script:fallas) { Write-Host "$($script:fallas) falla(s)"; exit 1 }
+Write-Host 'Todo OK'

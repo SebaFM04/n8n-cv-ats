@@ -63,13 +63,15 @@ if (-not $py) {
 Write-Host "OK: $py"
 # Ruta absoluta para evitar el alias de Python de Microsoft Store
 [IO.File]::WriteAllText("$Proj\python_path.txt", "`"$py`"")
-& $py -m pip install --user --upgrade --quiet reportlab
-if ($LASTEXITCODE -ne 0) { throw "No se pudo instalar reportlab." }
-Write-Host "OK: reportlab"
-# pypdfium2: vista previa del PDF en la página e importar el CV desde un PDF
-& $py -m pip install --user --upgrade --quiet pypdfium2
-if ($LASTEXITCODE -ne 0) { Write-Host "AVISO: no se pudo instalar pypdfium2. Sin él no hay vista previa ni importación desde PDF." -ForegroundColor Yellow }
-else { Write-Host "OK: pypdfium2" }
+# reportlab genera el PDF; pypdfium2 hace la vista previa e importa el CV desde un PDF
+& $py "$Proj\scripts\dependencias.py"
+if ($LASTEXITCODE -ne 0) {
+    & $py -m pip install --user --quiet -r "$Proj\requirements.txt"
+    & $py "$Proj\scripts\dependencias.py"
+}
+if ($LASTEXITCODE -eq 2) { throw "No se pudo instalar reportlab." }
+if ($LASTEXITCODE -ne 0) { Write-Host "AVISO: faltan librerias de Python. Puede que no tengas vista previa ni importacion desde PDF." -ForegroundColor Yellow }
+else { Write-Host "OK: librerias de Python" }
 
 # 3) Libreria docx (para generar el DOCX)
 Paso "Libreria docx"
@@ -88,7 +90,8 @@ if (-not $n8nOk) {
     # Se instala con --ignore-scripts: @confluentinc/kafka-javascript (nodo Kafka, que el flow no usa)
     # no trae binario para Node 26 y, sin Visual Studio, hace fallar toda la instalacion.
     # Despues se corren solo los scripts de los modulos nativos que hacen falta.
-    & npm.cmd install -g n8n --ignore-scripts --no-audit --no-fund --loglevel=error
+    # Version fija: es la que se probo con este flow.
+    & npm.cmd install -g n8n@2.50.12 --ignore-scripts --no-audit --no-fund --loglevel=error
     if ($LASTEXITCODE -ne 0) { throw "Fallo la instalacion de n8n." }
     $n8nDir = Join-Path (& npm.cmd root -g).Trim() 'n8n'
     Instalar-Nativos $n8nDir
@@ -105,17 +108,25 @@ $env:N8N_DIAGNOSTICS_ENABLED = 'false'
 # 5) Credencial de Anthropic
 Paso "API key de Anthropic"
 Write-Host "La key se guarda cifrada dentro de n8n, no en esta carpeta."
-$sec = Read-Host "Pega tu API key (o Enter para cargarla despues desde n8n)" -AsSecureString
+# Si la credencial ya esta en n8n, Enter la deja como esta (solo se mira si existe: no se descifra ni se muestra)
+& n8n.cmd export:credentials --id=anthropicHeaderAuth | Out-Null
+$yaEsta = ($LASTEXITCODE -eq 0)
+$pregunta = if ($yaEsta) { "Ya hay una key cargada. Enter para dejarla como esta, o pega otra" } else { "Pega tu API key (o Enter para cargarla despues desde n8n)" }
+$sec = Read-Host $pregunta -AsSecureString
 $key = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
-if (-not $key) { $key = 'PEGAR_TU_API_KEY_ACA'; Write-Host "Sin key por ahora. Despues la cargas en n8n (ver README.md)." -ForegroundColor Yellow }
-$cred = @(@{ id = 'anthropicHeaderAuth'; name = 'Anthropic API'; type = 'httpHeaderAuth'; data = @{ name = 'x-api-key'; value = $key } })
-$tmp = Join-Path $env:TEMP ("cred_" + [Guid]::NewGuid().ToString() + ".json")
-try {
-    [IO.File]::WriteAllText($tmp, (ConvertTo-Json -InputObject $cred -Depth 5))
-    & n8n.cmd import:credentials --input="$tmp"
-} finally {
-    Remove-Item $tmp -Force -ErrorAction SilentlyContinue
-    $key = $null
+if (-not $key -and $yaEsta) {
+    Write-Host "OK: queda la que ya tenias."
+} else {
+    if (-not $key) { $key = 'PEGAR_TU_API_KEY_ACA'; Write-Host "Sin key por ahora. Despues la cargas en n8n (ver README.md)." -ForegroundColor Yellow }
+    $cred = @(@{ id = 'anthropicHeaderAuth'; name = 'Anthropic API'; type = 'httpHeaderAuth'; data = @{ name = 'x-api-key'; value = $key } })
+    $tmp = Join-Path $env:TEMP ("cred_" + [Guid]::NewGuid().ToString() + ".json")
+    try {
+        [IO.File]::WriteAllText($tmp, (ConvertTo-Json -InputObject $cred -Depth 5))
+        & n8n.cmd import:credentials --input="$tmp"
+    } finally {
+        Remove-Item $tmp -Force -ErrorAction SilentlyContinue
+        $key = $null
+    }
 }
 
 # 6) Workflow

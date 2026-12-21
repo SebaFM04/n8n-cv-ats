@@ -16,6 +16,10 @@ if (e.modo === 'ordenar') {
 } else if (!cv.name || !cv.sections.length) {
   throw new Error(`No pude leer el CV de ${origenCv}: tiene que empezar con "# Nombre" y tener secciones "## TITULO".`);
 }
+// Recién instalado, cv_maestro.md es una copia del CV de ejemplo: que nadie termine mandando el CV de Juana.
+// Subiendo cv_ejemplo.md a mano sí se puede, para probar.
+if (!e.md && ['adaptar', 'traducir'].includes(e.modo) && /^JUANA EJEMPLO/i.test(cv.name))
+  throw new Error('Tu CV maestro todavía es el de ejemplo (Juana Ejemplo Pérez). Cargá el tuyo en "Editar mi CV": lo podés importar desde un PDF o un Word.');
 // Texto fuente sin comentarios HTML (la lista NO_TENGO no cuenta como hecho)
 const fuenteTexto = md.replace(/<!--[\s\S]*?-->/g, '');
 return [{ json: { modo: e.modo, cvBase: cv, noTengo, fuenteTexto, origenCv } }];
