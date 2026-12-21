@@ -22,6 +22,9 @@ function armado() {
   return workflow;
 }
 
+// Clave local que crea assemble.py: los pedidos simulados la llevan, salvo que la prueba mande otra
+const conToken = json => (json.query ? json : { ...json, query: { t: fs.readFileSync(path.join(RAIZ, 'token_local.txt'), 'utf8').trim() } });
+
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
 async function correrNodo(nombre, { json = {}, binarios = {}, nodos = {} } = {}) {
@@ -29,11 +32,12 @@ async function correrNodo(nombre, { json = {}, binarios = {}, nodos = {} } = {})
   if (!nodo) throw new Error(`No existe el nodo "${nombre}"`);
   const binary = {};
   for (const [k, b] of Object.entries(binarios)) binary[k] = { fileName: b.fileName, fileSize: String(Buffer.byteLength(b.texto)) };
-  const item = { json, binary };
+  const item = { json: conToken(json), binary };
   const $input = { first: () => item, all: () => [item] };
-  const $ = n => ({ isExecuted: n in nodos, first: () => { if (!(n in nodos)) throw new Error(`Falta simular el nodo "${n}"`); return { json: nodos[n], binary: {} }; } });
+  const $ = n => ({ isExecuted: n in nodos, first: () => { if (!(n in nodos)) throw new Error(`Falta simular el nodo "${n}"`); return { json: conToken(nodos[n]), binary: {} }; } });
   const contexto = { helpers: {
     getBinaryDataBuffer: async (_, clave) => Buffer.from(binarios[clave].texto, 'utf8'),
+    prepareBinaryData: async (datos, fileName, mimeType) => ({ texto: datos.toString('utf8'), fileName, mimeType }),
     httpRequest: async () => { throw new Error('sin internet en las pruebas'); },
   } };
   const r = await new AsyncFunction('$', '$input', '$json', nodo.parameters.jsCode).call(contexto, $, $input, json);

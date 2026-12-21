@@ -4,6 +4,7 @@ La ruta del proyecto (__CARPETA_PROYECTO__) se completa con la carpeta donde est
 """
 import json
 import re
+import secrets
 import sys
 import uuid
 from pathlib import Path
@@ -19,13 +20,19 @@ texto = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "cv_
 helpers = (B / "comandos.js").read_text(encoding="utf-8") + "\n" + texto
 detector = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "ats_detector.js").read_text(encoding="utf-8"))
 idioma = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "idioma.js").read_text(encoding="utf-8"))
+validador = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "validador.js").read_text(encoding="utf-8"))
+# Clave local de esta PC: se crea una vez y no va a git (ver token.js)
+archivo_token = B.parent / "token_local.txt"
+if not archivo_token.exists() or len(archivo_token.read_text(encoding="utf-8").strip()) < 16:
+    archivo_token.write_text(secrets.token_hex(16), encoding="utf-8")
+token = (B / "token.js").read_text(encoding="utf-8").replace("__TOKEN_LOCAL__", archivo_token.read_text(encoding="utf-8").strip())
 cobertura = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "cobertura.js").read_text(encoding="utf-8"))
 
 
 def code(f):
     s = (B / f).read_text(encoding="utf-8")
     s = s.replace("__CARPETA_PROYECTO__", proyecto)
-    return s.replace("/*PARSER*/", parser.strip()).replace("/*COMANDOS*/", helpers.strip()).replace("/*ATS*/", detector.strip()).replace("/*COBERTURA*/", cobertura.strip()).replace("/*IDIOMA*/", idioma.strip())
+    return s.replace("/*PARSER*/", parser.strip()).replace("/*COMANDOS*/", helpers.strip()).replace("/*ATS*/", detector.strip()).replace("/*COBERTURA*/", cobertura.strip()).replace("/*IDIOMA*/", idioma.strip()).replace("/*VALIDADOR*/", validador.strip()).replace("/*TOKEN*/", token.strip())
 
 
 U = "$('Unificar').first().json"
@@ -44,9 +51,9 @@ def code_node(name, f, y=0):
 
 
 
-def webhook(name, method, path, y=0):
+def webhook(name, method, path, y=0, options=None):
     return node(name, "n8n-nodes-base.webhook", 2, {
-        "httpMethod": method, "path": path, "responseMode": "responseNode", "options": {}}, y, webhookId=str(uuid.uuid4()))
+        "httpMethod": method, "path": path, "responseMode": "responseNode", "options": options or {}}, y, webhookId=str(uuid.uuid4()))
 
 
 def responder_json(name, expr, y=0):
@@ -65,8 +72,10 @@ def responder_binario(name, headers, y=0):
 
 
 # Página web: GET /webhook/cv
-pagina = webhook("Página web", "GET", "cv", -480)
+# allowedOrigins: que otra web no pueda leer la página, que lleva la clave local
+pagina = webhook("Página web", "GET", "cv", -480, {"allowedOrigins": "http://localhost:5678"})
 leer_pagina = leer("Leer página", proyecto + "/web/index.html", -480)
+preparar_pagina = code_node("Preparar página", "19_pagina.js", -480)
 resp_pagina = responder_binario("Mostrar página", [("Content-Type", "text/html; charset=utf-8"), ("Cache-Control", "no-store")], -480)
 x = iter(range(0, 100000, 240))
 
@@ -216,11 +225,11 @@ error_resp = node("Responder error", "n8n-nodes-base.respondToWebhook", 1.1, {
                     " : ($json.error && ($json.error.message || JSON.stringify($json.error)))) || 'Error desconocido').replace(/ \\[line \\d+\\]$/, '') }) }}",
     "options": {"responseCode": 500}}, 300)
 error_resp["executeOnce"] = True
-con_error = [validar_importar, mkdir_importar, archivo_importar, escribir_importar, correr_importar, leer_importado, agregar_ats, escribir_ats, leer_maestro, validar_maestro, respaldar, archivo_maestro, escribir_maestro, entradas, descargar, descargada, leer_cv, fuente, ats, claude, guardar_pedido, correr_cc, leer_cc, validar, convertir, mkdir, render]
+con_error = [preparar_pagina, validar_archivo, maestro_json, lista_ats, validar_importar, mkdir_importar, archivo_importar, escribir_importar, correr_importar, leer_importado, agregar_ats, escribir_ats, leer_maestro, validar_maestro, respaldar, archivo_maestro, escribir_maestro, entradas, descargar, descargada, leer_cv, fuente, ats, claude, guardar_pedido, correr_cc, leer_cc, validar, convertir, mkdir, render]
 for n in con_error:
     n["onError"] = "continueErrorOutput"
 
-nodes = [pagina, leer_pagina, resp_pagina, importar, validar_importar, mkdir_importar, archivo_importar, escribir_importar, correr_importar, leer_importado, resp_importado, ats_get, leer_lista_get, lista_ats, resp_lista,
+nodes = [pagina, leer_pagina, preparar_pagina, resp_pagina, importar, validar_importar, mkdir_importar, archivo_importar, escribir_importar, correr_importar, leer_importado, resp_importado, ats_get, leer_lista_get, lista_ats, resp_lista,
          ats_post, leer_lista_post, agregar_ats, escribir_ats, resp_ats, leer_propios, maestro_get, leer_maestro, leer_ejemplo, maestro_json, resp_maestro,
          maestro_post, validar_maestro, respaldar, archivo_maestro, escribir_maestro, resp_guardado, archivo, validar_archivo, leer_archivo, resp_archivo,
          procesar, entradas, hay_descarga, descargar, descargada, leer_cv, fuente, traducir, si, ats, solo, resp_deteccion, prompt, con_cc, guardar_pedido, correr_cc,
@@ -233,7 +242,7 @@ def link(*names):
 
 
 conn = {}
-for a, b in [(pagina, leer_pagina), (leer_pagina, resp_pagina),
+for a, b in [(pagina, leer_pagina), (leer_pagina, preparar_pagina), (preparar_pagina, resp_pagina),
              (importar, validar_importar), (validar_importar, mkdir_importar), (mkdir_importar, archivo_importar),
              (archivo_importar, escribir_importar), (escribir_importar, correr_importar), (correr_importar, leer_importado),
              (leer_importado, resp_importado),

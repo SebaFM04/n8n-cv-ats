@@ -1,5 +1,7 @@
 // Devuelve la lista propia de ATS (ats_propios.json) y los nombres de los que ya reconoce el detector.
 /*ATS*/
+/*TOKEN*/
+validarToken($('Pedido de la lista de ATS').first().json);
 
 let propios = [];
 let aviso = '';

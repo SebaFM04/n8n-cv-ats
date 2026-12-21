@@ -1,5 +1,7 @@
 // Valida el pedido de descarga (/webhook/cv/archivo?carpeta=...&nombre=...[&ver=1]) para que solo se lea dentro de salidas\.
 // Con ver=1 el archivo se abre en el navegador (inline) en vez de descargarse: lo usa "Abrir PDF en pestaña nueva" y la vista previa.
+/*TOKEN*/
+validarToken($input.first().json);
 const q = $input.first().json.query || {};
 const carpeta = String(q.carpeta || '');
 const nombre = String(q.nombre || '');

@@ -2,7 +2,9 @@
 // Se guarda una copia en importados\ (Execute Command no recibe binarios); importar_cv.py la borra al leerla.
 // sistema: 'windows' o 'linux', igual que en 01_entradas.js
 const config = { proyecto: '__CARPETA_PROYECTO__', sistema: 'windows' };
+/*TOKEN*/
 const item = $input.first();
+validarToken(item.json);
 const [clave, info] = Object.entries(item.binary || {})[0] || [];
 if (!clave) throw new Error('No llegó ningún archivo.');
 const nombre = String(info.fileName || '');

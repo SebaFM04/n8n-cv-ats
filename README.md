@@ -5,7 +5,7 @@
 Un flujo de [n8n](https://n8n.io) que corre en tu PC y te ayuda a postularte a trabajos:
 
 1. **Detecta qué ATS usa la oferta** (Workday, Greenhouse, Lever, SuccessFactors, Teamtailor, HiringRoom y unos 25 más), o si está publicada en un portal como LinkedIn o Computrabajo.
-2. **Adapta tu CV a esa oferta con Claude**, usando solo lo que está en tu CV. No inventa experiencia, tecnologías ni proyectos.
+2. **Adapta tu CV a esa oferta con Claude**, y después **controla lo que devolvió la IA** contra tu CV, sin usar IA: repone fechas y empresas, saca trabajos y proyectos inventados y te marca lo que no tiene respaldo. [Qué ve y qué no](#control-anti-invento).
 3. **Genera el CV en PDF y DOCX** aptos para ATS: una columna, sin tablas ni imágenes, fuentes embebidas y texto seleccionable.
 4. **Te deja un informe** con el ATS detectado, en qué se basó, qué palabras del aviso cubrís, cuáles no tenés y qué términos revisar a mano.
 
@@ -79,7 +79,22 @@ Teléfono · email · [linkedin.com/in/usuario](https://www.linkedin.com/in/usua
 4. Opcional: subí otro CV (`.md`, `.docx`, `.pdf`, `.tex` o `.txt`; si no, se usa `cv_maestro.md`) y escribí notas para la IA, por ejemplo "priorizá el backend".
 5. Al terminar, la página muestra el resultado, la **vista previa** del PDF y los botones para bajar cada formato y el informe. Todo queda guardado también en `salidas\<fecha>_<hora>_<empresa>_<puesto>\` (al convertir, en `salidas\<fecha>_<hora>_CV_convertido\`).
 
-**Antes de mandar el CV, mirá la sección "Revisar antes de mandar"**: lista los términos que puso la IA y que no están en tu CV.
+**Antes de mandar el CV, mirá la sección "Revisar antes de mandar"** y leelo entero.
+
+### Control anti-invento
+
+A Claude se le pide que no agregue nada, pero el flujo no confía en eso: compara cada trabajo, estudio y proyecto con los de tu CV, con reglas fijas ([`scripts/validador.js`](scripts/validador.js)).
+
+| Qué hace | Con qué |
+|---|---|
+| **Lo repone solo** | Empresas, instituciones y fechas. También puestos, títulos y nombres de proyectos, si el CV queda en el mismo idioma |
+| **Lo saca y te avisa** | Trabajos, estudios y proyectos que no están en tu CV |
+| **Lo marca en rojo** | Tecnologías que no figuran en tu CV, años de experiencia y números sin respaldo (también en letras), niveles de idioma cambiados, seniority o títulos que no tenés, cursos inventados, y trabajos o estudios tuyos que faltan |
+| **Lo deja para mirar** | Tecnologías pasadas de una entrada a otra, verbos como "lideré" o "coordiné", proyectos omitidos y puestos traducidos |
+
+Las palabras clave que van a los metadatos del PDF y el DOCX las arma el código, solo con lo que está en tu CV.
+
+**Lo que no detecta:** una frase exagerada con palabras que ya están en tu CV ("amplio dominio de C#") o un cambio de sentido con las mismas palabras. Eso lo tenés que leer vos. El banco de pruebas ([`pruebas/trampas.js`](pruebas/trampas.js)) tiene 42 CV alterados que tiene que detectar, 15 legítimos que no tiene que marcar en rojo y 3 casos que se sabe que no ve.
 
 ### Formatos y vista previa
 
@@ -249,12 +264,15 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 - **Modo Claude Code sin gastar tu plan**: `node pruebas\probar_claude_code.js` prueba `scripts\claude_code.js` con un Claude Code falso (`pruebas\claude_falso\`). Para usarlo con n8n, definí `CV_CLAUDE_BIN` con la ruta a `pruebas\claude_falso\claude.cmd` antes de iniciarlo.
 - **Formatos e importar**: `node pruebas\probar_formatos.js` genera TeX, TXT, MD, PDF y DOCX del CV de ejemplo, los vuelve a importar y revisa que no falte ni sobre ninguna palabra (también con tu `cv_maestro.md` si existe, sin mostrarlo). Prueba además la vista previa y que rechace archivos rotos.
 - **Actualizador**: `powershell -ExecutionPolicy Bypass -File pruebas\probar_actualizador.ps1` prueba `actualizar.ps1` entero en una carpeta temporal, con un zip local y n8n simulado: que actualice, que no toque tu CV y que vuelva atrás si algo falla.
-- **Nodos de entrada**: `node pruebas\probar_nodos.js` corre en memoria los primeros nodos del flujo.
+- **Control anti-invento**: `node pruebas\probar_validador.js` corre el banco de trampas (con `-v` muestra cada alerta).
+- **Nodos**: `node pruebas\probar_nodos.js` corre en memoria los nodos de entrada y el de validación, y revisa que sin la clave local no responda ningún webhook.
 - **Workflow armado**: `node pruebas\verificar_workflow.js` revisa que compile el código de cada nodo y que las conexiones estén bien.
 - **Sin navegador**: la página llama a `POST /webhook/cv/procesar` (multipart con `modo` = `detectar`, `adaptar`, `convertir`, `traducir` u `ordenar`, `motor` = `claude_code` o `api`, `idioma` = `auto`, `es` o `en`, `url`, `notas` y los archivos `oferta` y `cv`) y responde JSON. Por ejemplo:
   ```
-  curl -X POST http://localhost:5678/webhook/cv/procesar -F modo=detectar -F url=https://jobs.lever.co/empresa/123
+  curl -X POST "http://localhost:5678/webhook/cv/procesar?t=CLAVE" -F modo=detectar -F url=https://jobs.lever.co/empresa/123
   ```
+  `CLAVE` es el contenido de `token_local.txt`, que se crea al instalar. La página la manda sola en cada pedido: sin ella, cualquier otra web abierta en tu navegador podría leer o pisar tu CV mientras n8n está prendido. No la compartas.
+
   El editor del CV usa `GET /webhook/cv/maestro` (devuelve `{ok, existe, md}`) y `POST /webhook/cv/maestro` (multipart con `md`; respalda la versión anterior en `historial_cv\`). Importar usa `POST /webhook/cv/importar` (multipart con `archivo`; devuelve `{ok, md, texto, avisos}`) y "Ordenar con Claude" manda ese `texto` como archivo `cv` con `modo=ordenar`. Los archivos se bajan con `GET /webhook/cv/archivo?carpeta=...&nombre=...` (con `&ver=1` se abren en el navegador). Tu lista de ATS usa `GET /webhook/cv/ats` y `POST /webhook/cv/ats` (multipart con `accion` = `agregar` o `borrar`, `nombre`, `dominio` y `tips`).
 
 ### Estructura

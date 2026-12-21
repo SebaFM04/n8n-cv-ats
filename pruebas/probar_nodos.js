@@ -2,7 +2,7 @@
 // Uso: node pruebas/probar_nodos.js
 const fs = require('fs');
 const path = require('path');
-const { correrNodo, RAIZ } = require('./correr_nodo.js');
+const { correrNodo, armado, RAIZ } = require('./correr_nodo.js');
 
 let fallas = 0;
 const ver = (nombre, ok, detalle = '') => { console.log(`${ok ? 'OK   ' : 'FALLA'} ${nombre}${ok ? '' : ' ' + detalle}`); if (!ok) fallas++; };
@@ -28,9 +28,57 @@ const fuente = (modo, md, maestro) => correrNodo('Preparar CV fuente',
   ver('subir cv_ejemplo.md a mano para probar sigue', !(await error(fuente('adaptar', JUANA, OTRO))));
   ver('convertir el CV de ejemplo sigue', !(await error(fuente('convertir', '', JUANA))));
 
-  const maestro = texto => correrNodo('CV para el editor', { binarios: { data: { fileName: 'cv_maestro.md', texto } } });
+  const maestro = (texto, pedido = {}) => correrNodo('CV para el editor', { binarios: { data: { fileName: 'cv_maestro.md', texto } }, nodos: { 'Pedido del CV maestro': pedido } });
   ver('el editor avisa que es el CV de ejemplo', (await maestro(JUANA)).json.ejemplo === true);
   ver('el editor no avisa con otro CV', (await maestro(OTRO)).json.ejemplo === false);
+
+  // Clave local: sin ella no responde ninguno de los webhooks que leen o escriben
+  const mal = { query: { t: 'otra' } };
+  const sinClave = {
+    'procesar': () => correrNodo('Obtener entradas', { json: { ...mal, body: { modo: 'convertir' } } }),
+    'procesar sin clave en la URL': () => correrNodo('Obtener entradas', { json: { query: {}, body: { modo: 'convertir' } } }),
+    'leer el CV': () => maestro(OTRO, mal),
+    'guardar el CV': () => correrNodo('Validar CV nuevo', { json: { ...mal, body: { md: OTRO } } }),
+    'descargar un archivo': () => correrNodo('Validar archivo pedido', { json: { query: { t: 'x', carpeta: 'a', nombre: 'cv.pdf' } } }),
+    'importar': () => correrNodo('Validar CV a importar', { json: mal, binarios: { archivo: { fileName: 'a.md', texto: OTRO } } }),
+    'leer los ATS': () => correrNodo('Lista de ATS', { nodos: { 'Pedido de la lista de ATS': mal } }),
+    'cambiar los ATS': () => correrNodo('Actualizar mi lista de ATS', { nodos: { 'Pedido de mi lista de ATS': { ...mal, body: { nombre: 'X', dominio: 'x.com' } } } }),
+  };
+  for (const [que, f] of Object.entries(sinClave)) ver(`sin la clave local no se puede: ${que}`, /no salió de la página/.test(await error(f())));
+
+  const pagina = host => correrNodo('Preparar página', { binarios: { data: { fileName: 'index.html', texto: "const TOKEN = '__TOKEN__';" } }, nodos: { 'Página web': { headers: { host } } } });
+  r = await pagina('localhost:5678');
+  ver('la página recibe la clave', /TOKEN = '[0-9a-f]{32}'/.test(r.binary.data.texto));
+  ver('otro dominio que apunte a esta PC no recibe la página', /localhost/.test(await error(pagina('malo.example.com:5678'))));
+  ver('otra web no puede leer la página (CORS)', armado().nodes.find(n => n.name === 'Página web').parameters.options.allowedOrigins === 'http://localhost:5678');
+
+  // Nodo de validación entero: lo que devuelve Claude pasa por el control y sale corregido en todos los archivos
+  const { cv: base, noTengo } = require('../scripts/md_parser.js').mdACv(OTRO);
+  const { TRAMPAS, LEGITIMOS, aplicar } = require('./trampas.js');
+  const validar = async (modo, caso) => {
+    const idioma = caso.idioma || 'es';
+    const contexto = { proyecto: 'C:/x', sistema: 'windows', carpeta: 'C:/x/salidas/2026-01-01_000000_X', base: 'CV', origen: 'prueba', url: '', avisos: [],
+      idioma: { cv: idioma, elegido: 'auto', aviso: idioma }, oferta: { titulo: 'Backend Developer', empresa: 'Acme', ubicacion: '' }, cobertura: { terminos: [] },
+      ats: 'Lever', ats_tipo: 'ats', ats_confianza: 'alta', ats_evidencia: [], otros_ats: [], ats_tips: '', perfil: { nombre: 'x', resumen: '', aviso_formato: '' }, atsInfo: {} };
+    return (await correrNodo('Validar respuesta de Claude', {
+      json: { content: [{ type: 'text', text: JSON.stringify({ cv: aplicar(caso, base), informe: {} }) }] },
+      nodos: { 'Obtener entradas': { modo, motor: 'api' }, 'Preparar CV fuente': { cvBase: base, noTengo, fuenteTexto: OTRO.replace(/<!--[\s\S]*?-->/g, ''), origenCv: 'prueba' },
+        'Detectar ATS y extraer oferta': contexto, 'Armar pedido a Claude': { contexto } } })).json;
+  };
+  const caso = id => [...TRAMPAS, ...LEGITIMOS].find(c => c.id === id);
+  const enArchivos = (x, re) => x.archivos.filter(a => a.nombre !== 'informe.md').some(a => re.test(a.contenido));
+  r = await validar('adaptar', caso('trabajo_otra'));
+  ver('adaptar: el trabajo inventado no llega a ningún archivo', r.respuesta.control.sacados.length === 1 && !enArchivos(r, /Banco del Sur/));
+  r = await validar('adaptar', caso('fecha'));
+  ver('adaptar: la fecha cambiada se repone en los archivos', !enArchivos(r, /03\/2021/) && enArchivos(r, /03\/2025/) && /03\/2021/.test(r.respuesta.informe));
+  r = await validar('adaptar', caso('docker'));
+  ver('adaptar: Docker sale en rojo', r.respuesta.control.rojas === 1 && r.respuesta.sospechosos.includes('Docker') && /REVISAR ANTES DE MANDAR\n- Trabajo/.test(r.respuesta.informe));
+  r = await validar('adaptar', caso('igual'));
+  ver('adaptar sin cambios: nada para revisar', r.respuesta.control.rojas === 0 && r.respuesta.control.amarillas === 0);
+  r = await validar('traducir', caso('en_igual'));
+  ver('traducir fiel: nada en rojo', r.respuesta.modo === 'traducir' && r.respuesta.control.rojas === 0);
+  r = await validar('traducir', { idioma: 'en', cambiar: cv => { cv.sections = cv.sections.filter(s => s[0] !== 'PROJECTS'); } });
+  ver('traducir: si faltan proyectos, en rojo', r.respuesta.control.rojas === 2);
 
   console.log(fallas ? `${fallas} falla(s)` : 'Todo OK');
   process.exit(fallas ? 1 : 0);

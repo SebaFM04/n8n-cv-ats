@@ -6,7 +6,9 @@ const config = {
   sistema: 'windows', // 'windows' o 'linux'
 };
 
+/*TOKEN*/
 const item = $input.first();
+validarToken(item.json);
 // Llega desde la página web (webhook POST multipart): los campos de texto vienen en body
 const form = item.json.body || item.json;
 const modoTexto = String(form.modo || 'adaptar').toLowerCase();

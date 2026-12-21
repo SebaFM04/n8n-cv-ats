@@ -2,6 +2,8 @@
 // Campos (multipart): accion = agregar | borrar, nombre, dominio, tips (opcional).
 const config = { proyecto: '__CARPETA_PROYECTO__' };
 /*ATS*/
+/*TOKEN*/
+validarToken($('Pedido de mi lista de ATS').first().json);
 
 const form = $('Pedido de mi lista de ATS').first().json.body || {};
 const accion = String(form.accion || 'agregar').toLowerCase();

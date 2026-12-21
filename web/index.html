@@ -46,6 +46,11 @@
   .zona:hover, .zona.encima { border-color: var(--acento); color: var(--texto); }
   .zona.cargado { border-style: solid; border-color: var(--ok); color: var(--texto); background: var(--ok-suave); }
   .zona input { display: none; }
+  .alerta { border-left: 4px solid var(--alerta); background: var(--gris-suave); border-radius: 6px; padding: 10px 14px; margin: 10px 0; overflow-wrap: anywhere; }
+  .alerta.rojo { border-left-color: var(--error); }
+  .alerta ul { margin: 4px 0; }
+  .lado { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 8px; }
+  .lado span { color: var(--suave); font-size: 13px; }
   .o { text-align: center; color: var(--suave); font-size: 13px; margin: 8px 0; }
   .quitar { background: none; border: none; color: var(--acento); cursor: pointer; font: inherit; text-decoration: underline; padding: 0 0 0 6px; }
 
@@ -532,6 +537,9 @@ window.addEventListener('error', ev => {
   caja.hidden = false;
 });
 const BASE = location.pathname.replace(/\/+$/, '');
+// Clave local que pone n8n al mostrar la página: sin ella los webhooks no responden (así no los puede usar otra web)
+const TOKEN = '__TOKEN__';
+const api = ruta => `${BASE}/${ruta}${ruta.includes('?') ? '&' : '?'}t=${TOKEN}`;
 const SECCIONES = {
   detectar: { titulo: 'Detectar ATS', sub: 'Pegá la URL de una oferta y te digo qué sistema usa. Gratis: no usa IA.', boton: 'Detectar ATS', espera: 'Detectando el ATS' },
   adaptar: { titulo: 'Adaptar mi CV', sub: 'Claude ajusta tu CV maestro a la oferta usando solo lo que ya está en tu CV. PDF, DOCX, TeX, TXT y MD.', boton: 'Adaptar mi CV', espera: 'Adaptando tu CV (tarda entre 30 y 90 segundos)' },
@@ -642,7 +650,7 @@ prepararZona('zona-cv', 'archivo-cv');
 
 // Manda el pedido a n8n y devuelve el JSON (o tira un error con el motivo)
 async function pedir(datos, ruta = 'procesar') {
-  const r = await fetch(`${BASE}/${ruta}`, { method: 'POST', body: datos });
+  const r = await fetch(api(ruta), { method: 'POST', body: datos });
   const texto = await r.text();
   let json;
   try { json = JSON.parse(texto); } catch { json = null; }
@@ -812,7 +820,7 @@ function actualizarPropuesta(r) {
 async function pedirAts(datos) {
   const f = new FormData();
   for (const [k, v] of Object.entries(datos)) f.append(k, v);
-  const r = await fetch(`${BASE}/ats`, { method: 'POST', body: f });
+  const r = await fetch(api('ats'), { method: 'POST', body: f });
   const j = await r.json().catch(() => ({ ok: false, message: `Error ${r.status}` }));
   if (!j.ok) throw new Error(j.message);
   return j;
@@ -886,7 +894,7 @@ async function abrirMisAts() {
   actualizarPropuesta(r);
   if (misAts.cargado) return;
   try {
-    const resp = await fetch(`${BASE}/ats`);
+    const resp = await fetch(api('ats'));
     const j = await resp.json();
     if (!j.ok) throw new Error(j.message || 'no pude leer la lista');
     misAts.cargado = true;
@@ -899,7 +907,7 @@ async function abrirMisAts() {
 
 function bloqueArchivos(j) {
   const a = j.archivos;
-  const link = n => `${BASE}/archivo?carpeta=${encodeURIComponent(j.carpeta)}&nombre=${encodeURIComponent(n)}`;
+  const link = n => api(`archivo?carpeta=${encodeURIComponent(j.carpeta)}&nombre=${encodeURIComponent(n)}`);
   const boton = (n, texto, sec, titulo) => (n ? `<a class="boton${sec ? ' sec' : ''}" href="${link(n)}" title="${esc(titulo)}">${texto}</a>` : '');
   const paginas = a.paginas || [];
   const vista = paginas.length ? `<section class="tarjeta"><h3>Vista previa</h3>
@@ -930,16 +938,30 @@ document.addEventListener('click', e => {
   if (b) b.closest('.tarjeta').querySelector('.vista-previa').classList.toggle('real', b.dataset.zoom === 'real');
 });
 
+// Control anti-invento (scripts/validador.js): lo rojo abierto con el texto de tu CV al lado; lo dudoso y lo corregido, plegado
+function bloqueControl(j) {
+  const c = j.control;
+  if (!c) return '';
+  const alerta = a => `<div class="alerta ${a.nivel}"><b>${esc(a.donde)}</b>${lista(a.motivos.map(m => m.texto))}
+    <details><summary>Comparar con tu CV</summary><div class="lado"><div><span>Quedó</span><pre>${esc(a.texto)}</pre></div><div><span>Tu CV</span><pre>${esc(a.fuente || 'No encontré un texto parecido.')}</pre></div></div></details></div>`;
+  const omitido = o => `<div class="alerta ${o.nivel}"><b>${esc(o.tipo)}</b> de tu CV que no quedó: ${esc(o.texto)}</div>`;
+  const de = nivel => c.alertas.filter(a => a.nivel === nivel).map(alerta).join('') + c.omitidos.filter(o => o.nivel === nivel).map(omitido).join('');
+  const arreglos = c.corregidos.map(x => `<li><b>${esc(x.entrada)}</b>: en ${esc(x.campo.toLowerCase())}, Claude puso "${esc(x.habia)}" y volvió a "${esc(x.quedo)}".</li>`)
+    .concat(c.sacados.map(x => `<li><b>${esc(x.tipo)}</b> que no está en tu CV, sacado:<pre>${esc(x.texto)}</pre></li>`));
+  return (c.rojas ? `<div class="peligro"><b>${c.rojas === 1 ? 'Hay 1 punto para revisar' : `Hay ${c.rojas} puntos para revisar`} antes de mandarlo.</b> Si algo no es cierto, no lo mandes así.</div>${de('rojo')}`
+      : '<div class="bien">El control no encontró datos inventados.</div>')
+    + (arreglos.length ? `<details${c.sacados.length ? ' open' : ''}><summary>Lo que corregí solo (${arreglos.length})</summary><ul>${arreglos.join('')}</ul></details>` : '')
+    + (c.amarillas ? `<details><summary>Conviene mirar (${c.amarillas})</summary>${de('amarillo')}</details>` : '')
+    + '<p class="ayuda">El control compara datos (fechas, empresas, números, tecnologías, niveles). No detecta una frase exagerada con palabras de tu CV: leelo antes de mandarlo.</p>';
+}
+
 function mostrarResultado(j, m = modo) {
   let h = '';
   if (j.modo === 'detectar') {
     h = bloqueAts(j.ats, j.oferta, j.avisos) + bloqueIdioma(j.idioma) + bloqueCobertura(j.cobertura);
   } else if (j.modo === 'traducir') {
     h += `<section class="tarjeta"><h3>CV traducido</h3><p>Tu CV está en <b>${esc(j.idioma.nombre.toLowerCase())}</b>.</p>`;
-    h += j.faltanEntradas.length ? `<div class="peligro"><b>Revisá esto:</b>${lista(j.faltanEntradas)}</div>` : '<div class="bien">Están todos los trabajos, estudios y proyectos de tu CV.</div>';
-    h += j.sospechosos.length
-      ? `<div class="peligro"><b>Estos términos no están en tu CV fuente.</b> Si alguno no corresponde, sacalo o volvé a traducir.${lista(j.sospechosos)}</div>`
-      : '<div class="bien">Todo lo técnico sale de tu CV fuente.</div>';
+    h += bloqueControl(j);
     if (j.cambios.length) h += `<h3>Decisiones de traducción para revisar</h3>${lista(j.cambios)}`;
     if (j.consejos.length) h += `<h3>Consejos</h3>${lista(j.consejos)}`;
     h += '</section>' + bloqueArchivos(j);
@@ -955,9 +977,7 @@ function mostrarResultado(j, m = modo) {
     if (j.consejos.length) h += `<h3>Consejos</h3>${lista(j.consejos)}`;
     h += '</section>' + bloqueArchivos(j);
   } else if (j.modo === 'adaptar') {
-    h += `<section class="tarjeta"><h3>Revisar antes de mandar</h3>${j.idioma ? `<p>CV en <b>${esc(j.idioma.nombre.toLowerCase())}</b>${j.idioma.elegido === 'auto' ? ', el idioma del aviso' : ''}.</p>` : ''}` + (j.sospechosos.length
-      ? `<div class="peligro"><b>Estos términos no están en tu CV fuente.</b> Si alguno no corresponde, sacalo del CV o corregí tu CV y volvé a generar.${lista(j.sospechosos)}</div>`
-      : `<div class="bien">Todo lo técnico del CV sale de tu CV fuente.</div>`);
+    h += `<section class="tarjeta"><h3>Revisar antes de mandar</h3>${j.idioma ? `<p>CV en <b>${esc(j.idioma.nombre.toLowerCase())}</b>${j.idioma.elegido === 'auto' ? ', el idioma del aviso' : ''}.</p>` : ''}` + bloqueControl(j);
     if (j.cubiertas.length) h += `<h3>Palabras del aviso que cubrís</h3><div class="chips">${j.cubiertas.map(c => `<span class="chip si">${esc(c)}</span>`).join('')}</div>`;
     if (j.faltantes.length) h += `<h3>Lo que pide y no tenés (no se agregó)</h3><div class="chips">${j.faltantes.map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div>`;
     if (j.consejos.length) h += `<h3>Consejos</h3>${lista(j.consejos)}`;
@@ -1000,7 +1020,7 @@ async function abrirEditor() {
   ed.cargando = true;
   $('editor-form').innerHTML = '<p class="ayuda">Cargando tu CV...</p>';
   try {
-    const r = await fetch(`${BASE}/maestro`);
+    const r = await fetch(api('maestro'));
     const j = await r.json();
     if (!j.ok) throw new Error(j.message || 'no pude leer el CV');
     ed.modelo = ModeloCv.mdAModelo(j.md);
@@ -1169,7 +1189,7 @@ async function guardarCv(conPdf) {
       $('editor-estado').textContent = 'Guardando...';
       const datos = new FormData();
       datos.append('md', mdActual());
-      const r = await fetch(`${BASE}/maestro`, { method: 'POST', body: datos });
+      const r = await fetch(api('maestro'), { method: 'POST', body: datos });
       const j = await r.json().catch(() => ({ ok: false, message: `Error ${r.status}` }));
       if (!j.ok) throw new Error(j.message);
       ed.guardado = mdActual();

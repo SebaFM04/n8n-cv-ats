@@ -5,13 +5,13 @@
 An [n8n](https://n8n.io) workflow that runs on your PC and helps you apply for jobs:
 
 1. **Detects which ATS a job posting uses** (Workday, Greenhouse, Lever, SuccessFactors, Teamtailor, HiringRoom and about 25 more), or whether it is posted on a job board such as LinkedIn or Computrabajo.
-2. **Tailors your CV to that posting with Claude**, using only what is in your CV. It does not invent experience, technologies or projects.
+2. **Tailors your CV to that posting with Claude**, and then **checks what the AI returned** against your CV, without using AI: it restores dates and companies, removes made-up jobs and projects and flags anything your CV does not back up. [What it catches and what it doesn't](#made-up-content-check).
 3. **Generates the CV as ATS-friendly PDF and DOCX**: one column, no tables or images, embedded fonts and selectable text.
 4. **Writes a report** with the detected ATS, the evidence behind it, which keywords from the posting you cover, which ones you lack and which terms to check by hand.
 
 It also converts your Markdown CV to PDF and DOCX without using AI.
 
-> **Language:** the web page, the messages and the reports are in Spanish, and the tailored CV is written in Spanish (Rioplatense). The plain conversion keeps whatever language your CV is in.
+> **Language:** the web page, the messages and the reports are in Spanish. The tailored CV is written in Spanish or English, following the posting or your choice. The plain conversion keeps whatever language your CV is in.
 
 > Runs on Windows 10 or 11. To tailor the CV you need one of these: **Claude Code** with your own Claude subscription (Pro or Max), or an **Anthropic API key** (get one at [console.anthropic.com](https://console.anthropic.com)). ATS detection and conversion do not use AI.
 
@@ -81,7 +81,22 @@ Phone · email · [linkedin.com/in/user](https://www.linkedin.com/in/user/)
 4. Optional: upload a different CV (`.md`, `.docx`, `.pdf`, `.tex` or `.txt`; otherwise `cv_maestro.md` is used) and write notes for the AI, for example "priorizá el backend" (focus on backend).
 5. When it finishes, the page shows the result, a **preview** of the PDF and buttons to download each format and the report. Everything is also saved in `salidas\<date>_<time>_<company>_<role>\` (conversions go to `salidas\<date>_<time>_CV_convertido\`).
 
-**Before sending the CV, check the "Revisar antes de mandar" (review before sending) section**: it lists terms the AI added that are not in your CV.
+**Before sending the CV, check the "Revisar antes de mandar" (review before sending) section** and read the whole CV.
+
+### Made-up content check
+
+Claude is told not to add anything, but the workflow does not rely on that: it compares every job, degree and project with the ones in your CV, using fixed rules ([`scripts/validador.js`](scripts/validador.js)).
+
+| What it does | With what |
+|---|---|
+| **Restores it** | Companies, institutions and dates. Also job titles, degrees and project names, if the CV stays in the same language |
+| **Removes it and tells you** | Jobs, degrees and projects that are not in your CV |
+| **Flags it in red** | Technologies missing from your CV, years of experience and numbers without support (also written as words), changed language levels, seniority or degrees you don't have, made-up courses, and jobs or degrees of yours that are missing |
+| **Leaves it for you to check** | Technologies moved from one entry to another, verbs such as "led" or "coordinated", omitted projects and translated job titles |
+
+The keywords stored in the PDF and DOCX metadata are built by code, only from what is in your CV.
+
+**What it does not catch:** an exaggerated sentence made of words that are already in your CV ("extensive command of C#"), or a change of meaning with the same words. You have to read for that. The test bank ([`pruebas/trampas.js`](pruebas/trampas.js)) has 42 altered CVs it must catch, 15 legitimate ones it must not flag in red and 3 cases it is known to miss.
 
 ### Formats and preview
 
@@ -251,12 +266,15 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 - **Claude Code mode without using your plan**: `node pruebas\probar_claude_code.js` tests `scripts\claude_code.js` with a fake Claude Code (`pruebas\claude_falso\`). To use it with n8n, set `CV_CLAUDE_BIN` to the path of `pruebas\claude_falso\claude.cmd` before starting it.
 - **Formats and import**: `node pruebas\probar_formatos.js` creates TeX, TXT, MD, PDF and DOCX from the sample CV, imports them back and checks that no word is missing or added (also with your `cv_maestro.md` if it exists, without printing it). It also tests the preview and that broken files are rejected.
 - **Updater**: `powershell -ExecutionPolicy Bypass -File pruebas\probar_actualizador.ps1` tests all of `actualizar.ps1` in a temporary folder, with a local zip and a fake n8n: that it updates, leaves your CV alone and rolls back if something fails.
-- **Entry nodes**: `node pruebas\probar_nodos.js` runs the first workflow nodes in memory.
+- **Made-up content check**: `node pruebas\probar_validador.js` runs the test bank (`-v` shows every alert).
+- **Nodes**: `node pruebas\probar_nodos.js` runs the entry nodes and the validation node in memory, and checks that no webhook answers without the local key.
 - **Built workflow**: `node pruebas\verificar_workflow.js` checks that every node's code compiles and that the connections are valid.
 - **Without a browser**: the page calls `POST /webhook/cv/procesar` (multipart with `modo` = `detectar`, `adaptar`, `convertir`, `traducir` or `ordenar`, `motor` = `claude_code` or `api`, `idioma` = `auto`, `es` or `en`, `url`, `notas` and the files `oferta` and `cv`) and gets JSON back. For example:
   ```
-  curl -X POST http://localhost:5678/webhook/cv/procesar -F modo=detectar -F url=https://jobs.lever.co/company/123
+  curl -X POST "http://localhost:5678/webhook/cv/procesar?t=KEY" -F modo=detectar -F url=https://jobs.lever.co/company/123
   ```
+  `KEY` is the content of `token_local.txt`, created during installation. The page sends it with every request: without it, any other website open in your browser could read or overwrite your CV while n8n is running. Don't share it.
+
   The CV editor uses `GET /webhook/cv/maestro` (returns `{ok, existe, md}`) and `POST /webhook/cv/maestro` (multipart with `md`; backs up the previous version in `historial_cv\`). Import uses `POST /webhook/cv/importar` (multipart with `archivo`; returns `{ok, md, texto, avisos}`) and "Ordenar con Claude" sends that `texto` as the `cv` file with `modo=ordenar`. Files are downloaded with `GET /webhook/cv/archivo?carpeta=...&nombre=...` (add `&ver=1` to open them in the browser). Your ATS list uses `GET /webhook/cv/ats` and `POST /webhook/cv/ats` (multipart with `accion` = `agregar` or `borrar`, `nombre`, `dominio` and `tips`).
 
 ### Structure

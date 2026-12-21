@@ -79,7 +79,7 @@ try {
 
     $antesPkg = if (Test-Path "$Proj\package.json") { (Get-FileHash "$Proj\package.json").Hash } else { '' }
     # Lo tuyo no se pisa nunca
-    $propios = @('cv_maestro.md', 'python_path.txt', 'workflow_cv_ats.json', 'salidas', 'no_actualizar.txt', 'VERSION', 'node_modules', 'historial_cv', 'ats_propios.json', 'importados')
+    $propios = @('cv_maestro.md', 'python_path.txt', 'workflow_cv_ats.json', 'salidas', 'no_actualizar.txt', 'VERSION', 'node_modules', 'historial_cv', 'ats_propios.json', 'importados', 'token_local.txt')
     foreach ($relativo in Listar-Relativos $src) {
         if ($propios -contains $relativo.Split('\')[0]) { continue }
         if ($relativo -eq 'pruebas\respuesta_claude_local.json') { continue }

@@ -51,7 +51,7 @@ jobs:
 
       - name: Nada privado en el repo
         run: |
-          prohibidos=$(git ls-files | grep -E '^(cv_maestro\.md|CLAUDE\.md|python_path\.txt|workflow_cv_ats\.json|pruebas/respuesta_claude_local\.json)$|^salidas/.+|^historial_cv/|^importados/|^ats_propios\.json$' | grep -v '^salidas/\.gitkeep$' || true)
+          prohibidos=$(git ls-files | grep -E '^(cv_maestro\.md|CLAUDE\.md|python_path\.txt|workflow_cv_ats\.json|pruebas/respuesta_claude_local\.json)$|^salidas/.+|^historial_cv/|^importados/|^ats_propios\.json$|^token_local\.txt$' | grep -v '^salidas/\.gitkeep$' || true)
           if [ -n "$prohibidos" ]; then echo "Archivos que no deberían estar en git:"; echo "$prohibidos"; exit 1; fi
           if git grep -nE 'sk-ant-[A-Za-z0-9_-]{20,}'; then echo "Hay algo que parece una API key"; exit 1; fi
 
@@ -66,7 +66,10 @@ jobs:
       - name: Descarga de ofertas (servidor local)
         run: node pruebas/probar_descarga.js
 
-      - name: Nodos de entrada (sin n8n)
+      - name: Control anti-invento (banco de trampas)
+        run: node pruebas/probar_validador.js
+
+      - name: Nodos de entrada y validación (sin n8n)
         run: node pruebas/probar_nodos.js
 
       - name: Actualizador (zip local y n8n simulado)

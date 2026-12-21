@@ -2,6 +2,8 @@
 // El archivo de destino es siempre cv_maestro.md de la carpeta del proyecto: no sale del pedido.
 // sistema: 'windows' o 'linux', igual que en 01_entradas.js
 const config = { proyecto: '__CARPETA_PROYECTO__', sistema: 'windows' };
+/*TOKEN*/
+validarToken($input.first().json);
 const form = $input.first().json.body || $input.first().json;
 const md = String(form.md || '').replace(/\r\n?/g, '\n');
 
