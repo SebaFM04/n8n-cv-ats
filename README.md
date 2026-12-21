@@ -101,7 +101,7 @@ Junta señales de la URL y del HTML de la oferta, y les da más peso a las más 
 | La página carga imágenes o estilos del ATS | `teamtailor-cdn.com`, `ashbyprd.com` | medio |
 | El nombre del ATS aparece en el texto | "experiencia con Workday" | bajo, solo no alcanza |
 
-- Si la oferta está en un portal (LinkedIn, Computrabajo, Bumeran, ZonaJobs, Get on Board, Indeed, Glassdoor), lo indica. Si con la página sola no llega a confianza alta y el botón "Postularme" lleva a otro sitio, abre ese enlace una vez para buscar el ATS real.
+- Si la oferta está en un portal (LinkedIn, Computrabajo, Bumeran, ZonaJobs, Get on Board, Indeed, Universia, Glassdoor), lo indica. Si con la página sola no llega a confianza alta y el botón "Postularme" lleva a otro sitio, abre ese enlace una vez para buscar el ATS real.
 - LinkedIn no muestra ese enlace sin iniciar sesión: en ese caso el informe te pide que pegues la URL a la que te lleva el botón.
 - El informe dice la confianza (alta, media o baja) y en qué señales se basó.
 
@@ -125,7 +125,7 @@ Cada ATS tiene un perfil, y las reglas del perfil van en el pedido a Claude, sie
 | Parser clásico y búsqueda por palabras exactas | Workday, SAP SuccessFactors, iCIMS, Oracle Taleo, Avature, Jobvite, BrassRing, UKG | Palabras del aviso con la misma forma exacta, siglas con su forma larga ("Integración Continua (CI/CD)"), cada palabra clave en habilidades y en una viñeta, formato mínimo. Conviene subir el DOCX. |
 | Matching por habilidades con IA | Eightfold AI, Orbio AI, Manatal, Gupy | Cada habilidad junto con lo que hiciste con ella, perfil que resume cómo encajás, habilidades agrupadas por categoría. |
 | Base de candidatos que el reclutador busca y lee | Greenhouse, Lever, Teamtailor, Ashby, Workable, SmartRecruiters, HiringRoom y otros | Palabras clave en el titular y el perfil (primer tercio de la hoja), viñetas cortas con verbo, una página si se puede. |
-| Portal de empleo | LinkedIn, Computrabajo, Bumeran, ZonaJobs, Get on Board, Indeed, Glassdoor | Titular igual al puesto del aviso para que coincida con tu perfil de la plataforma. |
+| Portal de empleo | LinkedIn, Computrabajo, Bumeran, ZonaJobs, Get on Board, Indeed, Universia, Glassdoor | Titular igual al puesto del aviso para que coincida con tu perfil de la plataforma. |
 | Formato estándar | ATS no identificado | Un poco de todo, para que sirva en cualquiera. |
 
 La página muestra el perfil en el resultado de la detección, con las reglas que se le pasan a Claude.

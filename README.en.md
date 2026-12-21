@@ -103,7 +103,7 @@ It collects signals from the posting URL and its HTML, and gives more weight to 
 | The page loads images or styles from the ATS | `teamtailor-cdn.com`, `ashbyprd.com` | medium |
 | The ATS name appears in the text | "experience with Workday" | low, not enough on its own |
 
-- If the posting is on a job board (LinkedIn, Computrabajo, Bumeran, ZonaJobs, Get on Board, Indeed, Glassdoor), it says so. If the page alone does not reach high confidence and the "Apply" button leads to another site, it opens that link once to look for the real ATS.
+- If the posting is on a job board (LinkedIn, Computrabajo, Bumeran, ZonaJobs, Get on Board, Indeed, Universia, Glassdoor), it says so. If the page alone does not reach high confidence and the "Apply" button leads to another site, it opens that link once to look for the real ATS.
 - LinkedIn hides that link unless you are logged in: in that case the report asks you to paste the URL the button takes you to.
 - The report states the confidence (high, medium or low) and the signals it was based on.
 
@@ -127,7 +127,7 @@ Each ATS has a profile, and the profile's rules go into the request to Claude, a
 | Classic parser and exact keyword search | Workday, SAP SuccessFactors, iCIMS, Oracle Taleo, Avature, Jobvite, BrassRing, UKG | The posting's words in the exact same form, acronyms with their long form ("Integración Continua (CI/CD)"), each keyword in skills and in a bullet, minimal format. Upload the DOCX. |
 | AI skill matching | Eightfold AI, Orbio AI, Manatal, Gupy | Each skill next to what you did with it, a summary of how you fit, skills grouped by category. |
 | Candidate database the recruiter searches and reads | Greenhouse, Lever, Teamtailor, Ashby, Workable, SmartRecruiters, HiringRoom and others | Keywords in the headline and summary (top third of the page), short bullets starting with a verb, one page if possible. |
-| Job board | LinkedIn, Computrabajo, Bumeran, ZonaJobs, Get on Board, Indeed, Glassdoor | Headline matching the posting's job title so it matches your profile on the platform. |
+| Job board | LinkedIn, Computrabajo, Bumeran, ZonaJobs, Get on Board, Indeed, Universia, Glassdoor | Headline matching the posting's job title so it matches your profile on the platform. |
 | Standard format | Unidentified ATS | A bit of everything, so it works anywhere. |
 
 The page shows the profile in the detection result, with the rules passed to Claude.

@@ -54,9 +54,12 @@ const meta = name => {
 };
 const tituloHtml = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '';
 
-const titulo = (meta('og:title') || toText(tituloHtml) || (posting && posting.title) || '').trim();
+// Primero el título del JSON-LD: el de la página suele traer agregados ("Oferta de empleo: ..., Empresa")
+const tituloPagina = (meta('og:title') || toText(tituloHtml) || '').trim();
+const titulo = String((posting && posting.title && toText(posting.title)) || tituloPagina).trim();
 const empresa = (posting && posting.hiringOrganization && posting.hiringOrganization.name) || meta('og:site_name') || '';
-let descripcion = posting && posting.description ? toText(posting.description) : '';
+const descripcionPosting = posting && posting.description ? toText(posting.description) : '';
+let descripcion = descripcionPosting;
 const cuerpo = toText((html.match(/<body[\s\S]*<\/body>/i) || [html])[0]);
 if (descripcion.length < 600) descripcion = (descripcion + '\n\n--- Texto de la página ---\n' + cuerpo).trim();
 descripcion = descripcion.slice(0, 15000);
@@ -66,10 +69,13 @@ const ubic = posting && posting.jobLocation
   : '';
 
 const avisos = [...(d.avisosDescarga || []), ...avisosLista, ...ats.avisos];
-if (posting && posting.title && titulo && !titulo.toLowerCase().includes(String(posting.title).toLowerCase().slice(0, 12)))
-  avisos.push(`El título de la página ("${titulo}") no coincide con el JSON-LD ("${posting.title}"). Puede que la descripción completa no esté en el HTML.`);
+if (posting && posting.title && tituloPagina && !tituloPagina.toLowerCase().includes(String(posting.title).toLowerCase().slice(0, 12)))
+  avisos.push(`El título de la página ("${tituloPagina}") no coincide con el JSON-LD ("${posting.title}"). Puede que la descripción completa no esté en el HTML.`);
 if (!posting) avisos.push('La página no trae JobPosting estructurado; usé el texto visible.');
-if (descripcion.replace(/--- Texto de la página ---/, '').trim().length < 800)
+const palabrasPosting = descripcionPosting.split(/\s+/).filter(Boolean).length;
+if (descripcionPosting.length >= 300 && descripcionPosting.length < 800)
+  avisos.push(`El aviso es corto (${palabrasPosting} palabras): pide pocas cosas, así que hay pocas palabras clave para cubrir. No es un error de la descarga.`);
+else if (descripcion.replace(/--- Texto de la página ---/, '').trim().length < 800)
   avisos.push('La oferta tiene muy poco texto: puede que la descripción se cargue después de abrir la página. Abrila en el navegador, guardala completa (Ctrl+S) y subí ese .html.');
 
 // Carpeta de salida (fecha y hora de Argentina para no pisar corridas anteriores)

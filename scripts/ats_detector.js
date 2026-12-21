@@ -59,6 +59,8 @@ const PORTALES = [
   { nombre: 'ZonaJobs', perfil: 'portal', dominios: ['zonajobs.com.ar'], tips: 'Usa el perfil de la plataforma además del CV adjunto.' },
   { nombre: 'Get on Board', perfil: 'portal', dominios: ['getonbrd.com', 'getonboard.com'], tips: 'Usa tu perfil de la plataforma además del CV.' },
   { nombre: 'Indeed', perfil: 'portal', dominios: ['indeed.com'], tips: 'Si la postulación es dentro de Indeed, pesa tu perfil de Indeed además del CV.' },
+  { nombre: 'Universia', perfil: 'portal', dominios: ['universia.net', 'universia.es'],
+    tips: 'La postulación es dentro de Universia: además del CV, pesa tu perfil de Universia. Completalo con las mismas palabras.' },
   { nombre: 'Glassdoor', perfil: 'portal', dominios: ['glassdoor.com', 'glassdoor.com.ar'], tips: 'Suele redirigir al sitio de la empresa: pegá esa URL para detectar el ATS real.' },
 ];
 
@@ -143,7 +145,8 @@ const IGNORAR = ['facebook.com', 'facebook.net', 'twitter.com', 'x.com', 'instag
   'apple.com', 'onetrust.com', 'cookielaw.org', 'cookiebot.com', 'cloudflare.com', 'cloudflareinsights.com', 'jsdelivr.net',
   'unpkg.com', 'jquery.com', 'bootstrapcdn.com', 'fontawesome.com', 'typekit.net', 'hotjar.com', 'clarity.ms', 'bing.com',
   'licdn.com', 'sentry.io', 'sentry-cdn.com', 'newrelic.com', 'nr-data.net', 'segment.com', 'segment.io', 'intercom.io',
-  'gravatar.com', 'polyfill.io', 'cloudfront.net', 'amazonaws.com', 'azureedge.net', 'akamaihd.net', 'w3.org', 'schema.org'];
+  'gravatar.com', 'polyfill.io', 'cloudfront.net', 'amazonaws.com', 'azureedge.net', 'akamaihd.net', 'w3.org', 'schema.org',
+  'adoberesources.net', 'adobedtm.com', 'omtrdc.net', 'demdex.net'];
 const ignorado = host => IGNORAR.some(d => hostCoincide(host, d));
 
 // Dominio base para la lista: empresa.com, empresa.com.ar

@@ -10,6 +10,11 @@ const n = nombres(aviso);
 for (const t of ['C#', '.NET', 'ASP.NET', 'SQL Server', 'SQL', 'API REST', 'APIs', 'Git', 'Metodologías ágiles', 'Scrum', 'Docker', 'Azure', 'Pruebas unitarias', 'Inglés', 'React', 'Go'])
   chequear(`encuentra ${t} en el aviso`, n.includes(t), JSON.stringify(n));
 
+const universia = 'Integrar nuestro nuevo ERP (Odoo) vía API. Automatizar procesos administrativos. Mantener herramientas internas usando IA (Claude Code y similares). Python y SQL; manejo de APIs REST/JSON.';
+for (const t of ['ERP', 'Odoo', 'Automatización de procesos', 'Inteligencia artificial', 'Claude Code', 'Python', 'SQL', 'API REST', 'JSON'])
+  chequear(`aviso de integraciones: encuentra ${t}`, nombres(universia).includes(t), JSON.stringify(nombres(universia)));
+chequear('"ia" dentro de una palabra no es IA', !nombres('La experiencia diaria es importante').includes('Inteligencia artificial'));
+chequear('"Claude" solo no es Claude Code', !nombres('Usé Claude para estudiar').includes('Claude Code'));
 chequear('JavaScript no cuenta como Java', !nombres('Experiencia en JavaScript').includes('Java'));
 chequear('"go" en minúscula no es el lenguaje', !nombres('ready to go live, we go fast').includes('Go'));
 chequear('"the rest of the team" no es REST', !nombres('work with the rest of the team').includes('API REST'));

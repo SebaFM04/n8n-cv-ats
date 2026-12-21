@@ -93,6 +93,10 @@ const SINTETICOS = [
   chequear('un ATS reconocido no trae candidatos', r.candidatos.length === 0, JSON.stringify(r.candidatos));
   r = detectarAts({ url: 'https://jobs.orbioai.co/sites/ypf/analista/0eb865e6', html: '' });
   chequear('Orbio AI está en la lista', r.nombre === 'Orbio AI', r.nombre);
+  r = detectarAts({ url: 'https://www.universia.net/ar/empleo/6236d32c/desarrollador-junior.html', html: '<script src="https://cdn1.adoberesources.net/x.js"></script>' });
+  chequear('Universia es un portal', r.nombre === 'Universia' && r.tipo === 'portal', `${r.nombre} ${r.tipo}`);
+  r = detectarAts({ url: urlDesconocida, html: '<script src="https://cdn1.adoberesources.net/x.js"></script>' });
+  chequear('Adobe no aparece como candidato', !r.candidatos.some(c => /adobe/.test(c.dominio)), JSON.stringify(r.candidatos));
   r = detectarAts({ url: urlDesconocida, html: desconocida, propios: [{ nombre: 'Roto' }, null, 'x'] });
   chequear('una lista propia mal armada no rompe nada', r.nombre === 'No identificado', r.nombre);
 
