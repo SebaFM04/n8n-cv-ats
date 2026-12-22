@@ -27,16 +27,17 @@ const conToken = json => (json.query ? json : { ...json, query: { t: fs.readFile
 
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
-async function correrNodo(nombre, { json = {}, binarios = {}, nodos = {} } = {}) {
+// extra: más ítems de entrada, cada uno con sus binarios
+async function correrNodo(nombre, { json = {}, binarios = {}, nodos = {}, extra = [] } = {}) {
   const nodo = armado().nodes.find(n => n.name === nombre);
   if (!nodo) throw new Error(`No existe el nodo "${nombre}"`);
-  const binary = {};
-  for (const [k, b] of Object.entries(binarios)) binary[k] = { fileName: b.fileName, fileSize: String(Buffer.byteLength(b.texto)) };
-  const item = { json: conToken(json), binary };
-  const $input = { first: () => item, all: () => [item] };
+  const entradas = [binarios, ...extra.map(e => e.binarios)];
+  const items = entradas.map((bs, i) => ({ json: i ? {} : conToken(json),
+    binary: Object.fromEntries(Object.entries(bs).map(([k, b]) => [k, { fileName: b.fileName, fileSize: String(Buffer.byteLength(b.texto)) }])) }));
+  const $input = { first: () => items[0], all: () => items };
   const $ = n => ({ isExecuted: n in nodos, first: () => { if (!(n in nodos)) throw new Error(`Falta simular el nodo "${n}"`); return { json: conToken(nodos[n]), binary: {} }; } });
   const contexto = { helpers: {
-    getBinaryDataBuffer: async (_, clave) => Buffer.from(binarios[clave].texto, 'utf8'),
+    getBinaryDataBuffer: async (i, clave) => Buffer.from(entradas[i][clave].texto, 'utf8'),
     prepareBinaryData: async (datos, fileName, mimeType) => ({ texto: datos.toString('utf8'), fileName, mimeType }),
     httpRequest: async () => { throw new Error('sin internet en las pruebas'); },
   } };

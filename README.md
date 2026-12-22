@@ -27,6 +27,8 @@ También traduce tu CV al inglés, y lo importa o lo convierte entre PDF, DOCX, 
 |---|---|---|
 | ![Alertas del control](docs/control.png) | ![Comparación con el CV original](docs/cambios.png) | ![Vista previa del PDF](docs/vista.png) |
 
+Las capturas están en tema claro. La página sigue el tema de Windows, y lo podés cambiar abajo en el menú: automático, claro u oscuro.
+
 > Funciona en Windows 10 u 11. Para adaptar el CV necesitás una de estas dos cosas: **Claude Code** con tu propia suscripción de Claude (Pro o Max), o una **API key de Anthropic** (se saca en [console.anthropic.com](https://console.anthropic.com)). Detectar el ATS y convertir el CV no usan IA.
 
 ## Control anti-invento
@@ -305,7 +307,7 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
   ```
   `CLAVE` es el contenido de `token_local.txt`, que se crea al instalar. La página la manda sola en cada pedido: sin ella, cualquier otra web abierta en tu navegador podría leer o pisar tu CV mientras n8n está prendido. No la compartas.
 
-  El editor del CV usa `GET /webhook/cv/maestro` (devuelve `{ok, existe, md}`) y `POST /webhook/cv/maestro` (multipart con `md`; respalda la versión anterior en `historial_cv\`). Importar usa `POST /webhook/cv/importar` (multipart con `archivo`; devuelve `{ok, md, texto, avisos}`) y "Ordenar con Claude" manda ese `texto` como archivo `cv` con `modo=ordenar`. Los archivos se bajan con `GET /webhook/cv/archivo?carpeta=...&nombre=...` (con `&ver=1` se abren en el navegador). Mis postulaciones usa `GET /webhook/cv/postulaciones` y `POST /webhook/cv/postulaciones` (multipart con `carpeta` y `estado` = `generada`, `enviada`, `entrevista`, `oferta` o `rechazo`). Tu lista de ATS usa `GET /webhook/cv/ats` y `POST /webhook/cv/ats` (multipart con `accion` = `agregar` o `borrar`, `nombre`, `dominio` y `tips`).
+  El editor del CV usa `GET /webhook/cv/maestro` (devuelve `{ok, existe, md}`) y `POST /webhook/cv/maestro` (multipart con `md`; respalda la versión anterior en `historial_cv\`). Importar usa `POST /webhook/cv/importar` (multipart con `archivo`; devuelve `{ok, md, texto, avisos}`) y "Ordenar con Claude" manda ese `texto` como archivo `cv` con `modo=ordenar`. Los archivos se bajan con `GET /webhook/cv/archivo?carpeta=...&nombre=...` (con `&ver=1` se abren en el navegador). Mis postulaciones usa `GET /webhook/cv/postulaciones` y `POST /webhook/cv/postulaciones` (multipart con `carpeta` y `estado` = `generada`, `enviada`, `entrevista`, `oferta` o `rechazo`). Tu lista de ATS usa `GET /webhook/cv/ats` y `POST /webhook/cv/ats` (multipart con `accion` = `agregar` o `borrar`, `nombre`, `dominio` y `tips`). El tema se guarda con `POST /webhook/cv/tema` (multipart con `tema` = `auto`, `claro` u `oscuro`).
 
 ### Estructura
 
@@ -337,6 +339,7 @@ Cómo encajan las piezas y por qué, en [ARQUITECTURA.md](ARQUITECTURA.md).
 | `pruebas\` | API simulada, pruebas de detección y lista de ofertas de prueba |
 | `salidas\` | Una carpeta por postulación (no se sube a git) |
 | `ats_propios.json` | Tu lista de ATS, la que armás desde la página (no se sube a git) |
+| `preferencias.json` | El tema que elegiste en la página (no se sube a git) |
 | `historial_cv\` | Versiones anteriores de tu CV, una por cada vez que guardás desde la página (no se sube a git) |
 | `importados\` | Lugar de paso de los CV que importás; se borran al leerlos (no se sube a git) |
 

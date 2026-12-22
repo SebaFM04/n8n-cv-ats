@@ -74,7 +74,8 @@ def responder_binario(name, headers, y=0):
 # Página web: GET /webhook/cv
 # allowedOrigins: que otra web no pueda leer la página, que lleva la clave local
 pagina = webhook("Página web", "GET", "cv", -480, {"allowedOrigins": "http://localhost:5678"})
-leer_pagina = leer("Leer página", proyecto + "/web/index.html", -480)
+# Trae también el tema elegido, si está. Si no hay preferencias.json, llega solo la página
+leer_pagina = leer("Leer página", proyecto + "/{web/index.html,preferencias.json}", -480)
 preparar_pagina = code_node("Preparar página", "19_pagina.js", -480)
 resp_pagina = responder_binario("Mostrar página", [("Content-Type", "text/html; charset=utf-8"), ("Cache-Control", "no-store")], -480)
 x = iter(range(0, 100000, 240))
@@ -133,6 +134,14 @@ correr_importar = node("Convertir a Markdown", "n8n-nodes-base.executeCommand", 
                        {"executeOnce": True, "command": "={{ $('Validar CV a importar').first().json.comando }}"}, -1620)
 leer_importado = code_node("CV importado", "18_importado.js", -1620)
 resp_importado = responder_json("Mandar CV importado", "$json", -1620)
+x = iter(range(0, 100000, 240))
+
+# Tema de la página: POST /webhook/cv/tema (multipart: tema)
+tema_post = webhook("Elegir el tema", "POST", "cv/tema", -2100)
+validar_tema = code_node("Validar tema", "22_tema.js", -2100)
+escribir_tema = node("Escribir preferencias.json", "n8n-nodes-base.readWriteFile", 1.1, {
+    "operation": "write", "fileName": "={{ $json.ruta }}", "dataPropertyName": "data", "options": {}}, -2100)
+resp_tema = responder_json("Responder tema", "{ ok: true, tema: $('Validar tema').first().json.tema }", -2100)
 x = iter(range(0, 100000, 240))
 
 # Mis postulaciones: GET las lista, POST (multipart: carpeta, estado) cambia una. Los dos comparten los nodos
@@ -234,11 +243,11 @@ error_resp = node("Responder error", "n8n-nodes-base.respondToWebhook", 1.1, {
                     " : ($json.error && ($json.error.message || JSON.stringify($json.error)))) || 'Error desconocido').replace(/ \\[line \\d+\\]$/, '') }) }}",
     "options": {"responseCode": 500}}, 300)
 error_resp["executeOnce"] = True
-con_error = [validar_postu, correr_postu, leer_postu, preparar_pagina, validar_archivo, maestro_json, lista_ats, validar_importar, mkdir_importar, archivo_importar, escribir_importar, correr_importar, leer_importado, agregar_ats, escribir_ats, leer_maestro, validar_maestro, respaldar, archivo_maestro, escribir_maestro, entradas, descargar, descargada, leer_cv, fuente, ats, claude, guardar_pedido, correr_cc, leer_cc, validar, convertir, mkdir, render]
+con_error = [validar_tema, escribir_tema, validar_postu, correr_postu, leer_postu, preparar_pagina, validar_archivo, maestro_json, lista_ats, validar_importar, mkdir_importar, archivo_importar, escribir_importar, correr_importar, leer_importado, agregar_ats, escribir_ats, leer_maestro, validar_maestro, respaldar, archivo_maestro, escribir_maestro, entradas, descargar, descargada, leer_cv, fuente, ats, claude, guardar_pedido, correr_cc, leer_cc, validar, convertir, mkdir, render]
 for n in con_error:
     n["onError"] = "continueErrorOutput"
 
-nodes = [postu_get, postu_post, validar_postu, correr_postu, leer_postu, resp_postu, pagina, leer_pagina, preparar_pagina, resp_pagina, importar, validar_importar, mkdir_importar, archivo_importar, escribir_importar, correr_importar, leer_importado, resp_importado, ats_get, leer_lista_get, lista_ats, resp_lista,
+nodes = [tema_post, validar_tema, escribir_tema, resp_tema, postu_get, postu_post, validar_postu, correr_postu, leer_postu, resp_postu, pagina, leer_pagina, preparar_pagina, resp_pagina, importar, validar_importar, mkdir_importar, archivo_importar, escribir_importar, correr_importar, leer_importado, resp_importado, ats_get, leer_lista_get, lista_ats, resp_lista,
          ats_post, leer_lista_post, agregar_ats, escribir_ats, resp_ats, leer_propios, maestro_get, leer_maestro, leer_ejemplo, maestro_json, resp_maestro,
          maestro_post, validar_maestro, respaldar, archivo_maestro, escribir_maestro, resp_guardado, archivo, validar_archivo, leer_archivo, resp_archivo,
          procesar, entradas, hay_descarga, descargar, descargada, leer_cv, fuente, traducir, si, ats, solo, resp_deteccion, prompt, con_cc, guardar_pedido, correr_cc,
@@ -251,7 +260,8 @@ def link(*names):
 
 
 conn = {}
-for a, b in [(postu_get, validar_postu), (postu_post, validar_postu), (validar_postu, correr_postu), (correr_postu, leer_postu), (leer_postu, resp_postu),
+for a, b in [(tema_post, validar_tema), (validar_tema, escribir_tema), (escribir_tema, resp_tema),
+             (postu_get, validar_postu), (postu_post, validar_postu), (validar_postu, correr_postu), (correr_postu, leer_postu), (leer_postu, resp_postu),
              (pagina, leer_pagina), (leer_pagina, preparar_pagina), (preparar_pagina, resp_pagina),
              (importar, validar_importar), (validar_importar, mkdir_importar), (mkdir_importar, archivo_importar),
              (archivo_importar, escribir_importar), (escribir_importar, correr_importar), (correr_importar, leer_importado),

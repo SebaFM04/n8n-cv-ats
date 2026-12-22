@@ -55,7 +55,7 @@ probar('viñeta omitida: aparece', cuantas(c, 'omitida') === 1, c);
 c = cambios({ cambiar: cv => { cv.headline = 'Backend .NET y SQL Server'; } });
 probar('titular reescrito entero: se compara con el tuyo', cuantas(c, 'reescrita') === 1 && !cuantas(c, 'nueva'), c);
 c = cambios(buscar('logro'));
-probar('viñeta inventada: queda sin par', cuantas(c, 'nueva') === 1, c);
+probar('viñeta inventada: queda como línea nueva', cuantas(c, 'nueva') === 1, c);
 c = cambios(buscar('en_igual'));
 probar('en inglés: cada línea al lado de la suya', !cuantas(c, 'nueva') && !cuantas(c, 'omitida') && c.find(x => /stored procedures/.test(x.adaptado)).fuente.includes('procedimientos'), c);
 

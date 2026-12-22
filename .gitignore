@@ -3,6 +3,7 @@ cv_maestro.md
 historial_cv/
 importados/
 ats_propios.json
+preferencias.json
 *.cv.md
 _obsoleto/
 salidas/*

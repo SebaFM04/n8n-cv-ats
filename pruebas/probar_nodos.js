@@ -63,6 +63,7 @@ const fuente = (modo, md, maestro) => correrNodo('Preparar CV fuente',
     'guardar el CV': () => correrNodo('Validar CV nuevo', { json: { ...mal, body: { md: OTRO } } }),
     'descargar un archivo': () => correrNodo('Validar archivo pedido', { json: { query: { t: 'x', carpeta: 'a', nombre: 'cv.pdf' } } }),
     'importar': () => correrNodo('Validar CV a importar', { json: mal, binarios: { archivo: { fileName: 'a.md', texto: OTRO } } }),
+    'cambiar el tema': () => correrNodo('Validar tema', { json: { ...mal, body: { tema: 'claro' } } }),
     'leer los ATS': () => correrNodo('Lista de ATS', { nodos: { 'Pedido de la lista de ATS': mal } }),
     'cambiar los ATS': () => correrNodo('Actualizar mi lista de ATS', { nodos: { 'Pedido de mi lista de ATS': { ...mal, body: { nombre: 'X', dominio: 'x.com' } } } }),
   };
@@ -70,7 +71,22 @@ const fuente = (modo, md, maestro) => correrNodo('Preparar CV fuente',
 
   const pagina = host => correrNodo('Preparar página', { binarios: { data: { fileName: 'index.html', texto: "const TOKEN = '__TOKEN__';" } }, nodos: { 'Página web': { headers: { host } } } });
   r = await pagina('localhost:5678');
+  ver('sin preferencias.json la página sale igual', !!r.binary.data.texto);
   ver('la página recibe la clave', /TOKEN = '[0-9a-f]{32}'/.test(r.binary.data.texto));
+
+  // Tema: se guarda en preferencias.json y la página ya sale con él
+  for (const tema of ['auto', 'claro', 'oscuro']) {
+    const g = await correrNodo('Validar tema', { json: { body: { tema } } });
+    const h = await correrNodo('Preparar página', { binarios: { data: { fileName: 'preferencias.json', texto: g.binary.data.texto } },
+      extra: [{ binarios: { data: { fileName: 'index.html', texto: '<html data-tema="__TEMA__">' } } }], nodos: { 'Página web': { headers: { host: 'localhost:5678' } } } });
+    ver(`tema ${tema}: se guarda y la página sale con él`, g.json.ruta.endsWith('/preferencias.json') && h.binary.data.texto === `<html data-tema="${tema}">`);
+  }
+  ver('un tema que no existe se rechaza', /Tema no válido/.test(await error(correrNodo('Validar tema', { json: { body: { tema: '"><script>' } } }))));
+  for (const [que, texto] of [['roto', '{ esto no'], ['con otro valor', '{"tema":"\\"><script>"}'], ['vacío', 'null']]) {
+    const h = await correrNodo('Preparar página', { binarios: { data: { fileName: 'index.html', texto: '<html data-tema="__TEMA__">' } },
+      extra: [{ binarios: { data: { fileName: 'preferencias.json', texto } } }], nodos: { 'Página web': { headers: { host: 'localhost:5678' } } } });
+    ver(`preferencias.json ${que}: tema automático`, h.binary.data.texto === '<html data-tema="auto">');
+  }
   ver('otro dominio que apunte a esta PC no recibe la página', /localhost/.test(await error(pagina('malo.example.com:5678'))));
   ver('otra web no puede leer la página (CORS)', armado().nodes.find(n => n.name === 'Página web').parameters.options.allowedOrigins === 'http://localhost:5678');
 

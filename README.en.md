@@ -27,6 +27,8 @@ It also translates your CV into English, and imports it or converts it between P
 |---|---|---|
 | ![Alerts from the check](docs/control.png) | ![Comparison with the original CV](docs/cambios.png) | ![PDF preview](docs/vista.png) |
 
+The screenshots use the light theme. The page follows your Windows theme, and you can change it at the bottom of the menu, under **Tema** (theme): Automático (automatic), Claro (light) or Oscuro (dark).
+
 > **Language:** the web page, the messages and the reports are in Spanish. The tailored CV is written in Spanish or English, following the posting or your choice. The plain conversion keeps whatever language your CV is in.
 
 > Runs on Windows 10 or 11. To tailor the CV you need one of these: **Claude Code** with your own Claude subscription (Pro or Max), or an **Anthropic API key** (get one at [console.anthropic.com](https://console.anthropic.com)). ATS detection and conversion do not use AI.
@@ -307,7 +309,7 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
   ```
   `KEY` is the content of `token_local.txt`, created during installation. The page sends it with every request: without it, any other website open in your browser could read or overwrite your CV while n8n is running. Don't share it.
 
-  The CV editor uses `GET /webhook/cv/maestro` (returns `{ok, existe, md}`) and `POST /webhook/cv/maestro` (multipart with `md`; backs up the previous version in `historial_cv\`). Import uses `POST /webhook/cv/importar` (multipart with `archivo`; returns `{ok, md, texto, avisos}`) and "Ordenar con Claude" sends that `texto` as the `cv` file with `modo=ordenar`. Files are downloaded with `GET /webhook/cv/archivo?carpeta=...&nombre=...` (add `&ver=1` to open them in the browser). My applications uses `GET /webhook/cv/postulaciones` and `POST /webhook/cv/postulaciones` (multipart with `carpeta` and `estado` = `generada`, `enviada`, `entrevista`, `oferta` or `rechazo`). Your ATS list uses `GET /webhook/cv/ats` and `POST /webhook/cv/ats` (multipart with `accion` = `agregar` or `borrar`, `nombre`, `dominio` and `tips`).
+  The CV editor uses `GET /webhook/cv/maestro` (returns `{ok, existe, md}`) and `POST /webhook/cv/maestro` (multipart with `md`; backs up the previous version in `historial_cv\`). Import uses `POST /webhook/cv/importar` (multipart with `archivo`; returns `{ok, md, texto, avisos}`) and "Ordenar con Claude" sends that `texto` as the `cv` file with `modo=ordenar`. Files are downloaded with `GET /webhook/cv/archivo?carpeta=...&nombre=...` (add `&ver=1` to open them in the browser). My applications uses `GET /webhook/cv/postulaciones` and `POST /webhook/cv/postulaciones` (multipart with `carpeta` and `estado` = `generada`, `enviada`, `entrevista`, `oferta` or `rechazo`). Your ATS list uses `GET /webhook/cv/ats` and `POST /webhook/cv/ats` (multipart with `accion` = `agregar` or `borrar`, `nombre`, `dominio` and `tips`). The theme is saved with `POST /webhook/cv/tema` (multipart with `tema` = `auto`, `claro` or `oscuro`).
 
 ### Structure
 
@@ -339,6 +341,7 @@ How the pieces fit together, and why, is in [ARQUITECTURA.md](ARQUITECTURA.md) (
 | `pruebas\` | Fake APIs, detection tests and the list of test postings |
 | `salidas\` | One folder per application (not committed to git) |
 | `ats_propios.json` | Your ATS list, the one you build from the page (not committed) |
+| `preferencias.json` | The theme you chose on the page (not committed) |
 | `historial_cv\` | Previous versions of your CV, one each time you save from the page (not committed) |
 | `importados\` | Temporary place for the CVs you import; they are deleted once read (not committed) |
 
