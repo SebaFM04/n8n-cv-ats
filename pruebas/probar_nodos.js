@@ -28,6 +28,18 @@ const fuente = (modo, md, maestro) => correrNodo('Preparar CV fuente',
   r = await entradas({ modo: 'adaptar', aviso: AVISO, puesto: 'Desarrolladora .NET', empresa: 'Acme' });
   o = (await detectar(r.json)).json;
   ver('texto pegado sin URL: usa el puesto y la empresa escritos', o.oferta.titulo === 'Desarrolladora .NET' && o.oferta.empresa === 'Acme' && /_Acme_Desarrolladora_NET$/.test(o.carpeta) && o.avisos.length === 1 && o.cobertura.tenes >= 4);
+  // Extensión del navegador: el texto de la oferta y, aparte, las direcciones que delatan el ATS
+  const conSenales = (senales, extra = {}) => entradas({ modo: 'adaptar', url: 'https://empresa.com/empleo/1', aviso: AVISO, desde: 'extension', senales: typeof senales === 'string' ? senales : JSON.stringify(senales), ...extra });
+  r = await conSenales([{ t: 'a', u: 'https://jobs.lever.co/x/1?a=1&b=2', p: 1 }]);
+  o = (await detectar(r.json)).json;
+  ver('las señales dan el ATS sin mandar la página', o.ats === 'Lever' && o.ats_confianza === 'alta' && o.oferta.descripcion === AVISO && o.origen === 'extensión del navegador', `${o.ats} ${o.ats_confianza}`);
+  r = await conSenales([{ t: 'iframe', u: 'https://boards.greenhouse.io/embed/job_app' }, { t: 'script', u: 'https://boards.greenhouse.io/embed/job_board/js' }]);
+  o = (await detectar(r.json)).json;
+  ver('las señales de un formulario embebido también', o.ats === 'Greenhouse', `${o.ats} ${o.ats_confianza}`);
+  for (const [que, malas] of [['rotas', '[{"t":"a"'], ['que no son una lista', '{"t":"a"}'], ['con otra forma', [null, 3, { t: 'object', u: 'https://x.com' }, { t: 'a', u: 'javascript:alert(1)' }, { t: 'a', u: 'https://x.com/"><script>' }, { t: 'a', u: 'https://x.com/' + 'a'.repeat(600) }]]])
+    ver(`señales ${que}: se sigue sin ellas`, (await conSenales(malas)).json.senales.length === 0);
+  ver('las señales tienen un tope', (await conSenales(Array.from({ length: 300 }, (_, i) => ({ t: 'a', u: `https://x${i}.com/` })))).json.senales.length === 100);
+  ver('sin texto, las señales no cuentan', (await conSenales([{ t: 'a', u: 'https://jobs.lever.co/x', p: 1 }], { aviso: '' })).json.senales.length === 0);
   ver('un texto muy corto se rechaza', /muy corto/.test(await error(entradas({ modo: 'adaptar', aviso: 'Backend .NET' }))));
 
   // Corregir una versión: solo dentro de salidas\\ y sin tocar el informe

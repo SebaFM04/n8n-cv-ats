@@ -45,4 +45,14 @@ async function correrNodo(nombre, { json = {}, binarios = {}, nodos = {}, extra 
   return r[0];
 }
 
-module.exports = { correrNodo, armado, RAIZ };
+// Funciones sueltas definidas con "const nombre = ..." en un nodo, para probarlas aparte
+function funcionesDe(nombre, funciones) {
+  const codigo = armado().nodes.find(n => n.name === nombre).parameters.jsCode;
+  return Object.fromEntries(funciones.map(f => {
+    const m = codigo.match(new RegExp(`^const ${f} = [\\s\\S]*?;\\n(?=[\\w/])`, 'm'));
+    if (!m) throw new Error(`No encontré ${f} en "${nombre}"`);
+    return [f, new Function(`${m[0]}return ${f};`)()];
+  }));
+}
+
+module.exports = { correrNodo, funcionesDe, armado, RAIZ };

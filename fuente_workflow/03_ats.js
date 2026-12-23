@@ -1,7 +1,14 @@
 // Detecta el ATS por huellas en el HTML y extrae la descripción de la oferta.
 // Si la oferta se bajó de la URL, el HTML viene de "Oferta descargada"; si se subió, de "Obtener entradas"
 const d = $('Oferta descargada').isExecuted ? $('Oferta descargada').first().json : $('Obtener entradas').first().json;
-const html = d.html || '';
+// Con texto pegado no hay página, pero la extensión manda las direcciones que vio en ella: con eso se arma un HTML mínimo para el detector
+const htmlDeSenales = lista => lista.map(({ t, u, p }) => {
+  const url = u.replace(/&/g, '&amp;');
+  return t === 'url' ? `<script>"${url}"</script>` : t === 'a' ? `<a href="${url}">${p ? 'Postularme' : 'enlace'}</a>` : t === 'form' ? `<form action="${url}"></form>`
+    : t === 'link' ? `<link href="${url}">` : t === 'img' ? `<img src="${url}">` : `<${t} src="${url}"></${t}>`;
+}).join('\n');
+const senales = d.avisoTexto ? d.senales || [] : [];
+const html = d.html || htmlDeSenales(senales);
 
 /*ATS*/
 /*COBERTURA*/
@@ -74,7 +81,7 @@ const ubic = posting && posting.jobLocation
 const avisos = [...(d.avisosDescarga || []), ...avisosLista, ...ats.avisos];
 if (posting && posting.title && tituloPagina && !tituloPagina.toLowerCase().includes(String(posting.title).toLowerCase().slice(0, 12)))
   avisos.push(`El título de la página ("${tituloPagina}") no coincide con el JSON-LD ("${posting.title}"). Puede que la descripción completa no esté en el HTML.`);
-if (pegado && ats.tipo !== 'ats') avisos.push(d.url ? 'Usé el texto que pegaste. Por la URL sola no pude saber qué ATS usa: el CV sale con el formato estándar.' : 'Usé el texto que pegaste. Si además ponés la URL de la oferta, puedo detectar qué ATS usa.');
+if (pegado && ats.tipo !== 'ats') avisos.push(senales.length ? 'No pude saber qué ATS usa esta oferta: el CV sale con el formato estándar.' : d.url ? 'Usé el texto que pegaste. Por la URL sola no pude saber qué ATS usa: el CV sale con el formato estándar.' : 'Usé el texto que pegaste. Si además ponés la URL de la oferta, puedo detectar qué ATS usa.');
 if (!posting && !pegado) avisos.push('La página no trae JobPosting estructurado; usé el texto visible.');
 if (pegado.length > 15000) avisos.push('El aviso es muy largo: usé los primeros 15.000 caracteres.');
 const palabrasPosting = descripcionPosting.split(/\s+/).filter(Boolean).length;

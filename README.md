@@ -12,7 +12,7 @@ Sin instalar nada: metele una mentira a un CV y mirá qué hace el control.
 
 *Persona y empresa inventadas. En los pasos 3 y 5 las mentiras están puestas a propósito, para mostrar el control.*
 
-[Qué hace](#qué-hace) · [Control anti-invento](#control-anti-invento) · [Instalación](#instalación) · [Uso](#uso) · [Arquitectura](ARQUITECTURA.md) · [Para desarrolladores](#para-desarrolladores)
+[Qué hace](#qué-hace) · [Control anti-invento](#control-anti-invento) · [Instalación](#instalación) · [Uso](#uso) · [Extensión](#extensión-para-el-navegador) · [Arquitectura](ARQUITECTURA.md) · [Para desarrolladores](#para-desarrolladores)
 
 ## Qué hace
 
@@ -21,7 +21,7 @@ Sin instalar nada: metele una mentira a un CV y mirá qué hace el control.
 3. **Genera el CV en PDF y DOCX** aptos para ATS: una columna, sin tablas ni imágenes, fuentes embebidas y texto seleccionable.
 4. **Te deja un informe** con el ATS detectado, en qué se basó, qué palabras del aviso cubrís, cuáles no tenés y qué términos revisar a mano.
 
-También traduce tu CV al inglés, y lo importa o lo convierte entre PDF, DOCX, LaTeX, texto y Markdown sin usar IA.
+También podés usarlo **desde la oferta que estás viendo**, con la [extensión para Chrome, Edge, Brave, Opera y Firefox](#extensión-para-el-navegador). Además traduce tu CV al inglés, y lo importa o lo convierte entre PDF, DOCX, LaTeX, texto y Markdown sin usar IA.
 
 | Lo que inventa, marcado | Qué cambió, línea por línea | El PDF, antes de bajarlo |
 |---|---|---|
@@ -150,6 +150,28 @@ Con la URL alcanza casi siempre: el flujo baja la oferta solo. Si la página vie
 **Pegá el texto del aviso** cuando la oferta pide iniciar sesión (LinkedIn suele hacerlo) o el sitio tiene un control anti-bots ("Security Check", captcha). El flujo no intenta esquivarlo: te avisa. Podés escribir también el puesto y la empresa. Si además dejás la URL, se usa solo para detectar el ATS.
 
 También podés subir la página guardada (Ctrl+S), que trae más datos para detectar el ATS. Si cargás más de una cosa, manda el texto pegado, después el archivo y después la URL.
+
+### Extensión para el navegador
+
+<img src="docs/panel.png" alt="Panel de la extensión con la oferta ya cargada" width="300" align="right">
+
+Estás viendo una oferta, tocás el ícono y se abre un panel al costado con el puesto, la empresa y el texto ya cargados, y con el ATS que usa. Los revisás, tocás **Adaptar mi CV** y en el mismo panel aparecen el control, "Qué cambió" y las descargas. Sirve también para las ofertas que piden iniciar sesión.
+
+- **Si la página tiene varias ofertas**, no adivina: te pide que selecciones el texto de la que querés y toques el ícono de nuevo. También podés seleccionar, hacer clic derecho y elegir **Usar este texto para mi CV**.
+- **En LinkedIn** usa solo el texto que selecciones y la dirección de la página. Sus reglas no permiten extensiones que copien su contenido: que lo elijas vos baja el riesgo para tu cuenta, pero no lo elimina.
+- Necesita `iniciar_n8n.bat` abierto en la misma PC.
+
+**Instalarla en Chrome, Edge, Brave u Opera (136 o más nuevo):**
+
+1. Abrí `chrome://extensions` (o `edge://extensions`, `brave://extensions`, `opera://extensions`) y activá el **Modo de desarrollador**.
+2. Tocá **Cargar descomprimida** (o "Cargar extensión sin empaquetar") y elegí la carpeta `extension` del programa.
+3. Fijá el ícono en la barra para tenerlo a mano.
+
+Se actualiza junto con el programa. Cuando haga falta recargarla, el panel te avisa.
+
+**En Firefox (140 o más nuevo)** las extensiones tienen que estar firmadas por Mozilla, y la versión firmada todavía no está publicada. Mientras tanto la podés probar hasta que cierres el navegador: corré `node scripts\empaquetar_extension.js`, abrí `about:debugging#/runtime/this-firefox`, tocá **Cargar complemento temporal** y elegí el `.zip` que se creó.
+
+**Qué lee y qué manda:** solo mira la pestaña donde tocás el ícono, en ese momento. No tiene permiso para leer el resto de tus pestañas, no cambia las páginas y no se postula por vos. Al programa de tu PC le pasa el texto de la oferta, el puesto, la empresa, la dirección sin datos de seguimiento y las direcciones que delatan el ATS, nunca la página entera. Cuando tocás **Adaptar mi CV**, la oferta y tu CV van a Claude, igual que desde la página.
 
 ### Convertir sin abrir n8n
 
@@ -299,9 +321,11 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 - **Actualizador**: `powershell -ExecutionPolicy Bypass -File pruebas\probar_actualizador.ps1` prueba `actualizar.ps1` entero en una carpeta temporal, con un zip local y n8n simulado: que actualice, que no toque tu CV y que vuelva atrás si algo falla.
 - **Control anti-invento**: `node pruebas\probar_validador.js` corre el banco de trampas (con `-v` muestra cada alerta).
 - **Nodos**: `node pruebas\probar_nodos.js` corre en memoria los nodos de entrada y el de validación, y revisa que sin la clave local no responda ningún webhook.
+- **Extensión, lectura**: `node pruebas\probar_extension.js` abre páginas inventadas en Chrome o Edge sin ventana y revisa qué oferta lee, que no salga ningún dato personal, que en LinkedIn no lea nada sin selección y que no pida permisos de más.
+- **Extensión en el navegador**: en `pruebas\navegadores`, `npm install` y después `node probar.js chrome` (o `edge`, o `firefox`). Carga la extensión de verdad y hace el recorrido completo contra un servidor simulado. Con `CV_N8N=http://localhost:PUERTO` usa un n8n de prueba.
 - **Mis postulaciones**: `node pruebas\probar_postulaciones.js` prueba la lista, los cambios de estado y el CSV en una carpeta temporal.
 - **Workflow armado**: `node pruebas\verificar_workflow.js` revisa que compile el código de cada nodo y que las conexiones estén bien.
-- **Sin navegador**: la página llama a `POST /webhook/cv/procesar` (multipart con `modo` = `detectar`, `adaptar`, `convertir`, `traducir`, `ordenar` o `regenerar`, `motor` = `claude_code` o `api`, `idioma` = `auto`, `es` o `en`, `url`, `aviso` (texto pegado, con `puesto` y `empresa` opcionales), `notas` y los archivos `oferta` y `cv`) y responde JSON. Por ejemplo:
+- **Sin navegador**: la página llama a `POST /webhook/cv/procesar` (multipart con `modo` = `detectar`, `adaptar`, `convertir`, `traducir`, `ordenar` o `regenerar`, `senales` (opcional, junto con `aviso`: las direcciones que delatan el ATS, como manda la extensión), `motor` = `claude_code` o `api`, `idioma` = `auto`, `es` o `en`, `url`, `aviso` (texto pegado, con `puesto` y `empresa` opcionales), `notas` y los archivos `oferta` y `cv`) y responde JSON. Por ejemplo:
   ```
   curl -X POST "http://localhost:5678/webhook/cv/procesar?t=CLAVE" -F modo=detectar -F url=https://jobs.lever.co/empresa/123
   ```
@@ -334,6 +358,8 @@ Cómo encajan las piezas y por qué, en [ARQUITECTURA.md](ARQUITECTURA.md).
 | `actualizar.ps1` | Baja e instala la última release |
 | `requirements.txt`, `scripts\dependencias.py` | Librerías de Python con su versión probada, y el chequeo de que estén |
 | `.github\` | Pruebas, releases y cálculo de la versión |
+| `extension\` | La extensión para el navegador. Chrome y los demás Chromium cargan esta carpeta |
+| `scripts\empaquetar_extension.js` | Arma la extensión para Firefox, lista para firmar |
 | `demo\` | La demo web; `demo\armar.js` la arma con los scripts reales |
 | `cv_ejemplo.md` | CV de ejemplo con datos inventados |
 | `pruebas\` | API simulada, pruebas de detección y lista de ofertas de prueba |
@@ -345,6 +371,8 @@ Cómo encajan las piezas y por qué, en [ARQUITECTURA.md](ARQUITECTURA.md).
 
 ## Problemas comunes
 
+- **La extensión dice "No encuentro el programa"**: abrí `iniciar_n8n.bat`. Si ya estaba abierto desde antes de actualizar, cerralo y volvé a abrirlo.
+- **La extensión dice "Esta página no se puede leer"**: los navegadores no dejan leer sus propias páginas, las tiendas de extensiones ni algunos PDF. Copiá el texto y pegalo en la página del programa.
 - **"Unrecognized node type: executeCommand"**: abriste n8n sin `iniciar_n8n.bat`. Ese archivo habilita el nodo que genera el PDF.
 - **Error 401 en "Claude API"**: la API key está mal o no está cargada.
 - **"Claude Code no tiene la sesión iniciada"**: corré `claude auth login` en una terminal. Si dice que no lo encuentra, instalalo o indicá la ruta del ejecutable en la variable de entorno `CV_CLAUDE_BIN`.

@@ -12,7 +12,7 @@ Nothing to install: slip a lie into a CV and see what the check does.
 
 *The person and the company are made up. The lies in steps 3 and 5 were added on purpose, to show the check.*
 
-[What it does](#what-it-does) · [Made-up content check](#made-up-content-check) · [Installation](#installation) · [Usage](#usage) · [Architecture (in Spanish)](ARQUITECTURA.md) · [For developers](#for-developers)
+[What it does](#what-it-does) · [Made-up content check](#made-up-content-check) · [Installation](#installation) · [Usage](#usage) · [Extension](#browser-extension) · [Architecture (in Spanish)](ARQUITECTURA.md) · [For developers](#for-developers)
 
 ## What it does
 
@@ -21,7 +21,7 @@ Nothing to install: slip a lie into a CV and see what the check does.
 3. **Generates the CV as ATS-friendly PDF and DOCX**: one column, no tables or images, embedded fonts and selectable text.
 4. **Writes a report** with the detected ATS, the evidence behind it, which keywords from the posting you cover, which ones you lack and which terms to check by hand.
 
-It also translates your CV into English, and imports it or converts it between PDF, DOCX, LaTeX, text and Markdown without using AI.
+You can also use it **from the posting you are looking at**, with the [extension for Chrome, Edge, Brave, Opera and Firefox](#browser-extension). It also translates your CV into English, and imports it or converts it between PDF, DOCX, LaTeX, text and Markdown without using AI.
 
 | Made-up content, flagged | What changed, line by line | The PDF, before you download it |
 |---|---|---|
@@ -152,6 +152,28 @@ The URL is almost always enough: the flow downloads the posting by itself. If th
 **Paste the text of the posting** when it requires you to log in (LinkedIn often does) or the site has an anti-bot check ("Security Check", captcha). The flow does not try to get around it: it tells you. You can also type the role and the company. If you leave the URL too, it is only used to detect the ATS.
 
 You can also upload the saved page (Ctrl+S), which carries more data to detect the ATS. If you provide more than one, the pasted text wins, then the file, then the URL.
+
+### Browser extension
+
+<img src="docs/panel.png" alt="Extension panel with the posting already loaded" width="300" align="right">
+
+While you look at a posting, click the icon and a side panel opens with the role, the company and the text already filled in, plus the ATS it uses. Review them, click **Adaptar mi CV** (tailor my CV), and the check, "Qué cambió" and the downloads show up in the same panel. It also works for postings that require signing in.
+
+- **If the page lists several postings**, it does not guess: it asks you to select the text of the one you want and click the icon again. You can also select it, right-click and choose **Usar este texto para mi CV** (use this text for my CV).
+- **On LinkedIn** it only uses the text you select and the page address. LinkedIn's rules forbid extensions that copy its content: picking the text yourself lowers the risk for your account, but does not remove it.
+- It needs `iniciar_n8n.bat` running on the same PC.
+
+**Install it in Chrome, Edge, Brave or Opera (136 or newer):**
+
+1. Open `chrome://extensions` (or `edge://extensions`, `brave://extensions`, `opera://extensions`) and turn on **Developer mode**.
+2. Click **Load unpacked** and choose the program's `extension` folder.
+3. Pin the icon to the toolbar.
+
+It updates together with the program. The panel tells you when you need to reload it.
+
+**In Firefox (140 or newer)** extensions must be signed by Mozilla, and the signed version is not published yet. Until then you can try it until you close the browser: run `node scripts\empaquetar_extension.js`, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and choose the `.zip` it created.
+
+**What it reads and sends:** it only looks at the tab where you click the icon, at that moment. It has no permission to read your other tabs, it does not change pages and it does not apply for you. It gives the program on your PC the posting text, the role, the company, the address without tracking data and the addresses that reveal the ATS, never the whole page. When you click **Adaptar mi CV**, the posting and your CV go to Claude, just like from the page.
 
 ### Convert without opening n8n
 
@@ -301,6 +323,8 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 - **Updater**: `powershell -ExecutionPolicy Bypass -File pruebas\probar_actualizador.ps1` tests all of `actualizar.ps1` in a temporary folder, with a local zip and a fake n8n: that it updates, leaves your CV alone and rolls back if something fails.
 - **Made-up content check**: `node pruebas\probar_validador.js` runs the test bank (`-v` shows every alert).
 - **Nodes**: `node pruebas\probar_nodos.js` runs the entry nodes and the validation node in memory, and checks that no webhook answers without the local key.
+- **Extension, reading**: `node pruebas\probar_extension.js` opens made-up pages in Chrome or Edge without a window and checks which posting it reads, that no personal data gets out, that it reads nothing on LinkedIn without a selection and that it asks for no extra permissions.
+- **Extension in the browser**: in `pruebas\navegadores`, `npm install` and then `node probar.js chrome` (or `edge`, or `firefox`). It loads the real extension and goes through the whole flow against a simulated server. With `CV_N8N=http://localhost:PORT` it uses a test n8n.
 - **My applications**: `node pruebas\probar_postulaciones.js` tests the list, the status changes and the CSV in a temporary folder.
 - **Built workflow**: `node pruebas\verificar_workflow.js` checks that every node's code compiles and that the connections are valid.
 - **Without a browser**: the page calls `POST /webhook/cv/procesar` (multipart with `modo` = `detectar`, `adaptar`, `convertir`, `traducir`, `ordenar` or `regenerar`, `motor` = `claude_code` or `api`, `idioma` = `auto`, `es` or `en`, `url`, `aviso` (pasted text, with optional `puesto` and `empresa`), `notas` and the files `oferta` and `cv`) and gets JSON back. For example:
@@ -336,6 +360,8 @@ How the pieces fit together, and why, is in [ARQUITECTURA.md](ARQUITECTURA.md) (
 | `actualizar.ps1` | Downloads and installs the latest release |
 | `requirements.txt`, `scripts\dependencias.py` | Python libraries with their tested versions, and the check that they are installed |
 | `.github\` | Tests, releases and version calculation |
+| `extension\` | The browser extension. Chrome and the other Chromium browsers load this folder |
+| `scripts\empaquetar_extension.js` | Builds the Firefox extension, ready to be signed |
 | `demo\` | The web demo; `demo\armar.js` builds it with the real scripts |
 | `cv_ejemplo.md` | Sample CV with made-up data |
 | `pruebas\` | Fake APIs, detection tests and the list of test postings |
@@ -347,6 +373,8 @@ How the pieces fit together, and why, is in [ARQUITECTURA.md](ARQUITECTURA.md) (
 
 ## Troubleshooting
 
+- **The extension says "No encuentro el programa"** (can't find the program): open `iniciar_n8n.bat`. If it was already open before an update, close it and open it again.
+- **The extension says "Esta página no se puede leer"** (this page can't be read): browsers don't allow reading their own pages, extension stores or some PDFs. Copy the text and paste it into the program's page.
 - **"Unrecognized node type: executeCommand"**: you started n8n without `iniciar_n8n.bat`. That file enables the node that generates the PDF.
 - **Error 401 in "Claude API"**: the API key is wrong or missing.
 - **"Claude Code no tiene la sesión iniciada"** (Claude Code is not signed in): run `claude auth login` in a terminal. If it says it cannot find it, install it or set the path to its executable in the `CV_CLAUDE_BIN` environment variable.

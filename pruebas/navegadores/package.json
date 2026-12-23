@@ -1,0 +1,9 @@
+{
+  "name": "pruebas-navegadores",
+  "private": true,
+  "description": "Herramientas para probar la extensión en Chrome, Edge y Firefox. No las necesita quien usa el programa",
+  "dependencies": {
+    "puppeteer-core": "^26.3.0",
+    "selenium-webdriver": "^4.55.0"
+  }
+}

@@ -15,9 +15,10 @@ flowchart LR
   V --> J[("cv.json")]
   J --> R[PDF, DOCX, TeX, TXT, MD]
   R --> P
+  X["Extensión del navegador<br>(extension/)"] -->|oferta que estás viendo| P
 ```
 
-## Tres decisiones
+## Cuatro decisiones
 
 ### 1. El workflow se arma desde código
 
@@ -41,11 +42,21 @@ Son reglas y no otra IA porque así el resultado se repite, corre en milisegundo
 
 **El costo:** compara datos, no sentido. "Amplio dominio de C#" pasa si C# está en tu CV. Por eso la página muestra qué cambió, línea por línea, y pide leerlo antes de mandarlo.
 
+### 4. La extensión muestra la página, no la reescribe
+
+El panel de la extensión carga adentro la misma página que sirve n8n. La extensión solo lee la oferta de la pestaña y se la pasa con un mensaje; el formulario, el resultado y las descargas ya estaban hechos. Una mejora de la página llega al panel sin tocar la extensión.
+
+También es la opción más segura: la clave local queda en la página, así que la extensión no la conoce, y adaptar es siempre un clic en la página, así que la extensión no puede gastar tu plan de Claude.
+
+**El costo:** la extensión no hace nada sin n8n prendido.
+
 ## Seguridad
 
 - n8n escucha solo en `127.0.0.1`, y cada webhook pide una clave local que solo tiene la página. Sin eso, cualquier web abierta en el navegador podría pedirle el CV a `localhost`.
 - El texto de la oferta es de un tercero: va delimitado en el pedido, como dato y no como instrucciones, y sin los signos con los que podría cerrar ese bloque. Claude Code corre sin herramientas, así que aunque el aviso intentara algo, no puede leer archivos ni ejecutar nada.
 - El botón "Postularme" y las redirecciones de una oferta solo se siguen si llevan a un sitio público: nunca a esta PC ni a la red local (un router, por ejemplo).
+- La extensión usa `activeTab`: puede leer solo la pestaña donde tocaste el ícono. No pide acceso a los sitios que visitás ni deja código en ellos. Con la sesión abierta, una página puede traer datos tuyos o de otras personas, así que manda el texto de la oferta y las direcciones que delatan el ATS, nunca la página entera.
+- La página solo acepta ofertas de la extensión: compara su ID en Chromium, que es fijo, y el esquema `moz-extension` en Firefox, donde el ID cambia en cada PC. Metida dentro de cualquier otra web no muestra nada ni contesta.
 - Las descargas solo leen dentro de `salidas/`, con los nombres validados.
 - La demo publica una política de contenido que le impide hacer pedidos a cualquier sitio.
 
@@ -54,4 +65,5 @@ Son reglas y no otra IA porque así el resultado se repite, corre en milisegundo
 - Solo Windows para el usuario final. Las pruebas corren también en Linux.
 - La detección del ATS depende de huellas en la página: un ATS nuevo sale "No identificado" hasta que se agrega.
 - Las palabras clave salen de un diccionario de tecnología: en otros rubros la cobertura encuentra poco.
+- Los avisos que están dentro de un marco de otro sitio se leen solo si seleccionás el texto y usás el clic derecho.
 - No se postula solo ni esquiva controles anti-bots, a propósito.

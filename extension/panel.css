@@ -1,0 +1,9 @@
+:root { color-scheme: light dark; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; font: 14px/1.5 "Segoe UI", system-ui, sans-serif; background: light-dark(#f5f6f8, #12161c); color: light-dark(#1c2430, #e6e9ee); }
+#pagina { flex: 1; border: 0; width: 100%; min-height: 0; }
+#pagina.oculta { visibility: hidden; }
+#mensaje { padding: 12px 14px; border-left: 4px solid light-dark(#9a5b00, #f0b65a); background: light-dark(#fdf1dc, #3a2c14); }
+#mensaje[hidden], button[hidden] { display: none; }
+#mensaje p { margin: 0; white-space: pre-line; }
+button { margin-top: 10px; padding: 8px 14px; border: 0; border-radius: 8px; font: inherit; font-weight: 600; color: #fff; background: light-dark(#2453d6, #3b66e0); cursor: pointer; }

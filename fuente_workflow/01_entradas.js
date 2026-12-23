@@ -27,6 +27,16 @@ if (avisoTexto && avisoTexto.replace(/\s/g, '').length < 80) throw new Error('El
 const corto = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 120);
 const puesto = corto(form.puesto);
 const empresa = corto(form.empresa);
+// Señales del ATS que lee la extensión del navegador: direcciones que aparecen en la página de la oferta, como [{ t: etiqueta, u: url, p: 1 si es "Postularme" }].
+// Acompañan al texto del aviso, que solo no alcanza para saber qué ATS usa. Vienen de una página ajena: se acepta solo esa forma.
+let senales = [];
+if (avisoTexto && form.senales) {
+  try { senales = JSON.parse(String(form.senales).slice(0, 60000)); } catch (e) { /* cortadas o rotas: se sigue sin ellas */ }
+  senales = (Array.isArray(senales) ? senales : [])
+    .filter(s => s && ['a', 'form', 'script', 'iframe', 'link', 'img', 'url'].includes(s.t) && typeof s.u === 'string' && s.u.length <= 500 && /^https?:\/\/[^\s"'<>]+$/i.test(s.u))
+    .slice(0, 100).map(s => ({ t: s.t, u: s.u, p: s.p ? 1 : 0 }));
+}
+const desdeExtension = !!avisoTexto && String(form.desde || '') === 'extension';
 // Corregir un CV ya generado: se reescriben los archivos de su misma carpeta, siempre dentro de salidas\
 const carpeta = String(form.carpeta || '');
 const base = String(form.base || '');
@@ -58,6 +68,6 @@ if (!sinOferta && !html && !avisoTexto) {
 }
 
 return [{ json: {
-  ...config, modo, motor, idioma, url, notas, html, avisoTexto, puesto, empresa, carpeta, base, md, mdNombre, comandoDescarga,
-  origen: avisoTexto ? 'texto pegado' : html ? 'archivo HTML' : (comandoDescarga ? 'URL' : ''),
+  ...config, modo, motor, idioma, url, notas, html, avisoTexto, senales, puesto, empresa, carpeta, base, md, mdNombre, comandoDescarga,
+  origen: desdeExtension ? 'extensión del navegador' : avisoTexto ? 'texto pegado' : html ? 'archivo HTML' : (comandoDescarga ? 'URL' : ''),
 } }];

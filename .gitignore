@@ -38,3 +38,6 @@ VERSION
 prueba_salida/
 _site/
 prueba_demo/
+
+# Extensión de Firefox armada (se hace con scripts/empaquetar_extension.js)
+extension_firefox_*

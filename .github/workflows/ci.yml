@@ -75,6 +75,9 @@ jobs:
       - name: Nodos de entrada y validación (sin n8n)
         run: node pruebas/probar_nodos.js
 
+      - name: Extensión del navegador (lectura de ofertas y permisos)
+        run: node pruebas/probar_extension.js
+
       - name: Mis postulaciones
         run: node pruebas/probar_postulaciones.js
 
@@ -118,9 +121,37 @@ jobs:
           if not exist prueba_salida\cv2.docx exit /b 1
           if not exist prueba_salida\cv2_p1.png exit /b 1
 
+  extension:
+    name: Extensión (${{ matrix.navegador }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        navegador: [chrome, firefox]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Control de Mozilla (web-ext lint)
+        if: matrix.navegador == 'firefox'
+        run: |
+          node scripts/empaquetar_extension.js "$RUNNER_TEMP/extension.zip"
+          unzip -q "$RUNNER_TEMP/extension.zip" -d "$RUNNER_TEMP/extension"
+          npx --yes web-ext@10 lint --source-dir "$RUNNER_TEMP/extension"
+
+      - name: Recorrido completo en ${{ matrix.navegador }}
+        working-directory: pruebas/navegadores
+        run: |
+          npm ci
+          node probar.js ${{ matrix.navegador }}
+
   release:
     name: Publicar versión
-    needs: pruebas
+    needs: [pruebas, extension]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
