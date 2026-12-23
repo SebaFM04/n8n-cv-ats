@@ -11,6 +11,8 @@ set "N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=false"
 set "N8N_DIAGNOSTICS_ENABLED=false"
 rem Solo se puede abrir desde esta PC: nadie de la red puede leer ni cambiar tu CV
 set "N8N_LISTEN_ADDRESS=127.0.0.1"
+rem Una oferta con un enlace falso no puede hacer que n8n abra direcciones de esta PC ni de la red local
+set "N8N_SSRF_PROTECTION_ENABLED=true"
 set "GENERIC_TIMEZONE=America/Argentina/Buenos_Aires"
 rem Busca una version nueva en GitHub y la instala antes de arrancar.
 rem Va en un bloque entre parentesis porque cmd lo lee entero antes de correrlo:

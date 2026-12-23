@@ -335,6 +335,14 @@ function buscarEnlacePostulacion(html, hostsPagina) {
   return '';
 }
 
+// El enlace "Postularme" lo escribe quien publicó la oferta: solo se abre si apunta a un sitio público con nombre.
+// Afuera quedan las IP en cualquier formato, los nombres de la red local y las direcciones con usuario ("https://x.com@127.0.0.1").
+function esSitioPublico(url) {
+  const m = String(url || '').trim().match(/^https?:\/\/([^/?#\\@:\s]+)(?::\d+)?(?:[/?#]|$)/i);
+  if (!m || !/^(?:[a-z0-9_-]+\.)+[a-z][a-z0-9-]*$/i.test(m[1])) return false;
+  return !/\.(?:localhost|local|localdomain|internal|intranet|lan|home|corp|private|test|arpa)$/i.test(m[1]);
+}
+
 // Si la oferta está en un portal o el sitio de la empresa y hay un botón "Postularme" a otro sitio,
 // lo sigue una vez (descargar: async url => html) y detecta el ATS ahí.
 async function detectarSiguiendoEnlace({ url = '', html = '', propios = [] }, descargar) {
@@ -342,6 +350,10 @@ async function detectarSiguiendoEnlace({ url = '', html = '', propios = [] }, de
   if (r.confianza === 'alta' || !r.enlacePostulacion || !descargar) return r;
   const destino = r.enlacePostulacion;
   const directo = buscarEnLista([...ATS_LISTA, ...normalizarPropios(propios)], partirUrl(destino));
+  if (!directo && !esSitioPublico(destino)) {
+    r.avisos.push('El botón de postulación de la oferta apunta a una dirección que no es un sitio público: no la abrí.');
+    return r;
+  }
   let r2;
   try {
     r2 = directo ? detectarAts({ url: destino, html: '', propios }) : detectarAts({ url: destino, html: await descargar(destino), propios });
@@ -360,4 +372,4 @@ async function detectarSiguiendoEnlace({ url = '', html = '', propios = [] }, de
   };
 }
 
-if (typeof module !== 'undefined') module.exports = { detectarAts, detectarSiguiendoEnlace, partirUrl, buscarEnLista, dominioBase, perfilDe, ATS_LISTA, PORTALES, PERFILES };
+if (typeof module !== 'undefined') module.exports = { detectarAts, detectarSiguiendoEnlace, esSitioPublico, partirUrl, buscarEnLista, dominioBase, perfilDe, ATS_LISTA, PORTALES, PERFILES };

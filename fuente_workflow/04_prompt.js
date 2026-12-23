@@ -103,6 +103,9 @@ ${formato}`;
 
 const system = ordenar ? systemOrdenar : traducir ? systemTraducir : systemAdaptar;
 
+// Todo lo que viene de la oferta lo escribió un tercero: sin < ni > no puede cerrar el bloque <oferta> y hacerse pasar por instrucciones
+const ajeno = s => String(s || '').replace(/</g, '‹').replace(/>/g, '›');
+
 let user;
 if (ordenar) {
   user = `NOTAS DEL CANDIDATO: ${o.notas || 'ninguna'}
@@ -135,16 +138,16 @@ ${tiene.length ? tiene.map(x => '- ' + x).join('\n') : '- (no encontré ninguna 
 PALABRAS CLAVE DEL AVISO QUE NO ENCONTRÉ EN EL CV FUENTE (si de verdad no están, no las agregues y anotalas en palabras_clave_faltantes):
 ${noTiene.length ? noTiene.map(x => '- ' + x).join('\n') : '- (ninguna)'}
 Esta lista sale de un diccionario y puede no ser completa: buscá también otras palabras importantes del aviso.
-Avisos de la extracción: ${o.avisos.join(' ') || 'ninguno'}
 
 OFERTA
 <oferta>
-Título: ${o.oferta.titulo}
-Empresa: ${o.oferta.empresa}
-Ubicación: ${o.oferta.ubicacion}
-Tipo: ${o.oferta.tipo}
+Título: ${ajeno(o.oferta.titulo)}
+Empresa: ${ajeno(o.oferta.empresa)}
+Ubicación: ${ajeno(o.oferta.ubicacion)}
+Tipo: ${ajeno(o.oferta.tipo)}
+Avisos del programa al leer la página: ${ajeno(o.avisos.join(' ')) || 'ninguno'}
 Descripción:
-${String(o.oferta.descripcion).replace(/<\/?oferta>/gi, '')}
+${ajeno(o.oferta.descripcion)}
 </oferta>
 
 NOTAS DEL CANDIDATO PARA ESTA POSTULACIÓN: ${o.notas || 'ninguna'}

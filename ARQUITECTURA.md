@@ -44,7 +44,8 @@ Son reglas y no otra IA porque así el resultado se repite, corre en milisegundo
 ## Seguridad
 
 - n8n escucha solo en `127.0.0.1`, y cada webhook pide una clave local que solo tiene la página. Sin eso, cualquier web abierta en el navegador podría pedirle el CV a `localhost`.
-- El texto de la oferta es de un tercero: va delimitado en el pedido, como dato y no como instrucciones. Claude Code corre sin herramientas, así que aunque el aviso intentara algo, no puede leer archivos ni ejecutar nada.
+- El texto de la oferta es de un tercero: va delimitado en el pedido, como dato y no como instrucciones, y sin los signos con los que podría cerrar ese bloque. Claude Code corre sin herramientas, así que aunque el aviso intentara algo, no puede leer archivos ni ejecutar nada.
+- El botón "Postularme" y las redirecciones de una oferta solo se siguen si llevan a un sitio público: nunca a esta PC ni a la red local (un router, por ejemplo).
 - Las descargas solo leen dentro de `salidas/`, con los nombres validados.
 - La demo publica una política de contenido que le impide hacer pedidos a cualquier sitio.
 

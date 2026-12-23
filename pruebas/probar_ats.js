@@ -116,6 +116,19 @@ const SINTETICOS = [
   r = detectarAts({ url: urlDesconocida, html: desconocida, propios: [{ nombre: 'Roto' }, null, 'x'] });
   chequear('una lista propia mal armada no rompe nada', r.nombre === 'No identificado', r.nombre);
 
+  // El botón "Postularme" de una oferta puede apuntar a cualquier lado: a la red local no se va nunca
+  const abiertos = [];
+  const seguir = href => detectarSiguiendoEnlace({ url: 'https://ejemplo.com/empleo', html: `<a href="${href}">Postularme</a>` }, async u => { abiertos.push(u); return ''; });
+  for (const malo of ['http://127.0.0.1:5678/webhook/cv', 'http://localhost/x', 'http://192.168.0.1/reboot', 'http://2130706433/', 'http://0x7f.1/', 'http://[::1]/',
+    'http://router/', 'http://nas.local/', 'https://jobs.com:80@127.0.0.1/', 'https://jobs.com\\@127.0.0.1/', 'https://127.0.0.1./']) {
+    abiertos.length = 0;
+    const s = await seguir(malo);
+    chequear(`no abre ${malo}`, !abiertos.length, `${abiertos} ${s.avisos}`);
+  }
+  abiertos.length = 0;
+  await seguir('https://empleos.ejemplo.com.ar/postular?id=1');
+  chequear('un sitio público se sigue abriendo', abiertos.length === 1, abiertos.join());
+
   const paginas = salteadas ? `, ${salteadas} páginas reales salteadas porque no están en esta carpeta` : '';
   console.log(`\n${fallas ? `${fallas} falla(s) de ${casos} casos` : `Todo OK: ${casos} casos`}${paginas}`);
   process.exit(fallas ? 1 : 0);

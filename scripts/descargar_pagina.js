@@ -4,10 +4,14 @@
 //   (en base64 para que cmd.exe no interprete los & % " de la URL)
 // Imprime en stdout un JSON: { ok, html, metodo: 'directa'|'navegador', avisos } o { ok: false, message }.
 // Siempre sale con código 0: el nodo siguiente decide si es un error.
+// No abre direcciones de esta PC ni de la red local, tampoco si se llega por una redirección. CV_PERMITIR_LOCAL
+// habilita un servidor (localhost:8080), solo para las pruebas.
 // Los controles anti-bots no se esquivan: si aparece uno, se avisa para que el usuario guarde la página a mano.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const net = require('net');
+const dns = require('dns').promises;
 const { spawn } = require('child_process');
 
 const salir = obj => process.stdout.write(JSON.stringify(obj), () => process.exit(0));
@@ -52,16 +56,47 @@ function buscarNavegadores() {
   return [...new Set([...propio, ...candidatos.filter(c => c && fs.existsSync(c))])];
 }
 
-async function descargaDirecta(url) {
-  const r = await fetch(url, { headers: HEADERS, redirect: 'follow', signal: AbortSignal.timeout(20000) });
-  return { html: await r.text(), estado: r.status };
+// Direcciones que no son de internet: esta PC, la red local y rangos reservados
+const INTERNAS = new net.BlockList();
+for (const [red, bits] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12],
+  ['192.0.0.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['224.0.0.0', 4], ['240.0.0.0', 4]]) INTERNAS.addSubnet(red, bits, 'ipv4');
+for (const [red, bits] of [['::', 128], ['::1', 128], ['64:ff9b::', 96], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8]]) INTERNAS.addSubnet(red, bits, 'ipv6');
+const permitido = process.env.CV_PERMITIR_LOCAL || '';
+
+class DireccionInterna extends Error {}
+async function exigirPublica(url) {
+  if (permitido && new URL(url).host === permitido) return;
+  const host = new URL(url).hostname.replace(/^\[|\]$/g, '');
+  const ips = net.isIP(host) ? [{ address: host, family: net.isIP(host) }] : await dns.lookup(host, { all: true });
+  // BlockList reconoce sola las IPv4 escritas como IPv6 (::ffff:127.0.0.1)
+  if (ips.some(ip => INTERNAS.check(ip.address, ip.family === 6 ? 'ipv6' : 'ipv4')))
+    throw new DireccionInterna('La dirección apunta a esta PC o a tu red local, no a una oferta publicada. Revisá la URL.');
 }
+
+// Sigue las redirecciones a mano para revisar cada destino antes de abrirlo
+async function descargaDirecta(url) {
+  for (let salto = 0; salto < 10; salto++) {
+    await exigirPublica(url);
+    const r = await fetch(url, { headers: HEADERS, redirect: 'manual', signal: AbortSignal.timeout(20000) });
+    const destino = r.status >= 300 && r.status < 400 && r.headers.get('location');
+    if (!destino) return { html: await r.text(), estado: r.status };
+    url = new URL(destino, url).href;
+    if (!/^https?:/i.test(url)) throw new Error('la página redirige a una dirección que no es http ni https');
+  }
+  throw new Error('la página redirige demasiadas veces');
+}
+
+// El navegador sigue solo las redirecciones hechas con JavaScript: se le cierran los nombres y direcciones locales
+const REGLAS_NAVEGADOR = ['localhost', '*.localhost', '*.local', '0.*', '10.*', '127.*', '169.254.*', '192.168.*', '[::*', '[fc*', '[fd*', '[fe80*',
+  ...Array.from({ length: 16 }, (_, i) => `172.${16 + i}.*`)].map(h => `MAP ${h} ~NOTFOUND`)
+  .concat(permitido ? [`EXCLUDE ${permitido.split(':')[0]}`] : []).join(' , ');
 
 function conNavegador(url, navegador) {
   return new Promise(resolve => {
     const perfil = fs.mkdtempSync(path.join(os.tmpdir(), 'cv-navegador-'));
     const args = ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
-      `--user-data-dir=${perfil}`, '--virtual-time-budget=15000', '--dump-dom', url];
+      `--user-data-dir=${perfil}`, '--virtual-time-budget=15000', `--host-resolver-rules=${REGLAS_NAVEGADOR}`,
+      '--dump-dom', url];
     let out = '';
     let err = '';
     let hijo;
@@ -93,7 +128,10 @@ function conNavegador(url, navegador) {
   const avisos = [];
   let directa = { html: '', estado: 0 };
   let errorDirecta = '';
-  try { directa = await descargaDirecta(url); } catch (e) { errorDirecta = String(e.cause && e.cause.message || e.message); }
+  try { directa = await descargaDirecta(url); } catch (e) {
+    if (e instanceof DireccionInterna) return salir({ ok: false, message: e.message });
+    errorDirecta = String(e.cause && e.cause.message || e.message);
+  }
 
   let html = directa.html;
   let metodo = 'directa';
