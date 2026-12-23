@@ -131,23 +131,35 @@ jobs:
         navegador: [chrome, firefox]
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+
+      - name: Si cambió la extensión, subió su versión
+        run: node .github/version_extension.js
+
+      - name: Firma y publicación (con una Mozilla simulada)
+        run: node pruebas/probar_firma.js
 
       - name: Control de Mozilla (web-ext lint)
         if: matrix.navegador == 'firefox'
         run: |
           node scripts/empaquetar_extension.js "$RUNNER_TEMP/extension.zip"
           unzip -q "$RUNNER_TEMP/extension.zip" -d "$RUNNER_TEMP/extension"
-          npx --yes web-ext@10 lint --source-dir "$RUNNER_TEMP/extension"
+          npx --yes web-ext@10 lint --self-hosted --source-dir "$RUNNER_TEMP/extension"
 
       - name: Recorrido completo en ${{ matrix.navegador }}
         working-directory: pruebas/navegadores
         run: |
           npm ci
           node probar.js ${{ matrix.navegador }}
+
+      - name: Actualización automática en ${{ matrix.navegador }}
+        working-directory: pruebas/navegadores
+        run: node ${{ matrix.navegador == 'firefox' && 'actualizar_firefox.js' || 'actualizar_chromium.js chrome' }}
 
   release:
     name: Publicar versión
@@ -186,3 +198,55 @@ jobs:
           node .github/notas_release.js "$VERSION" "$TIPO" "$ANTERIOR" > notas.md
           gh release create "$VERSION" n8n-cv-ats.zip \
             --title "n8n-ats-Passthrough $VERSION" --notes-file notas.md --target "$GITHUB_SHA"
+
+  # Aparte de la release del programa: si Mozilla tarda o falla, el programa se publica igual.
+  # Las claves están en el entorno "mozilla", que solo se puede usar desde main.
+  firefox:
+    name: Firmar la extensión para Firefox
+    needs: [pruebas, extension]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: mozilla
+    concurrency:
+      group: firma-firefox
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Ver si esta versión ya está firmada
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./extension/manifest.json').version")
+          publicadas=$(gh release list --limit 1000 --json tagName --jq '.[].tagName')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if grep -qx "firefox-v$version" <<< "$publicadas"; then echo "La $version ya está publicada"; else echo "falta=si" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Firmar en Mozilla
+        id: firma
+        if: steps.version.outputs.falta == 'si'
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: node .github/firmar_extension.js "cv-postulaciones-${{ steps.version.outputs.version }}.xpi"
+
+      # --latest=false: actualizar.ps1 busca el programa en la release marcada como "Latest"
+      - name: Publicar
+        if: steps.firma.outputs.firmada == 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "firefox-v$VERSION" "cv-postulaciones-$VERSION.xpi" --latest=false --target "$GITHUB_SHA" \
+            --title "Extensión para Firefox $VERSION" \
+            --notes "Firmada por Mozilla. Para instalarla, abrí este enlace con Firefox: https://sebafm04.github.io/n8n-cv-ats/extension/cv-postulaciones.xpi. Después se actualiza sola."
+          gh workflow run demo.yml --ref main

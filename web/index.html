@@ -1197,7 +1197,7 @@ function mostrarResultado(j, m = modo) {
 // el formulario: adaptar es siempre un clic en esta página. La clave local no sale de acá.
 // En Chromium el ID sale de la clave pública del manifest y es el mismo en todas las PC. Firefox usa uno distinto en cada instalación.
 const EXTENSION_ID = 'pppfdlilmifgiibjcgmlfcdenkmpbkmc';
-const EXTENSION_ACTUAL = '1.0.0';
+const EXTENSION_ACTUAL = '1.0.1';
 const esExtension = origen => origen === `chrome-extension://${EXTENSION_ID}` || /^moz-extension:\/\/[0-9a-f-]{36}$/.test(origen);
 const versionMenor = (a, b) => { const [x, y] = [a, b].map(v => String(v).split('.').map(Number)); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); return false; };
 let enEspera = null;   // oferta que llegó mientras se adaptaba otra
@@ -1210,7 +1210,7 @@ window.addEventListener('message', ev => {
       enPanel = true;
       raiz.classList.add('panel');
       if (versionMenor(d.version, EXTENSION_ACTUAL)) panelAviso('version', /^moz/.test(ev.origin)
-        ? 'Hay una versión nueva de la extensión. Bajala desde Releases en GitHub.' : 'Hay una versión nueva de la extensión. Entrá a las extensiones de tu navegador y tocá "Recargar" en CV para postulaciones.');
+        ? 'Hay una versión nueva de la extensión. Firefox la instala solo en el día. Para tenerla ahora: about:addons, el engranaje y "Buscar actualizaciones".' : 'Hay una versión nueva de la extensión: se actualiza sola cuando cierres este panel. Si sigue apareciendo este aviso, entrá a las extensiones de tu navegador y tocá "Recargar" en CV para postulaciones.');
       irA('adaptar');
     }
     ev.source.postMessage({ tipo: 'cv-lista', api: 1 }, ev.origin);

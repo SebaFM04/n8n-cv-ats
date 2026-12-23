@@ -167,9 +167,9 @@ Estás viendo una oferta, tocás el ícono y se abre un panel al costado con el 
 2. Tocá **Cargar descomprimida** (o "Cargar extensión sin empaquetar") y elegí la carpeta `extension` del programa.
 3. Fijá el ícono en la barra para tenerlo a mano.
 
-Se actualiza junto con el programa. Cuando haga falta recargarla, el panel te avisa.
+**Se actualiza sola:** `iniciar_n8n.bat` baja la versión nueva junto con el programa y la extensión la toma cuando cerrás el panel o abrís el navegador. Para eso dejá activado el modo de desarrollador y no muevas la carpeta. Si tenés la 1.0.0, tocá **Recargar** en `chrome://extensions` una última vez.
 
-**En Firefox (140 o más nuevo)** las extensiones tienen que estar firmadas por Mozilla, y la versión firmada todavía no está publicada. Mientras tanto la podés probar hasta que cierres el navegador: corré `node scripts\empaquetar_extension.js`, abrí `about:debugging#/runtime/this-firefox`, tocá **Cargar complemento temporal** y elegí el `.zip` que se creó.
+**En Firefox (140 o más nuevo)** las extensiones tienen que estar firmadas por Mozilla, y la versión firmada todavía no está publicada. Mientras tanto la podés probar hasta que cierres el navegador: corré `node scripts\empaquetar_extension.js`, abrí `about:debugging#/runtime/this-firefox`, tocá **Cargar complemento temporal** y elegí el `.zip` que se creó. La versión firmada se va a actualizar sola: Firefox busca una nueva una vez por día.
 
 **Qué lee y qué manda:** solo mira la pestaña donde tocás el ícono, en ese momento. No tiene permiso para leer el resto de tus pestañas, no cambia las páginas y no se postula por vos. Al programa de tu PC le pasa el texto de la oferta, el puesto, la empresa, la dirección sin datos de seguimiento y las direcciones que delatan el ATS, nunca la página entera. Cuando tocás **Adaptar mi CV**, la oferta y tu CV van a Claude, igual que desde la página.
 
@@ -306,6 +306,8 @@ El número sube según los mensajes de commit desde la última versión ([`.gith
 | `[menor]` o `feat:` | MENOR, para funciones nuevas | v1.4.2 a v1.5.0 |
 | Nada de lo anterior | PARCHE, para arreglos | v1.4.2 a v1.4.3 |
 
+La extensión tiene su propio número, en `extension\manifest.json`. Si cambia algo de esa carpeta hay que subirlo ahí y en `EXTENSION_ACTUAL` de `web\index.html`; si no, el pipeline falla. Para Firefox, el pipeline la manda a firmar a Mozilla ([`firmar_extension.js`](.github/firmar_extension.js)), la guarda en la release `firefox-vX.Y.Z` y publica en GitHub Pages el `updates.json` que Firefox consulta. Necesita `AMO_JWT_ISSUER` y `AMO_JWT_SECRET` en el entorno `mozilla` del repo; sin esas claves, saltea la firma.
+
 También se puede publicar a mano desde **Actions > CI y release > Run workflow**, eligiendo el tipo.
 
 ### Pruebas
@@ -323,6 +325,7 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 - **Nodos**: `node pruebas\probar_nodos.js` corre en memoria los nodos de entrada y el de validación, y revisa que sin la clave local no responda ningún webhook.
 - **Extensión, lectura**: `node pruebas\probar_extension.js` abre páginas inventadas en Chrome o Edge sin ventana y revisa qué oferta lee, que no salga ningún dato personal, que en LinkedIn no lea nada sin selección y que no pida permisos de más.
 - **Extensión en el navegador**: en `pruebas\navegadores`, `npm install` y después `node probar.js chrome` (o `edge`, o `firefox`). Carga la extensión de verdad y hace el recorrido completo contra un servidor simulado. Con `CV_N8N=http://localhost:PUERTO` usa un n8n de prueba.
+- **Actualización de la extensión**: en `pruebas\navegadores`, `node actualizar_chromium.js chrome` (o `edge`) y `node actualizar_firefox.js`, que usa Firefox Nightly porque deja instalar sin firma. `node pruebas\probar_firma.js` prueba la firma y la publicación con una Mozilla simulada.
 - **Mis postulaciones**: `node pruebas\probar_postulaciones.js` prueba la lista, los cambios de estado y el CSV en una carpeta temporal.
 - **Workflow armado**: `node pruebas\verificar_workflow.js` revisa que compile el código de cada nodo y que las conexiones estén bien.
 - **Sin navegador**: la página llama a `POST /webhook/cv/procesar` (multipart con `modo` = `detectar`, `adaptar`, `convertir`, `traducir`, `ordenar` o `regenerar`, `senales` (opcional, junto con `aviso`: las direcciones que delatan el ATS, como manda la extensión), `motor` = `claude_code` o `api`, `idioma` = `auto`, `es` o `en`, `url`, `aviso` (texto pegado, con `puesto` y `empresa` opcionales), `notas` y los archivos `oferta` y `cv`) y responde JSON. Por ejemplo:

@@ -1,10 +1,11 @@
-# Arma la demo con el código real (demo/armar.js) y la publica en GitHub Pages.
+# Arma la demo con el código real (demo/armar.js) y la publica en GitHub Pages, junto con la extensión firmada
+# para Firefox y el updates.json que Firefox consulta para actualizarla.
 name: Demo
 
 on:
   push:
     branches: [main]
-    paths: ['demo/**', 'scripts/**', 'web/index.html', 'pruebas/trampas.js', 'cv_ejemplo.md', '.github/workflows/demo.yml']
+    paths: ['demo/**', 'scripts/**', 'web/index.html', 'pruebas/trampas.js', 'cv_ejemplo.md', '.github/workflows/demo.yml', '.github/publicar_extension.js']
   workflow_dispatch:
 
 permissions:
@@ -29,6 +30,9 @@ jobs:
         with:
           node-version: 24
       - run: node demo/armar.js _site
+      - run: node .github/publicar_extension.js _site
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

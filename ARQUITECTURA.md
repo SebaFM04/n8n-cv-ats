@@ -18,7 +18,7 @@ flowchart LR
   X["Extensión del navegador<br>(extension/)"] -->|oferta que estás viendo| P
 ```
 
-## Cuatro decisiones
+## Cinco decisiones
 
 ### 1. El workflow se arma desde código
 
@@ -49,6 +49,12 @@ El panel de la extensión carga adentro la misma página que sirve n8n. La exten
 También es la opción más segura: la clave local queda en la página, así que la extensión no la conoce, y adaptar es siempre un clic en la página, así que la extensión no puede gastar tu plan de Claude.
 
 **El costo:** la extensión no hace nada sin n8n prendido.
+
+### 5. La extensión se actualiza sin pasar por las tiendas
+
+Chrome y los demás Chromium solo actualizan solos lo que viene de una tienda. Acá cargan la carpeta del programa, que `actualizar.ps1` ya mantiene al día: al cerrarse el panel, la extensión compara su versión con la del disco y, si hay una más nueva, se recarga. Firefox sí permite distribuir por cuenta propia: el manifest le dice dónde buscar (`update_url`) y el pipeline publica ahí cada versión firmada por Mozilla.
+
+**El costo:** esa dirección no se puede cambiar nunca, porque cada Firefox sigue preguntando en la de la versión que tiene instalada. Y en Chromium hay que dejar activado el modo de desarrollador.
 
 ## Seguridad
 

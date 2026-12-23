@@ -169,9 +169,9 @@ While you look at a posting, click the icon and a side panel opens with the role
 2. Click **Load unpacked** and choose the program's `extension` folder.
 3. Pin the icon to the toolbar.
 
-It updates together with the program. The panel tells you when you need to reload it.
+**It updates itself:** `iniciar_n8n.bat` downloads the new version together with the program, and the extension picks it up when you close the panel or open the browser. For that, keep developer mode on and don't move the folder. If you have 1.0.0, click **Reload** in `chrome://extensions` one last time.
 
-**In Firefox (140 or newer)** extensions must be signed by Mozilla, and the signed version is not published yet. Until then you can try it until you close the browser: run `node scripts\empaquetar_extension.js`, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and choose the `.zip` it created.
+**In Firefox (140 or newer)** extensions must be signed by Mozilla, and the signed version is not published yet. Until then you can try it until you close the browser: run `node scripts\empaquetar_extension.js`, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and choose the `.zip` it created. The signed version will update itself: Firefox looks for a new one once a day.
 
 **What it reads and sends:** it only looks at the tab where you click the icon, at that moment. It has no permission to read your other tabs, it does not change pages and it does not apply for you. It gives the program on your PC the posting text, the role, the company, the address without tracking data and the addresses that reveal the ATS, never the whole page. When you click **Adaptar mi CV**, the posting and your CV go to Claude, just like from the page.
 
@@ -308,6 +308,8 @@ The number goes up according to the commit messages since the last version ([`.g
 | `[menor]` or `feat:` | MINOR, for new features | v1.4.2 to v1.5.0 |
 | None of the above | PATCH, for fixes | v1.4.2 to v1.4.3 |
 
+The extension has its own number, in `extension\manifest.json`. If anything in that folder changes, raise it there and in `EXTENSION_ACTUAL` in `web\index.html`; otherwise the pipeline fails. For Firefox, the pipeline sends it to Mozilla for signing ([`firmar_extension.js`](.github/firmar_extension.js)), stores it in the `firefox-vX.Y.Z` release and publishes on GitHub Pages the `updates.json` that Firefox checks. It needs `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` in the repo's `mozilla` environment; without them it skips signing.
+
 You can also publish manually from **Actions > CI y release > Run workflow**, choosing the type.
 
 ### Tests
@@ -325,6 +327,7 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 - **Nodes**: `node pruebas\probar_nodos.js` runs the entry nodes and the validation node in memory, and checks that no webhook answers without the local key.
 - **Extension, reading**: `node pruebas\probar_extension.js` opens made-up pages in Chrome or Edge without a window and checks which posting it reads, that no personal data gets out, that it reads nothing on LinkedIn without a selection and that it asks for no extra permissions.
 - **Extension in the browser**: in `pruebas\navegadores`, `npm install` and then `node probar.js chrome` (or `edge`, or `firefox`). It loads the real extension and goes through the whole flow against a simulated server. With `CV_N8N=http://localhost:PORT` it uses a test n8n.
+- **Extension updates**: in `pruebas\navegadores`, `node actualizar_chromium.js chrome` (or `edge`) and `node actualizar_firefox.js`, which uses Firefox Nightly because it allows installing unsigned extensions. `node pruebas\probar_firma.js` tests signing and publishing against a simulated Mozilla.
 - **My applications**: `node pruebas\probar_postulaciones.js` tests the list, the status changes and the CSV in a temporary folder.
 - **Built workflow**: `node pruebas\verificar_workflow.js` checks that every node's code compiles and that the connections are valid.
 - **Without a browser**: the page calls `POST /webhook/cv/procesar` (multipart with `modo` = `detectar`, `adaptar`, `convertir`, `traducir`, `ordenar` or `regenerar`, `motor` = `claude_code` or `api`, `idioma` = `auto`, `es` or `en`, `url`, `aviso` (pasted text, with optional `puesto` and `empresa`), `notas` and the files `oferta` and `cv`) and gets JSON back. For example:

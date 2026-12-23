@@ -44,3 +44,21 @@ api.action.onClicked.addListener(tab => usar(tab));
 api.contextMenus.onClicked.addListener((info, tab) => { if (tab) usar(tab, info); });
 api.runtime.onInstalled.addListener(() => api.contextMenus.create({ id: 'usar-texto', title: 'Usar este texto para mi CV', contexts: ['selection'] }));
 api.runtime.onMessage.addListener((m, quien, responder) => { if (m && m.tipo === 'ultima') responder(ultima); });
+api.runtime.onConnect.addListener(puerto => puerto.onDisconnect.addListener(actualizarse));
+
+// Chrome, Edge, Brave y Opera cargan la carpeta del programa, que se actualiza al abrir iniciar_n8n.bat, pero no se enteran de que cambió.
+// Al cerrar el panel se compara la versión en uso con la del disco y, si hay una más nueva, la extensión se recarga. Con el panel abierto
+// no, porque recargar lo cierra. Firefox no usa esto: se actualiza con update_url.
+async function actualizarse() {
+  await new Promise(r => setTimeout(r, 500)); // el panel termina de cerrarse
+  try {
+    const enDisco = (await (await fetch(api.runtime.getURL('manifest.json'), { cache: 'no-store' })).json()).version;
+    const abiertos = await api.runtime.getContexts({ documentUrls: [api.runtime.getURL('panel.html')] });
+    if (!abiertos.length && esMenor(api.runtime.getManifest().version, enDisco)) api.runtime.reload();
+  } catch { /* archivos a medio copiar: se vuelve a mirar la próxima vez */ }
+}
+const esMenor = (a, b) => {
+  const [x, y] = [a, b].map(v => v.split('.').map(Number));
+  const i = [0, 1, 2].find(n => (x[n] || 0) !== (y[n] || 0));
+  return i !== undefined && (x[i] || 0) < (y[i] || 0);
+};

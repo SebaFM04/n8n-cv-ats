@@ -58,6 +58,10 @@ function recibir(lectura) {
   mostrar();
 }
 
+// Conexión con fondo.js, que se entera de que el panel se cerró cuando se corta (ver "actualizarse"). El navegador duerme a fondo.js
+// cuando no lo usa y también la corta: se vuelve a conectar
+function mantenerConexion() { api.runtime.connect({ name: 'panel' }).onDisconnect.addListener(() => setTimeout(mantenerConexion, 1000)); }
+if (api.sidePanel) mantenerConexion();
 api.runtime.onMessage.addListener(m => { if (m && m.tipo === 'lectura') recibir(m.lectura); });
 api.runtime.sendMessage({ tipo: 'ultima' }).then(recibir, () => {});
 document.getElementById('reintentar').addEventListener('click', () => { pagina.src = 'about:blank'; setTimeout(() => { pagina.src = DIRECCION; conectar(); }, 50); });

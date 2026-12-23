@@ -25,6 +25,10 @@ ver('la página conoce la versión de la extensión', web.includes(`EXTENSION_AC
 const zorro = empaquetar().manifest;
 ver('Firefox: sin claves de Chromium y con su ID', !zorro.key && !zorro.side_panel && !zorro.permissions.includes('sidePanel') && !!zorro.sidebar_action && /@/.test(zorro.browser_specific_settings.gecko.id) && zorro.version === manifest.version);
 
+// Quien ya la instaló sigue preguntando en la dirección de su versión: si esta cambia, se queda sin actualizaciones
+ver('Firefox: la dirección de actualización es la de siempre', zorro.browser_specific_settings.gecko.update_url === 'https://sebafm04.github.io/n8n-cv-ats/extension/updates.json'
+  && zorro.browser_specific_settings.gecko.id === 'cv-postulaciones@sebafm04.github.io' && !manifest.update_url, zorro.browser_specific_settings.gecko.update_url);
+
 // ---------- Páginas inventadas
 const REQ = 'Buscamos una persona para desarrollar en C# y .NET. Vas a trabajar con SQL Server, APIs REST y Git, junto a un equipo de cinco personas. ';
 const largo = REQ.repeat(6);
