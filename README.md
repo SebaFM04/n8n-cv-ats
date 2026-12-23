@@ -169,7 +169,7 @@ Estás viendo una oferta, tocás el ícono y se abre un panel al costado con el 
 
 **Se actualiza sola:** `iniciar_n8n.bat` baja la versión nueva junto con el programa y la extensión la toma cuando cerrás el panel o abrís el navegador. Para eso dejá activado el modo de desarrollador y no muevas la carpeta. Si tenés la 1.0.0, tocá **Recargar** en `chrome://extensions` una última vez.
 
-**En Firefox (140 o más nuevo)** las extensiones tienen que estar firmadas por Mozilla, y la versión firmada todavía no está publicada. Mientras tanto la podés probar hasta que cierres el navegador: corré `node scripts\empaquetar_extension.js`, abrí `about:debugging#/runtime/this-firefox`, tocá **Cargar complemento temporal** y elegí el `.zip` que se creó. La versión firmada se va a actualizar sola: Firefox busca una nueva una vez por día.
+**Instalarla en Firefox (140 o más nuevo):** abrí **[este enlace](https://sebafm04.github.io/n8n-cv-ats/extension/cv-postulaciones.xpi)** con Firefox y aceptá la instalación. Está firmada por Mozilla y se actualiza sola: Firefox busca una versión nueva una vez por día.
 
 **Qué lee y qué manda:** solo mira la pestaña donde tocás el ícono, en ese momento. No tiene permiso para leer el resto de tus pestañas, no cambia las páginas y no se postula por vos. Al programa de tu PC le pasa el texto de la oferta, el puesto, la empresa, la dirección sin datos de seguimiento y las direcciones que delatan el ATS, nunca la página entera. Cuando tocás **Adaptar mi CV**, la oferta y tu CV van a Claude, igual que desde la página.
 

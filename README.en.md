@@ -171,7 +171,7 @@ While you look at a posting, click the icon and a side panel opens with the role
 
 **It updates itself:** `iniciar_n8n.bat` downloads the new version together with the program, and the extension picks it up when you close the panel or open the browser. For that, keep developer mode on and don't move the folder. If you have 1.0.0, click **Reload** in `chrome://extensions` one last time.
 
-**In Firefox (140 or newer)** extensions must be signed by Mozilla, and the signed version is not published yet. Until then you can try it until you close the browser: run `node scripts\empaquetar_extension.js`, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and choose the `.zip` it created. The signed version will update itself: Firefox looks for a new one once a day.
+**Install it in Firefox (140 or newer):** open **[this link](https://sebafm04.github.io/n8n-cv-ats/extension/cv-postulaciones.xpi)** with Firefox and accept the installation. It is signed by Mozilla and updates itself: Firefox looks for a new version once a day.
 
 **What it reads and sends:** it only looks at the tab where you click the icon, at that moment. It has no permission to read your other tabs, it does not change pages and it does not apply for you. It gives the program on your PC the posting text, the role, the company, the address without tracking data and the addresses that reveal the ATS, never the whole page. When you click **Adaptar mi CV**, the posting and your CV go to Claude, just like from the page.
 
