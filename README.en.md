@@ -161,7 +161,8 @@ While you look at a posting, click the icon and a side panel opens with the role
 
 - **If the page lists several postings**, it does not guess: it asks you to select the text of the one you want and click the icon again. You can also select it, right-click and choose **Usar este texto para mi CV** (use this text for my CV).
 - **On LinkedIn** it only uses the text you select and the page address. LinkedIn's rules forbid extensions that copy its content: picking the text yourself lowers the risk for your account, but does not remove it.
-- It needs `iniciar_n8n.bat` running on the same PC.
+- **It needs the program [installed](#installation) on the same PC.** The extension alone is not enough. If the program is closed, click **Abrir el programa** (open the program) in the panel: the first time, the browser asks for permission to communicate with programs on your PC. For the button to work, open `iniciar_n8n.bat` at least once first.
+- That permission is optional and is only used to open `iniciar_n8n.bat`: the extension can't choose another program. If you'd rather not grant it, open it yourself.
 
 **Install it in Chrome, Edge, Brave or Opera (136 or newer):**
 
@@ -327,6 +328,7 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 - **Nodes**: `node pruebas\probar_nodos.js` runs the entry nodes and the validation node in memory, and checks that no webhook answers without the local key.
 - **Extension, reading**: `node pruebas\probar_extension.js` opens made-up pages in Chrome or Edge without a window and checks which posting it reads, that no personal data gets out, that it reads nothing on LinkedIn without a selection and that it asks for no extra permissions.
 - **Extension in the browser**: in `pruebas\navegadores`, `npm install` and then `node probar.js chrome` (or `edge`, or `firefox`). It loads the real extension and goes through the whole flow against a simulated server. With `CV_N8N=http://localhost:PORT` it uses a test n8n.
+- **"Abrir el programa"**: `node pruebas\probar_abrir_programa.js` checks that only our extension can use it and that it accepts nothing else. In `pruebas\navegadores`, `node abrir_programa.js chrome` (or `edge`, or `firefox`) really opens it with a simulated n8n; close n8n first.
 - **Extension updates**: in `pruebas\navegadores`, `node actualizar_chromium.js chrome` (or `edge`) and `node actualizar_firefox.js`, which uses Firefox Nightly because it allows installing unsigned extensions. `node pruebas\probar_firma.js` tests signing and publishing against a simulated Mozilla.
 - **My applications**: `node pruebas\probar_postulaciones.js` tests the list, the status changes and the CSV in a temporary folder.
 - **Built workflow**: `node pruebas\verificar_workflow.js` checks that every node's code compiles and that the connections are valid.
@@ -364,6 +366,7 @@ How the pieces fit together, and why, is in [ARQUITECTURA.md](ARQUITECTURA.md) (
 | `requirements.txt`, `scripts\dependencias.py` | Python libraries with their tested versions, and the check that they are installed |
 | `.github\` | Tests, releases and version calculation |
 | `extension\` | The browser extension. Chrome and the other Chromium browsers load this folder |
+| `scripts\navegador\` | What lets the extension open the program |
 | `scripts\empaquetar_extension.js` | Builds the Firefox extension, ready to be signed |
 | `demo\` | The web demo; `demo\armar.js` builds it with the real scripts |
 | `cv_ejemplo.md` | Sample CV with made-up data |
@@ -376,7 +379,8 @@ How the pieces fit together, and why, is in [ARQUITECTURA.md](ARQUITECTURA.md) (
 
 ## Troubleshooting
 
-- **The extension says "No encuentro el programa"** (can't find the program): open `iniciar_n8n.bat`. If it was already open before an update, close it and open it again.
+- **The extension says "No encontré el programa en esta PC"** (program not found on this PC): open `iniciar_n8n.bat` once and click **Reintentar** (retry). This also fixes it if you moved the folder.
+- **The extension says "El programa está abierto, pero no contesta"** (the program is open but not answering): an older version is still open. Close its window and open it again.
 - **The extension says "Esta página no se puede leer"** (this page can't be read): browsers don't allow reading their own pages, extension stores or some PDFs. Copy the text and paste it into the program's page.
 - **"Unrecognized node type: executeCommand"**: you started n8n without `iniciar_n8n.bat`. That file enables the node that generates the PDF.
 - **Error 401 in "Claude API"**: the API key is wrong or missing.

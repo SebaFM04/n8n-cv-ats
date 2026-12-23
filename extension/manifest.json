@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "CV para postulaciones",
   "short_name": "CV postulaciones",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Adapta tu CV a la oferta que estás viendo. Necesita el programa n8n-ats-Passthrough abierto en esta PC.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApwZAkwbRBe5jOczn3llRnaSB9cTDTNTcJc/goZeGoTzYcJafK5r338AIDoRoCM6GZggaTp57qVY3xBxtoLDcUYWUvl9wMwCow7EEsrLlukxNf8MFkq821EWvYJUr4dQn5vTYrO/UuWbsUoL6bk0GtNHvo8hVoAU3bprqy3Q4TBusT2+jSP9EdTGU1KEhnJDd9ysh3maI1YAM6mTvB84mthK58cRhvsfxpQ5yjKCGBRHPd18CSY7BtfaBoPO6imATN2cqrXX6woVMB+TLlnjFL4hLTqL7ZDinZrJMPxh4TVg+uTC0iBEkhwyqOrtvgj7wtxwh3DK5xsBcwnrz68gkhQIDAQAB",
   "minimum_chrome_version": "121",
@@ -24,6 +24,9 @@
     "scripting",
     "contextMenus",
     "sidePanel"
+  ],
+  "optional_permissions": [
+    "nativeMessaging"
   ],
   "background": {
     "service_worker": "fondo.js"

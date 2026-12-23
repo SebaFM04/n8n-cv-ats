@@ -159,7 +159,8 @@ Estás viendo una oferta, tocás el ícono y se abre un panel al costado con el 
 
 - **Si la página tiene varias ofertas**, no adivina: te pide que selecciones el texto de la que querés y toques el ícono de nuevo. También podés seleccionar, hacer clic derecho y elegir **Usar este texto para mi CV**.
 - **En LinkedIn** usa solo el texto que selecciones y la dirección de la página. Sus reglas no permiten extensiones que copien su contenido: que lo elijas vos baja el riesgo para tu cuenta, pero no lo elimina.
-- Necesita `iniciar_n8n.bat` abierto en la misma PC.
+- **Necesita el programa [instalado](#instalación) en la misma PC.** La extensión sola no alcanza. Si está cerrado, tocá **Abrir el programa** en el panel: la primera vez el navegador te pide permiso para comunicarse con programas de tu PC. Para que el botón funcione, abrí antes `iniciar_n8n.bat` al menos una vez.
+- Ese permiso es opcional y se usa solo para abrir `iniciar_n8n.bat`: la extensión no puede elegir otro programa. Si preferís no darlo, abrilo vos.
 
 **Instalarla en Chrome, Edge, Brave u Opera (136 o más nuevo):**
 
@@ -325,6 +326,7 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 - **Nodos**: `node pruebas\probar_nodos.js` corre en memoria los nodos de entrada y el de validación, y revisa que sin la clave local no responda ningún webhook.
 - **Extensión, lectura**: `node pruebas\probar_extension.js` abre páginas inventadas en Chrome o Edge sin ventana y revisa qué oferta lee, que no salga ningún dato personal, que en LinkedIn no lea nada sin selección y que no pida permisos de más.
 - **Extensión en el navegador**: en `pruebas\navegadores`, `npm install` y después `node probar.js chrome` (o `edge`, o `firefox`). Carga la extensión de verdad y hace el recorrido completo contra un servidor simulado. Con `CV_N8N=http://localhost:PUERTO` usa un n8n de prueba.
+- **"Abrir el programa"**: `node pruebas\probar_abrir_programa.js` revisa que solo lo pueda usar nuestra extensión y que no acepte otra cosa. En `pruebas\navegadores`, `node abrir_programa.js chrome` (o `edge`, o `firefox`) lo abre de verdad con un n8n simulado; cerrá n8n antes.
 - **Actualización de la extensión**: en `pruebas\navegadores`, `node actualizar_chromium.js chrome` (o `edge`) y `node actualizar_firefox.js`, que usa Firefox Nightly porque deja instalar sin firma. `node pruebas\probar_firma.js` prueba la firma y la publicación con una Mozilla simulada.
 - **Mis postulaciones**: `node pruebas\probar_postulaciones.js` prueba la lista, los cambios de estado y el CSV en una carpeta temporal.
 - **Workflow armado**: `node pruebas\verificar_workflow.js` revisa que compile el código de cada nodo y que las conexiones estén bien.
@@ -362,6 +364,7 @@ Cómo encajan las piezas y por qué, en [ARQUITECTURA.md](ARQUITECTURA.md).
 | `requirements.txt`, `scripts\dependencias.py` | Librerías de Python con su versión probada, y el chequeo de que estén |
 | `.github\` | Pruebas, releases y cálculo de la versión |
 | `extension\` | La extensión para el navegador. Chrome y los demás Chromium cargan esta carpeta |
+| `scripts\navegador\` | Lo que deja que la extensión abra el programa |
 | `scripts\empaquetar_extension.js` | Arma la extensión para Firefox, lista para firmar |
 | `demo\` | La demo web; `demo\armar.js` la arma con los scripts reales |
 | `cv_ejemplo.md` | CV de ejemplo con datos inventados |
@@ -374,7 +377,8 @@ Cómo encajan las piezas y por qué, en [ARQUITECTURA.md](ARQUITECTURA.md).
 
 ## Problemas comunes
 
-- **La extensión dice "No encuentro el programa"**: abrí `iniciar_n8n.bat`. Si ya estaba abierto desde antes de actualizar, cerralo y volvé a abrirlo.
+- **La extensión dice "No encontré el programa en esta PC"**: abrí `iniciar_n8n.bat` una vez y tocá **Reintentar**. Si moviste la carpeta, también se arregla así.
+- **La extensión dice "El programa está abierto, pero no contesta"**: quedó abierta una versión anterior. Cerrá su ventana y volvé a abrirlo.
 - **La extensión dice "Esta página no se puede leer"**: los navegadores no dejan leer sus propias páginas, las tiendas de extensiones ni algunos PDF. Copiá el texto y pegalo en la página del programa.
 - **"Unrecognized node type: executeCommand"**: abriste n8n sin `iniciar_n8n.bat`. Ese archivo habilita el nodo que genera el PDF.
 - **Error 401 en "Claude API"**: la API key está mal o no está cargada.

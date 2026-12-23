@@ -142,6 +142,9 @@ if ($LASTEXITCODE -ne 0) { throw "No se pudo armar el workflow." }
 & n8n.cmd import:workflow --input="$Proj\workflow_cv_ats.json"
 & n8n.cmd publish:workflow --id=cvAtsWorkflow001
 
+# Para que la extension del navegador pueda abrir el programa
+& cmd.exe /c "`"$Proj\scripts\navegador\registrar.bat`""
+
 Paso "Claude Code (para adaptar el CV con tu suscripcion)"
 if (Tiene "claude") {
     Write-Host "Claude Code esta instalado. Si todavia no iniciaste sesion, corre: claude auth login"

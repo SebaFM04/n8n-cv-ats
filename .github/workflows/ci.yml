@@ -78,6 +78,9 @@ jobs:
       - name: Extensión del navegador (lectura de ofertas y permisos)
         run: node pruebas/probar_extension.js
 
+      - name: Abrir el programa desde la extensión
+        run: node pruebas/probar_abrir_programa.js
+
       - name: Mis postulaciones
         run: node pruebas/probar_postulaciones.js
 

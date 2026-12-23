@@ -20,6 +20,7 @@ const web = fs.readFileSync(path.join(RAIZ, 'web', 'index.html'), 'utf8');
 ver('pide solo los permisos acordados', manifest.permissions.join() === 'activeTab,scripting,contextMenus,sidePanel'
   && !manifest.host_permissions && !manifest.optional_host_permissions && !manifest.content_scripts && !manifest.web_accessible_resources && !manifest.externally_connectable, JSON.stringify(manifest.permissions));
 const id = [...require('crypto').createHash('sha256').update(Buffer.from(manifest.key, 'base64')).digest().subarray(0, 16)].map(b => String.fromCharCode(97 + (b >> 4), 97 + (b & 15))).join('');
+ver('abrir el programa es un permiso opcional: se pide al tocar el botón', manifest.optional_permissions.join() === 'nativeMessaging');
 ver('la página acepta el ID que sale de la clave del manifest', web.includes(`EXTENSION_ID = '${id}'`), id);
 ver('la página conoce la versión de la extensión', web.includes(`EXTENSION_ACTUAL = '${manifest.version}'`), manifest.version);
 const zorro = empaquetar().manifest;

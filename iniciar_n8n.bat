@@ -23,11 +23,14 @@ if not "%~1"=="ya" (
     "%~f0" ya
   )
 )
+rem Para que la extension del navegador pueda abrir el programa
+if exist "%PROJ%\scripts\navegador\registrar.bat" call "%PROJ%\scripts\navegador\registrar.bat"
 echo.
 echo  n8n arrancando. En unos segundos se abre la pagina:
 echo    http://localhost:5678/webhook/cv
 echo  Editor de n8n: http://localhost:5678
 echo  Para apagarlo, cerra esta ventana o apreta Ctrl+C.
 echo.
-start "" cmd /c "timeout /t 20 >nul & start http://localhost:5678/webhook/cv"
+rem Si la abrio la extension, la pagina ya se ve en el panel
+if not defined CV_SIN_PAGINA start "" cmd /c "timeout /t 20 >nul & start http://localhost:5678/webhook/cv"
 call n8n start

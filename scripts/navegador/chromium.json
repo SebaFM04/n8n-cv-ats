@@ -1,0 +1,9 @@
+{
+  "name": "com.cv_postulaciones.programa",
+  "description": "Abre n8n-ats-Passthrough desde la extension CV para postulaciones",
+  "path": "abrir_programa.bat",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://pppfdlilmifgiibjcgmlfcdenkmpbkmc/"
+  ]
+}
