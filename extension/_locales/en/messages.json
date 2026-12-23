@@ -1,0 +1,83 @@
+{
+  "nombre": {
+    "message": "Resume for job applications"
+  },
+  "nombre_corto": {
+    "message": "Resume for jobs"
+  },
+  "descripcion": {
+    "message": "Tailors your resume to the job posting you are viewing. It needs the n8n-ats-Passthrough program open on this computer."
+  },
+  "icono": {
+    "message": "Tailor my resume to this job"
+  },
+  "menu": {
+    "message": "Use this text for my resume"
+  },
+  "linkedin": {
+    "message": "On LinkedIn I don't read the posting on my own, because its rules don't allow it.\nSelect the text of the posting with the mouse and click the icon again."
+  },
+  "dudosa": {
+    "message": "I'm not sure which part of this page is the job posting.\nSelect the text of the posting with the mouse and click the icon again."
+  },
+  "pagina": {
+    "message": "This page can't be read.\nOpen the posting in a normal tab and click the icon."
+  },
+  "vacio": {
+    "message": "Open a job posting and click the extension's icon."
+  },
+  "sin_programa": {
+    "message": "The program is not open.\nOpen it from here or with iniciar_n8n.bat."
+  },
+  "conectando": {
+    "message": "Connecting to the program..."
+  },
+  "versiones": {
+    "message": "The extension and the program are from different versions. Update both."
+  },
+  "sin_permiso": {
+    "message": "Without that permission I can't open the program.\nOpen it yourself with iniciar_n8n.bat and click Try again."
+  },
+  "abriendo": {
+    "message": "Opening the program..."
+  },
+  "no_encontrado": {
+    "message": "I couldn't find the program on this computer.\nIf you already have it, show me which folder it is in. You only do this once."
+  },
+  "no_contesta": {
+    "message": "The program is open, but it is not answering.\nClose its window and open it again so that it updates."
+  },
+  "abriendo_tarda": {
+    "message": "Opening the program...\nIt can take a minute, or longer if it is updating. It stays in a minimized window: don't close it."
+  },
+  "no_abrio": {
+    "message": "The program didn't finish opening.\nCheck what its window says, in the taskbar."
+  },
+  "pasos": {
+    "message": "1. Open conectar.bat from your browser downloads.\n2. Choose iniciar_n8n.bat in the program folder.\nThen I connect on my own.\n\nIf Windows says it doesn't recognize it, click \"More info\" and \"Run anyway\"."
+  },
+  "abrir": {
+    "message": "Open the program"
+  },
+  "carpeta": {
+    "message": "Show me the folder"
+  },
+  "reintentar": {
+    "message": "Try again"
+  },
+  "no_lo_tenes": {
+    "message": "Don't have it yet? The extension is not enough on its own:"
+  },
+  "descargar": {
+    "message": "Download it from GitHub and unzip it."
+  },
+  "instalar": {
+    "message": "Open **instalar.bat** and then **iniciar_n8n.bat**."
+  },
+  "guia": {
+    "message": "See the full guide"
+  },
+  "guia_enlace": {
+    "message": "https://github.com/SebaFM04/n8n-cv-ats/blob/main/README.en.md#installation"
+  }
+}

@@ -10,22 +10,25 @@ const ordenar = modo === 'ordenar';
 // Al adaptar, el contexto sale de "Detectar ATS"; al traducir u ordenar, lo arma "Armar pedido a Claude"
 const o = traducir || ordenar ? $('Armar pedido a Claude').first().json.contexto : $('Detectar ATS y extraer oferta').first().json;
 
+/*TEXTOS*/
+const T = textosDe($('Obtener entradas').first().json.lang);
 /*COMANDOS*/
 /*COBERTURA*/
 /*IDIOMA*/
 /*VALIDADOR*/
 const lang = idiomaValido(o.idioma.cv);
 const L = IDIOMAS[lang];
+const nombreIdioma = T(`idioma_cv.${lang}`).replace(/^./, c => c.toUpperCase());
 
 const texto = (resp.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
-if (!texto) throw new Error('La API de Claude no devolvió texto: ' + JSON.stringify(resp).slice(0, 500));
+if (!texto) throw new Error(T('error.claude_sin_texto', { motivo: JSON.stringify(resp).slice(0, 500) }));
 let r;
 try { r = JSON.parse(texto.slice(texto.indexOf('{'), texto.lastIndexOf('}') + 1)); }
-catch (err) { throw new Error('La respuesta de Claude no es JSON válido. Probá de nuevo. Inicio: ' + texto.slice(0, 300)); }
+catch (err) { throw new Error(T('error.claude_json', { inicio: texto.slice(0, 300) })); }
 
 const cv = r.cv;
 const inf = r.informe || {};
-if (!cv || !Array.isArray(cv.sections)) throw new Error('La respuesta no tiene cv.sections.');
+if (!cv || !Array.isArray(cv.sections)) throw new Error(T('error.claude_forma'));
 
 // Nombre y contacto SIEMPRE salen del CV fuente (la IA no los puede tocar).
 // Al ordenar un CV importado no hay fuente con formato: los trae Claude y pasan por el mismo control que el resto.
@@ -45,14 +48,14 @@ cv.headline = limpiar(cv.headline || '');
 if (ordenar) {
   cv.name = limpiar(cv.name || '').trim();
   cv.contact = (Array.isArray(cv.contact) ? cv.contact : []).map(limpiar).filter(x => x.trim());
-  if (!cv.name) throw new Error('Claude no encontró el nombre en el CV. Revisá el archivo o completalo a mano en el editor.');
+  if (!cv.name) throw new Error(T('error.claude_nombre'));
 }
 // Una lista de habilidades no repite: al reponer el punto, "NET, .NET" quedaba ".NET, .NET"
 const sinRepetir = s => { const vistos = new Set(); return s.split(', ').filter(x => { const k = x.trim().toLowerCase(); return !vistos.has(k) && vistos.add(k); }).join(', '); };
 cv.sections = cv.sections.map(([t, items]) => [limpiar(t), (items || []).map(it => it.map(limpiar)).map(it => (it[0] === 'kv' ? [it[0], it[1], sinRepetir(it[2] || '')] : it))]);
 
-const lista = a => (a && a.length ? a.map(x => `- ${x}`).join('\n') : '- (ninguno)');
-const motorTexto = $('Obtener entradas').first().json.motor === 'claude_code' ? 'Claude Code (tu suscripción)' : 'API de Anthropic';
+const lista = a => (a && a.length ? a.map(x => `- ${x}`).join('\n') : `- ${T('informe.ninguno')}`);
+const motorTexto = $('Obtener entradas').first().json.motor === 'claude_code' ? T('informe.motor_cc') : T('informe.motor_api');
 
 
 if (ordenar) {
@@ -62,7 +65,7 @@ if (ordenar) {
   const textos = [cv.name, ...cv.contact, cv.headline, ...cv.sections.flatMap(([, items]) => items.flatMap(it => it.slice(1)))];
   const sospechosos = terminosAjenos({ textos, fuente: f.fuenteTexto, mirarMayusculas: lang === 'es', terminosEn }).map(x => x.palabra);
   for (const [, items] of cv.sections) for (const it of items)
-    if (it[0] === 'job' && !norm(f.fuenteTexto).includes(norm(it[2] || it[1]))) sospechosos.push(`Empresa no reconocida: ${it[2]}`);
+    if (it[0] === 'job' && !norm(f.fuenteTexto).includes(norm(it[2] || it[1]))) sospechosos.push(T('informe.empresa_rara', { empresa: it[2] }));
   // Que no se pierda nada: palabras del texto importado que no quedaron en el CV ordenado
   const resultado = norm(aTexto(cv));
   const vistas = new Set();
@@ -76,24 +79,24 @@ if (ordenar) {
   const base = `${slugArchivo(nombrePropio(cv.name))}_${o.base}`;
   const c = comandos(o.sistema, o.proyecto, o.carpeta, base);
   const md = aMarkdown(cv);
-  const informe = `# Informe: CV importado y ordenado con Claude
+  const informe = `# ${T('informe.titulo_ordenar')}
 
-**CV fuente:** ${f.origenCv}
-**Generado con:** ${motorTexto}
-**Fecha:** ${o.carpeta.split('/salidas/')[1].slice(0, 10)}
+**${T('informe.cv_fuente')}:** ${f.origenCv}
+**${T('informe.motor')}:** ${motorTexto}
+**${T('informe.fecha')}:** ${o.carpeta.split('/salidas/')[1].slice(0, 10)}
 
-Todavía no se guardó como tu CV maestro: revisalo en "Editar mi CV" y tocá Guardar.
+${T('informe.ordenar_pie')}
 
-## REVISAR A MANO: términos que no están en el archivo
-${sospechosos.length ? lista(sospechosos) : '- Ninguno.'}
+## ${T('informe.ajenos')}
+${sospechosos.length ? lista(sospechosos) : `- ${T('informe.ninguno_punto')}`}
 
-## REVISAR A MANO: palabras del archivo que no quedaron en el CV
-${perdidas.length ? lista(perdidas.slice(0, 60)) : '- Ninguna. Está todo el texto.'}
+## ${T('informe.perdidas')}
+${perdidas.length ? lista(perdidas.slice(0, 60)) : `- ${T('informe.sin_perdidas')}`}
 
-## Decisiones para revisar
+## ${T('informe.decisiones')}
 ${lista(inf.cambios)}
 
-## Consejos
+## ${T('informe.consejos')}
 ${lista(inf.consejos)}
 `;
   const respuesta = {
@@ -104,7 +107,6 @@ ${lista(inf.consejos)}
   };
   return [{ json: {
     respuesta, carpeta: o.carpeta, base, comandoMkdir: c.comandoMkdir, comando: c.comando, sospechosos,
-    mensaje: `CV ordenado. Archivos en ${c.carpetaVisible}.`,
     archivos: [
       { nombre: 'cv.json', contenido: JSON.stringify(cv, null, 1), mime: 'application/json' },
       { nombre: 'informe.md', contenido: informe, mime: 'text/markdown' },
@@ -115,40 +117,42 @@ ${lista(inf.consejos)}
 
 // Control entrada por entrada contra el CV fuente. v.cv ya viene con las fechas y empresas repuestas y sin entradas inventadas.
 const v = validarCv({ cv, cvBase: f.cvBase, fuenteTexto: f.fuenteTexto, noTengo: f.noTengo, lang, langFuente: detectarIdioma(f.fuenteTexto).idioma || 'es',
-  modo, oferta: traducir ? '' : `${o.oferta.titulo} ${o.oferta.empresa}`, terminosEn, textoDeCv });
+  modo, oferta: traducir ? '' : `${o.oferta.titulo} ${o.oferta.empresa}`, terminosEn, textoDeCv, T });
 const sospechosos = v.sospechosos;
 const control = { alertas: v.alertas, corregidos: v.corregidos, sacados: v.sacados, omitidos: v.omitidos, cambios: v.cambios, mismoIdioma: v.mismoIdioma, rojas: v.rojas, amarillas: v.amarillas };
+// En el informe estas líneas van sin negrita
+const sinMarcas = s => s.replace(/\*\*/g, '');
 const alertasDe = nivel => v.alertas.filter(a => a.nivel === nivel).map(a => `${a.donde}: ${a.motivos.map(m => m.texto).join('. ')}`)
-  .concat(v.omitidos.filter(x => x.nivel === nivel).map(x => `${x.tipo} de tu CV que no quedó: ${x.texto}`));
-const informeControl = `## REVISAR ANTES DE MANDAR
-${v.rojas ? lista(alertasDe('rojo')) : '- Nada en rojo.'}
+  .concat(v.omitidos.filter(x => x.nivel === nivel).map(x => sinMarcas(T('control.omitido', { tipo: x.tipo, texto: x.texto }))));
+const informeControl = `## ${T('informe.revisar')}
+${v.rojas ? lista(alertasDe('rojo')) : `- ${T('informe.nada_rojo')}`}
 
-## Conviene mirar
-${v.amarillas ? lista(alertasDe('amarillo')) : '- Nada.'}
+## ${T('informe.mirar')}
+${v.amarillas ? lista(alertasDe('amarillo')) : `- ${T('informe.nada')}`}
 
-## Lo que corregí solo
-${lista([...v.corregidos.map(c => `${c.entrada}: en ${c.campo.toLowerCase()}, Claude puso "${c.habia}" y volvió a "${c.quedo}"`),
-    ...v.sacados.map(x => `${x.tipo} que no está en tu CV, sacado: ${x.texto.split('\n').join(' / ')}`)])}
+## ${T('informe.corregi')}
+${lista([...v.corregidos.map(c => sinMarcas(T('control.corregido', { entrada: c.entrada, campo: c.campo.toLowerCase(), habia: c.habia, quedo: c.quedo })).replace(/\.$/, '')),
+    ...v.sacados.map(x => `${sinMarcas(T('control.sacado', { tipo: x.tipo }))} ${x.texto.split('\n').join(' / ')}`)])}
 
-Este control compara datos, no el sentido: una frase exagerada con palabras de tu CV no la detecta. Leelo antes de mandarlo.`;
+${T('informe.limite')}`;
 
 if (traducir) {
   const base = `${slugArchivo(nombrePropio(cv.name))}_${o.base}${L.sufijo}`;
   const c = comandos(o.sistema, o.proyecto, o.carpeta, base);
   const hoy = o.carpeta.split('/salidas/')[1].slice(0, 10);
-  const informe = `# Informe de traducción de CV
+  const informe = `# ${T('informe.titulo_traducir')}
 
-**Idioma:** ${L.nombre}
-**CV fuente:** ${f.origenCv}
-**Generado con:** ${motorTexto}
-**Fecha:** ${hoy}
+**${T('idioma.titulo')}:** ${nombreIdioma}
+**${T('informe.cv_fuente')}:** ${f.origenCv}
+**${T('informe.motor')}:** ${motorTexto}
+**${T('informe.fecha')}:** ${hoy}
 
 ${informeControl}
 
-## Decisiones de traducción
+## ${T('informe.decisiones_traduccion')}
 ${lista(inf.cambios)}
 
-## Consejos
+## ${T('informe.consejos')}
 ${lista(inf.consejos)}
 `;
   const respuesta = {
@@ -159,7 +163,6 @@ ${lista(inf.consejos)}
   };
   return [{ json: {
     respuesta, carpeta: o.carpeta, base, comandoMkdir: c.comandoMkdir, comando: c.comando, sospechosos,
-    mensaje: `CV traducido al ${L.nombre.toLowerCase()}. Archivos en ${c.carpetaVisible}.`,
     archivos: [
       { nombre: 'cv.json', contenido: JSON.stringify(v.cv, null, 1), mime: 'application/json' },
       { nombre: 'informe.md', contenido: informe, mime: 'text/markdown' },
@@ -172,53 +175,50 @@ ${lista(inf.consejos)}
 const cob = cobertura({ aviso: o.cobertura.terminos.map(t => t.enAviso).join('\n'), fuente: f.fuenteTexto, adaptado: textoDeCv(v.cv) });
 const perfil = o.perfil;
 
-const empresa = o.oferta.empresa || inf.empresa || 'Empresa';
+const empresa = o.oferta.empresa || inf.empresa || T('campo.empresa');
 const base = `${slugArchivo(nombrePropio(cv.name))}_${o.base}${L.sufijo}`;
 const c = comandos(o.sistema, o.proyecto, o.carpeta, base);
 const hoy = o.carpeta.split('/salidas/')[1].slice(0, 10);
 
-const informe = `# Informe de adaptación de CV
+const informe = `# ${T('informe.titulo')}
 
-**Oferta:** ${o.oferta.titulo}
-**Empresa:** ${empresa}
-**Origen de la oferta:** ${o.origen}${o.url ? ` (${o.url})` : ''}
-**CV fuente:** ${f.origenCv}
-**Idioma del CV:** ${L.nombre}${o.idioma.elegido === 'auto' ? ' (el del aviso)' : ' (lo elegiste vos)'}
-**Generado con:** ${motorTexto}
-**Fecha:** ${hoy}
+**${T('informe.oferta')}:** ${o.oferta.titulo}
+**${T('campo.empresa')}:** ${empresa}
+**${T('informe.origen')}:** ${o.origen}${o.url ? ` (${o.url})` : ''}
+**${T('informe.cv_fuente')}:** ${f.origenCv}
+**${T('cv.idioma')}:** ${nombreIdioma}${o.idioma.elegido === 'auto' ? ` ${T('informe.idioma_aviso')}` : ` ${T('informe.idioma_elegido')}`}
+**${T('informe.motor')}:** ${motorTexto}
+**${T('informe.fecha')}:** ${hoy}
 
-## ATS detectado: ${o.ats}${o.ats_tipo === 'portal' ? ' (portal de empleo)' : ''}
-- Confianza: ${o.ats_confianza}
-${o.portal && o.portal !== o.ats ? `- Oferta publicada en: ${o.portal}\n` : ''}${o.enlace_postulacion ? `- Enlace de postulación: ${o.enlace_postulacion}\n` : ''}- En qué me basé:
-${o.ats_evidencia.length ? o.ats_evidencia.map(x => `  - ${x}`).join('\n') : '  - nada concluyente'}
-${o.otros_ats.length ? `- Otras señales más débiles: ${o.otros_ats.join(', ')}\n` : ''}- Consejo: ${o.ats_tips}
-- Perfil usado: ${perfil.nombre}. ${perfil.resumen}
-- Archivo a subir: ${perfil.aviso_formato}
+## ${T('ats.detectado')}: ${o.ats}${o.ats_tipo === 'portal' ? ` ${T('informe.portal')}` : ''}
+- ${T('informe.confianza')}: ${T(`confianza.${o.ats_confianza}`)}
+${o.portal && o.portal !== o.ats ? `- ${T('informe.publicada')}: ${o.portal}\n` : ''}${o.enlace_postulacion ? `- ${T('ats.enlace')} ${o.enlace_postulacion}\n` : ''}- ${T('ats.evidencia')}:
+${o.ats_evidencia.length ? o.ats_evidencia.map(x => `  - ${x}`).join('\n') : `  - ${T('informe.sin_evidencia')}`}
+${o.otros_ats.length ? `- ${T('informe.otras_senales')}: ${o.otros_ats.join(', ')}\n` : ''}- ${T('informe.consejo')}: ${o.ats_tips}
+- ${T('informe.perfil')}: ${perfil.nombre}. ${perfil.resumen}
+- ${T('informe.archivo')}: ${perfil.aviso_formato}
 
-## Cobertura de palabras del aviso
-${cob.total ? `- El aviso nombra ${cob.total} palabra(s) clave de mi diccionario. Tu CV fuente tiene ${cob.tenes}.
-- En el CV adaptado quedaron ${cob.quedaron} de esas ${cob.tenes}${cob.porcentaje === null ? '' : ` (${cob.porcentaje} %)`}.
-${cob.perdidos.length ? `- Las tenés pero no quedaron en el CV adaptado: ${cob.perdidos.join(', ')}. Si importan, volvé a generar o agregalas a mano.\n` : ''}${cob.faltan.length ? `- No están en tu CV fuente (no se agregaron): ${cob.faltan.join(', ')}.\n` : ''}` : '- El aviso no nombra palabras de mi diccionario: revisá a mano las del informe de Claude.\n'}
-## Avisos de la extracción
+## ${T('informe.cobertura')}
+${cob.total ? `- ${T('informe.cob_total', { total: cob.total, tenes: cob.tenes })}
+- ${T('informe.cob_quedaron', { quedaron: cob.quedaron, tenes: cob.tenes })}${cob.porcentaje === null ? '' : ` (${cob.porcentaje} %)`}.
+${cob.perdidos.length ? `- ${T('informe.cob_perdidas', { palabras: cob.perdidos.join(', ') })}\n` : ''}${cob.faltan.length ? `- ${T('informe.cob_faltan', { palabras: cob.faltan.join(', ') })}\n` : ''}` : `- ${T('informe.cob_ninguna')}\n`}
+## ${T('informe.avisos')}
 ${lista(o.avisos)}
 
 ${informeControl}
 
-## Palabras clave del aviso que SÍ cubrís
+## ${T('informe.cubiertas')}
 ${lista(inf.palabras_clave_cubiertas)}
 
-## Requisitos del aviso que NO tenés (no se agregaron)
+## ${T('informe.faltantes')}
 ${lista(inf.palabras_clave_faltantes)}
 
-## Cambios hechos
+## ${T('informe.cambios')}
 ${lista(inf.cambios)}
 
-## Consejos
+## ${T('informe.consejos')}
 ${lista(inf.consejos)}
 `;
-
-const mensaje = `ATS detectado: ${o.ats} (confianza ${o.ats_confianza}), perfil ${perfil.nombre}. ${cob.tenes ? `Cobertura: ${cob.quedaron} de ${cob.tenes} palabras del aviso que tenés. ` : ''}Archivos en ${c.carpetaVisible} (PDF, DOCX, cv.json e informe.md). `
-  + (v.rojas ? `OJO: hay ${v.rojas} punto(s) para revisar a mano en informe.md.` : 'El control no encontró nada en rojo.');
 
 const respuesta = {
   ok: true, modo: 'adaptar', ats: o.atsInfo, oferta: { titulo: o.oferta.titulo, empresa, ubicacion: o.oferta.ubicacion },
@@ -229,7 +229,7 @@ const respuesta = {
 };
 return [{ json: {
   respuesta,
-  carpeta: o.carpeta, base, comandoMkdir: c.comandoMkdir, comando: c.comando, mensaje, ats: o.ats, sospechosos,
+  carpeta: o.carpeta, base, comandoMkdir: c.comandoMkdir, comando: c.comando, ats: o.ats, sospechosos,
   archivos: [
     { nombre: 'cv.json', contenido: JSON.stringify(v.cv, null, 1), mime: 'application/json' },
     { nombre: 'informe.md', contenido: informe, mime: 'text/markdown' },

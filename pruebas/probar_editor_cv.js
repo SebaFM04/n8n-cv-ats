@@ -5,6 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const { mdACv } = require('../scripts/md_parser.js');
+const T = require('../scripts/textos_node.js').textosDe('es');
 
 const raiz = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(raiz, 'web', 'index.html'), 'utf8');
@@ -54,10 +55,10 @@ chequear('formato raro queda como texto libre', mr.secciones[0].tipo === 'libre'
 chequear('formato raro no pierde nada', igualAlPdf(raro, ModeloCv.modeloAMd(mr)));
 
 // 4) Faltan datos obligatorios
-chequear('avisa si falta el nombre', ModeloCv.problemas(ModeloCv.mdAModelo('## PERFIL\n\nHola\n')).some(p => /nombre/.test(p)));
+chequear('avisa si falta el nombre', ModeloCv.problemas(ModeloCv.mdAModelo('## PERFIL\n\nHola\n'), T).some(p => /nombre/.test(p)));
 const sinEmpresa = ModeloCv.mdAModelo(base);
 sinEmpresa.secciones.find(s => s.tipo === 'experiencia').items.push({ empresa: '', puesto: 'Dev', desde: '', hasta: '', vinetas: [] });
-chequear('avisa si un trabajo no tiene empresa', ModeloCv.problemas(sinEmpresa).some(p => /sin empresa/.test(p)));
+chequear('avisa si un trabajo no tiene empresa', ModeloCv.problemas(sinEmpresa, T).some(p => /sin empresa/.test(p)));
 
 console.log(fallas ? `${fallas} prueba(s) fallaron.` : 'Todo OK.');
 process.exit(fallas ? 1 : 0);

@@ -5,7 +5,7 @@ name: Demo
 on:
   push:
     branches: [main]
-    paths: ['demo/**', 'scripts/**', 'web/index.html', 'pruebas/trampas.js', 'cv_ejemplo.md', '.github/workflows/demo.yml', '.github/publicar_extension.js']
+    paths: ['demo/**', 'scripts/**', 'idiomas/*.json', 'web/index.html', 'pruebas/trampas.js', 'cv_ejemplo.md', '.github/workflows/demo.yml', '.github/publicar_extension.js']
   workflow_dispatch:
 
 permissions:

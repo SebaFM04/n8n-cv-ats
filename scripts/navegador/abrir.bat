@@ -7,6 +7,5 @@ if not "%~1"=="ventana" (
 set "CV_SIN_PAGINA=1"
 rem Mientras esto corre, el archivo queda tomado (ver abrir_programa.js)
 9>"%TEMP%\cv-postulaciones-abriendo.lock" call "%~dp0..\..\iniciar_n8n.bat"
-echo.
-echo  El programa se cerro. Si no lo cerraste vos, el motivo esta mas arriba.
+node "%~dp0..\textos_node.js" ventana.cerrado 2>nul
 pause

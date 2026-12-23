@@ -2,6 +2,8 @@
 // u ordenar en secciones el texto de un CV importado ("ordenar").
 const f = $('Preparar CV fuente').first().json;
 const e = $('Obtener entradas').first().json;
+/*TEXTOS*/
+const T = textosDe(e.lang);
 /*IDIOMA*/
 const traducir = e.modo === 'traducir';
 const ordenar = e.modo === 'ordenar';
@@ -14,14 +16,14 @@ if (traducir || ordenar) {
   // Al ordenar, el CV queda en el idioma en que está escrito
   const idiomaTexto = detectarIdioma(f.fuenteTexto).idioma || 'es';
   o = { proyecto: e.proyecto, modelo: e.modelo, sistema: e.sistema, notas: e.notas, url: '',
-    origen: traducir ? 'traducción del CV' : 'CV importado',
+    origen: traducir ? T('origen.traduccion') : T('origen.importado'),
     carpeta: `${e.proyecto}/salidas/${sello}_${traducir ? 'Traduccion_EN' : 'CV_importado'}`, base: 'CV',
     idioma: traducir ? { cv: 'en', elegido: 'en', aviso: '', fuente: '' } : { cv: idiomaTexto, elegido: 'auto', aviso: '', fuente: idiomaTexto } };
 } else {
   o = $('Detectar ATS y extraer oferta').first().json;
 }
 const L = IDIOMAS[idiomaValido(o.idioma.cv)];
-const T = L.titulos;
+const titulos = L.titulos;
 
 // Forma de la respuesta (la misma para adaptar y traducir, así sirve el mismo esquema en Claude Code)
 const formato = `FORMATO DE RESPUESTA: devolvé SOLO un objeto JSON válido, sin texto antes ni después, sin bloque de código, con esta forma exacta:
@@ -31,13 +33,13 @@ const formato = `FORMATO DE RESPUESTA: devolvé SOLO un objeto JSON válido, sin
     "contact": ["cada línea de contacto: ubicación, teléfono, mail, enlaces"],` : ''}
     "headline": "string",
     "sections": [
-      ["${T[0]}", [["p", "párrafo"]]],
-      ["${T[1]}", [["kv", "Categoría", "item, item, item"]]],
-      ["${T[2]}", [["job", "Puesto", "Empresa", "MM/AAAA - MM/AAAA"], ["b", "viñeta"]]],
-      ["${T[3]}", [["proj", "Nombre | Tecnologías", "Contexto"], ["b", "viñeta"]]],
-      ["${T[4]}", [["edu", "Título", "Institución", "Fechas"]]],
-      ["${T[5]}", [["b", "texto"]]],
-      ["${T[6]}", [["kv", "Idioma", "nivel"]]]
+      ["${titulos[0]}", [["p", "párrafo"]]],
+      ["${titulos[1]}", [["kv", "Categoría", "item, item, item"]]],
+      ["${titulos[2]}", [["job", "Puesto", "Empresa", "MM/AAAA - MM/AAAA"], ["b", "viñeta"]]],
+      ["${titulos[3]}", [["proj", "Nombre | Tecnologías", "Contexto"], ["b", "viñeta"]]],
+      ["${titulos[4]}", [["edu", "Título", "Institución", "Fechas"]]],
+      ["${titulos[5]}", [["b", "texto"]]],
+      ["${titulos[6]}", [["kv", "Idioma", "nivel"]]]
     ],
     "keywords": "palabras clave separadas por coma para los metadatos del PDF"
   },
@@ -51,7 +53,7 @@ const formato = `FORMATO DE RESPUESTA: devolvé SOLO un objeto JSON válido, sin
   }
 }
 Tipos de ítem permitidos: "p" (párrafo), "kv" (categoría: valores), "job", "proj", "edu", "b" (viñeta).
-El "informe" va SIEMPRE en español rioplatense, aunque el CV esté en otro idioma: es para el candidato.`;
+El "informe" va SIEMPRE en ${T.idioma === 'es' ? 'español rioplatense' : `este idioma: ${T('_idioma')} (${T.idioma})`}, aunque el CV esté en otro idioma: es para el candidato.`;
 
 const systemAdaptar = `Sos un especialista en CVs y sistemas ATS que trabaja para un candidato de Argentina.
 Tu tarea: adaptar el CV del candidato a una oferta laboral para que pase el filtro ATS y lo encuentre el reclutador.
@@ -62,7 +64,7 @@ REGLAS INNEGOCIABLES (si rompés una, el CV no sirve):
 3. Si la oferta pide algo que el candidato no tiene, NO lo pongas. Anotalo en "palabras_clave_faltantes".
 4. ${L.fechas}
 5. IDIOMA DEL CV: ${L.nombre.toUpperCase()}. ${L.regla} No uses guiones largos (—) en ningún texto.
-6. Títulos de sección estándar en mayúsculas (${T.join(', ')}).
+6. Títulos de sección estándar en mayúsculas (${titulos.join(', ')}).
 7. Usá las mismas palabras que el aviso cuando el candidato realmente tiene eso (por ejemplo, si el aviso dice "APIs" y el CV dice "API", usá "APIs").
 8. El titular (headline) puede usar el nombre del puesto buscado agregando "Jr." o "Trainee" si corresponde, más el stack real del candidato.
 9. Ordená secciones y viñetas según lo que más le importa a la oferta. Podés omitir proyectos o cursos irrelevantes. Máximo 2 páginas.
@@ -78,7 +80,7 @@ REGLAS INNEGOCIABLES (si rompés una, el CV no sirve):
 1. Es una traducción fiel: los mismos hechos, las mismas secciones y las mismas entradas, en el mismo orden. NUNCA agregues ni saques tecnologías, proyectos, empresas, logros, fechas, métricas, certificaciones ni años de experiencia.
 2. ${L.regla}
 3. ${L.fechas}
-4. Títulos de sección estándar en mayúsculas (${T.join(', ')}). Una sección que no corresponda a ninguno lleva un título equivalente, también en mayúsculas.
+4. Títulos de sección estándar en mayúsculas (${titulos.join(', ')}). Una sección que no corresponda a ninguno lleva un título equivalente, también en mayúsculas.
 5. Podés pulir la redacción para que suene natural (por ejemplo, viñetas que empiecen con un verbo de acción), sin cambiar lo que dice.
 6. No uses guiones largos (—) en ningún texto.
 7. En el informe: "puesto" y "empresa" vacíos, "palabras_clave_cubiertas" y "palabras_clave_faltantes" vacías, "cambios" con las decisiones de traducción que conviene revisar (títulos de estudio, puestos, términos dudosos) y "consejos" con lo que convenga revisar antes de usarlo.
@@ -94,7 +96,7 @@ REGLAS INNEGOCIABLES (si rompés una, el CV no sirve):
 3. No reescribas ni traduzcas: copiá las frases como están. Solo podés unir líneas que el archivo cortó a la mitad y sacar viñetas o símbolos sueltos.
 4. "name" es el nombre del candidato y "contact" son sus datos de contacto (ubicación, teléfono, mail, enlaces), tal como aparecen. "headline" es la línea de título que está debajo del nombre (vacía si no hay).
 5. ${L.fechas}
-6. Títulos de sección en mayúsculas: usá los del CV; si no tiene, los estándar (${T.join(', ')}).
+6. Títulos de sección en mayúsculas: usá los del CV; si no tiene, los estándar (${titulos.join(', ')}).
 7. Cada trabajo es ["job", "Puesto", "Empresa", "Fechas"] seguido de sus viñetas ["b", ...]; cada estudio, ["edu", "Título", "Institución", "Fechas"]; cada proyecto, ["proj", "Nombre | Tecnologías", "Contexto"].
 8. No uses guiones largos (—) en ningún texto.
 9. En el informe: "puesto" y "empresa" vacíos, "palabras_clave_cubiertas" y "palabras_clave_faltantes" vacías, "cambios" con las decisiones que conviene revisar (qué no supiste dónde poner, líneas que uniste) y "consejos" vacío o con lo que falte en el CV para que lo lea bien un ATS (sin inventar contenido).
@@ -119,15 +121,15 @@ CV FUENTE EN MARKDOWN (única fuente de verdad):
 ${f.fuenteTexto}`;
 } else {
 // Perfil del ATS (scripts/ats_detector.js) y palabras clave del aviso que el CV fuente tiene o no (scripts/cobertura.js)
-const perfil = o.perfil;
+const { ats, tips, perfil } = o.paraClaude;
 const cob = o.cobertura;
 const conForma = t => (t.enFuente && t.enFuente.toLowerCase() !== t.enAviso.toLowerCase() ? `${t.enAviso} (en el CV fuente: "${t.enFuente}")` : t.enAviso);
 const tiene = cob.terminos.filter(t => t.enFuente).map(conForma);
 const noTiene = cob.terminos.filter(t => !t.enFuente).map(t => t.enAviso);
 
 user = `IDIOMA DEL CV: ${L.nombre} (el aviso está en ${o.idioma.aviso === 'en' ? 'inglés' : o.idioma.aviso === 'es' ? 'español' : 'un idioma que no pude detectar'}).
-ATS DETECTADO: ${o.ats}${o.ats_tipo === 'portal' ? ' (portal de empleo)' : ''} (confianza ${o.ats_confianza})
-Consejos del ATS: ${o.ats_tips}
+ATS DETECTADO: ${ats}${o.ats_tipo === 'portal' ? ' (portal de empleo)' : ''} (confianza ${o.ats_confianza})
+Consejos del ATS: ${tips}
 
 PERFIL DE ESTE ATS: ${perfil.nombre}. ${perfil.resumen}
 Reglas para este perfil (aplicalas siempre por debajo de las REGLAS INNEGOCIABLES):
@@ -185,8 +187,8 @@ const schema = {
 const ruta = `${o.proyecto}/salidas/.pedido_${Date.now()}.json`;
 const win = x => x.replace(/\//g, '\\');
 const comando = o.sistema === 'windows'
-  ? `node "${win(o.proyecto)}\\scripts\\claude_code.js" "${win(ruta)}"`
-  : `node "${o.proyecto}/scripts/claude_code.js" "${ruta}"`;
+  ? `node "${win(o.proyecto)}\\scripts\\claude_code.js" "${win(ruta)}" --idioma ${T.idioma}`
+  : `node "${o.proyecto}/scripts/claude_code.js" "${ruta}" --idioma ${T.idioma}`;
 const pedido = JSON.stringify({ system, user, schema, model: o.modelo });
 return [{
   json: { motor: 'claude_code', ruta, comando, contexto },

@@ -1,4 +1,5 @@
 // Devuelve el CV maestro para el editor de la página. Si todavía no existe, manda el de ejemplo.
+/*TEXTOS*/
 /*TOKEN*/
 validarToken($('Pedido del CV maestro').first().json);
 const item = $input.first();

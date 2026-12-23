@@ -47,9 +47,11 @@ const json = f => JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8'));
   ver('el panel baja archivos que la release tiene', bajar === 'conectar.bat,n8n-cv-ats.zip' && (!fs.existsSync(ci) || /gh release create "\$VERSION" n8n-cv-ats\.zip n8n-cv-ats\/scripts\/navegador\/conectar\.bat /.test(fs.readFileSync(ci, 'utf8'))), bajar);
   if (process.platform === 'win32') {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cv añ (x) & '));
-    const conectar = () => { const s = spawnSync(`"${path.join(DIR, 'conectar.bat')}" "${tmp}"`, { shell: true, input: '', encoding: 'utf8', timeout: 20000 }); return `${s.status} ${s.stdout}`; };
+    const conectar = (CV_IDIOMA = 'es') => { const s = spawnSync(`"${path.join(DIR, 'conectar.bat')}" "${tmp}"`, { shell: true, input: '', encoding: 'utf8', timeout: 20000, env: { ...process.env, CV_IDIOMA } }); return `${s.status} ${s.stdout}`; };
     let s = conectar();
     ver('conectar: en esa carpeta no está', /^1 [^]*no está el programa/.test(s), s);
+    s = conectar('en');
+    ver('conectar: lo mismo en inglés', /^1 [^]*The program is not in that folder/.test(s) && !/[áéíóúñ]/.test(s.replace(tmp, '')), s);
     fs.writeFileSync(path.join(tmp, 'iniciar_n8n.bat'), '');
     s = conectar();
     ver('conectar: descargado sin instalar', /^1 [^]*falta instalarlo/.test(s) && s.includes(tmp), s);

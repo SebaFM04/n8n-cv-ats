@@ -5,6 +5,7 @@ const http = require('http');
 const path = require('path');
 const { correrNodo, RAIZ } = require('../correr_nodo.js');
 const { aplicar, LEGITIMOS } = require('../trampas.js');
+const { armarPagina } = require('../../scripts/idiomas.js');
 
 const TOKEN = 'clave-de-prueba';
 const REQ = 'Buscamos una persona para desarrollar en C# y .NET. Vas a trabajar con SQL Server, APIs REST y Git, junto a un equipo de cinco personas. '.repeat(6);
@@ -21,9 +22,9 @@ async function respuestaAdaptar(puesto, empresa) {
     nodos: { 'Obtener entradas': { modo: 'adaptar', motor: 'api' }, 'Preparar CV fuente': f, 'Detectar ATS y extraer oferta': o, 'Armar pedido a Claude': {} } })).json.respuesta;
 }
 
-// demora: cuánto tarda "Claude". pedidos: los modos que llegaron, en orden
-async function levantar({ puerto = 0, demora = 1500 } = {}) {
-  const web = fs.readFileSync(path.join(RAIZ, 'web', 'index.html'), 'utf8').replace('__TOKEN__', TOKEN).replace('__TEMA__', 'auto');
+// idioma: el que se eligió en la página. demora: cuánto tarda "Claude". pedidos: los modos que llegaron, en orden
+async function levantar({ puerto = 0, demora = 1500, idioma = 'es' } = {}) {
+  const web = armarPagina({ idioma, token: TOKEN });
   const pedidos = [];
   const servidor = http.createServer(async (q, r) => {
     const u = new URL(q.url, 'http://x');

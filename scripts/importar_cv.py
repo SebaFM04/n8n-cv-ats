@@ -1,9 +1,10 @@
 """Pasa un CV en .md, .txt, .tex, .docx o .pdf al Markdown del proyecto, sin IA.
 
-Uso: python importar_cv.py archivo [--borrar]
+Uso: python importar_cv.py archivo [--borrar] [--idioma en]
 Imprime un JSON: {"ok": true, "md": "...", "texto": "...", "avisos": [...]} o {"ok": false, "message": "..."}.
 - md: el CV en el formato que entiende scripts/md_parser.js (para cargarlo en "Editar mi CV").
 - texto: el texto tal cual salió del archivo (para "Ordenar con Claude").
+--idioma: idioma de los mensajes, de idiomas/ (por defecto, español).
 --borrar: borra el archivo de entrada al terminar (lo usa n8n con la copia que deja en importados\\).
 
 Nunca agrega texto: solo reordena y marca (títulos, viñetas, negritas) lo que ya está en el archivo.
@@ -17,8 +18,9 @@ import zipfile
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-MAX_BYTES = 5 * 1024 * 1024
+from textos import t as mensaje
 
+MAX_BYTES = 5 * 1024 * 1024
 SECCIONES = re.compile(
     r"^(perfil( profesional)?|resumen( profesional)?|sobre m[ií]|acerca de m[ií]|objetivo|summary|professional summary|profile|about( me)?|"
     r"experiencia( laboral| profesional)?|antecedentes laborales|work experience|professional experience|experience|employment( history)?|"
@@ -62,7 +64,7 @@ def lineas_a_md(lineas, unir_cortadas=False):
     lineas = [dict(l, t=re.sub(r"\s+", " ", l["t"]).strip()) for l in lineas]
     lineas = [l for l in lineas if l["t"]]
     if not lineas:
-        return "", ["El archivo no tiene texto."]
+        return "", [mensaje("importar.sin_texto")]
     avisos = []
     nombre = lineas[0]["t"]
     i = 1
@@ -93,7 +95,7 @@ def lineas_a_md(lineas, unir_cortadas=False):
         md += [f"## {titulo.upper()}", ""]
         md += seccion_a_md(titulo, cuerpo, unir_cortadas)
     if not secciones:
-        avisos.append("No encontré títulos de sección: quedó todo como texto libre. Probá \"Ordenar con Claude\".")
+        avisos.append(mensaje("importar.sin_secciones"))
     return re.sub(r"\n{3,}", "\n\n", "\n".join(md)).strip() + "\n", avisos
 
 
@@ -185,7 +187,7 @@ def desde_pdf(ruta):
     try:
         import pypdfium2 as pdfium
     except ImportError:
-        raise RuntimeError("Para leer PDF falta pypdfium2. Instalalo con: python -m pip install --user pypdfium2")
+        raise RuntimeError(mensaje("importar.falta_pdf"))
     doc = pdfium.PdfDocument(str(ruta))
     paginas = []
     try:
@@ -197,7 +199,7 @@ def desde_pdf(ruta):
         doc.close()
     texto = "\n".join(paginas).replace("\r\n", "\n").replace("\r", "\n")
     if len(re.sub(r"\s", "", texto)) < 40:
-        raise RuntimeError("El PDF no tiene texto seleccionable (parece una imagen escaneada). Subilo en otro formato.")
+        raise RuntimeError(mensaje("importar.pdf_imagen"))
     md, avisos = lineas_a_md([{"t": l} for l in texto.split("\n")], unir_cortadas=True)
     return md, texto, avisos
 
@@ -359,7 +361,7 @@ def importar(ruta):
     ruta = Path(ruta)
     ext = ruta.suffix.lower().lstrip(".")
     if ruta.stat().st_size > MAX_BYTES:
-        raise RuntimeError("El archivo pesa más de 5 MB.")
+        raise RuntimeError(mensaje("importar.pesado"))
     avisos = []
     if ext in ("md", "markdown"):
         md = ruta.read_text(encoding="utf-8-sig")
@@ -378,8 +380,8 @@ def importar(ruta):
     elif ext == "pdf":
         md, texto, avisos = desde_pdf(ruta)
     else:
-        raise RuntimeError("Formato no soportado. Usá .md, .txt, .tex, .docx o .pdf.")
-    avisos.insert(0, f"Lo convertí desde {ext.upper()} sin IA. Revisalo antes de guardar; si quedó desordenado, usá \"Ordenar con Claude\".")
+        raise RuntimeError(mensaje("importar.formato2"))
+    avisos.insert(0, mensaje("importar.convertido", formato=ext.upper()))
     return {"md": md, "texto": texto, "avisos": avisos}
 
 
@@ -402,7 +404,7 @@ def main():
         r = importar(ruta)
         salida = {"ok": True, **r}
     except zipfile.BadZipFile:
-        salida = {"ok": False, "message": "El .docx está dañado o no es un documento de Word."}
+        salida = {"ok": False, "message": mensaje("importar.docx_roto")}
     except Exception as e:  # el motivo va a la página
         salida = {"ok": False, "message": str(e)}
     finally:

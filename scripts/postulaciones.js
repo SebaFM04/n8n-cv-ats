@@ -1,9 +1,13 @@
 // Mis postulaciones: cada adaptación deja un postulacion.json en su carpeta de salidas\. No hay otra base: si borrás la carpeta, sale de la lista.
 // Uso: node postulaciones.js <carpeta salidas> listar
 //      node postulaciones.js <carpeta salidas> cambiar <carpeta> <estado>
+//      --idioma en: idioma de los mensajes (por defecto, español)
 // Imprime un JSON: { ok, postulaciones, avisos } o { ok: false, message }. Siempre sale con código 0, así la página recibe el motivo.
 const fs = require('fs');
 const path = require('path');
+const { textosDe, idiomaPedido } = require('./textos_node.js');
+
+const T = textosDe(idiomaPedido());
 
 const ESTADOS = ['generada', 'enviada', 'entrevista', 'oferta', 'rechazo'];
 const CARPETA = /^\d{4}-\d{2}-\d{2}_[A-Za-z0-9_-]+$/;
@@ -22,7 +26,7 @@ function listar(salidas, hoy = fechaLocal(new Date())) {
     const archivo = path.join(salidas, name, 'postulacion.json');
     if (!fs.existsSync(archivo)) continue;
     let p;
-    try { p = JSON.parse(fs.readFileSync(archivo, 'utf8')); } catch { avisos.push(`No pude leer postulacion.json de ${name}.`); continue; }
+    try { p = JSON.parse(fs.readFileSync(archivo, 'utf8')); } catch { avisos.push(T('postu.rota', { carpeta: name })); continue; }
     const texto = k => (typeof p[k] === 'string' ? p[k] : '');
     const estado = ESTADOS.includes(p.estado) ? p.estado : 'generada';
     const enviada = /^\d{4}-\d{2}-\d{2}$/.test(p.enviada) ? p.enviada : '';
@@ -36,10 +40,10 @@ function listar(salidas, hoy = fechaLocal(new Date())) {
 }
 
 function cambiar(salidas, carpeta, estado, hoy = fechaLocal(new Date())) {
-  if (!CARPETA.test(carpeta)) throw new Error('Carpeta no válida.');
-  if (!ESTADOS.includes(estado)) throw new Error('Estado no válido.');
+  if (!CARPETA.test(carpeta)) throw new Error(T('error.carpeta'));
+  if (!ESTADOS.includes(estado)) throw new Error(T('error.estado'));
   const archivo = path.join(salidas, carpeta, 'postulacion.json');
-  if (!fs.existsSync(archivo)) throw new Error('No encontré esa postulación: puede que hayas borrado su carpeta.');
+  if (!fs.existsSync(archivo)) throw new Error(T('postu.no_esta'));
   const p = JSON.parse(fs.readFileSync(archivo, 'utf8'));
   p.estado = estado;
   // La fecha de envío se anota la primera vez y se conserva al pasar a entrevista, oferta o rechazo

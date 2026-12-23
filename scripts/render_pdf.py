@@ -34,7 +34,7 @@ def register_fonts():
             addMapping("CV", 1, 0, "CVB")
             addMapping("CV", 0, 1, "CVI")
             return
-    sys.exit("No encontré una fuente TrueType (Arial o Liberation Sans).")
+    sys.exit("No encontré una fuente TrueType (Arial o Liberation Sans). / No TrueType font found (Arial or Liberation Sans).")
 
 
 def main(src, out):

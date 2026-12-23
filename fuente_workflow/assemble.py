@@ -29,10 +29,37 @@ token = (B / "token.js").read_text(encoding="utf-8").replace("__TOKEN_LOCAL__", 
 cobertura = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "cobertura.js").read_text(encoding="utf-8"))
 
 
+# Traducciones: un archivo por idioma. A cada nodo le tocan solo las claves que nombra su código: enteras ('error.url')
+# o por el comienzo, cuando el final se arma al correr (`perfil.${p}.nombre`)
+CATALOGOS = {}
+for archivo in sorted((B.parent / "idiomas").glob("*.json")):
+    if re.fullmatch(r"[a-z]{2,3}(-[A-Za-z0-9]{2,8})?", archivo.stem):
+        try:
+            CATALOGOS[archivo.stem] = json.loads(archivo.read_text(encoding="utf-8-sig"))
+        except ValueError as e:
+            print(f"idiomas/{archivo.name} tiene un error y queda afuera: {e}", file=sys.stderr)
+textos_lib = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "textos.js").read_text(encoding="utf-8"))
+textos_nodo = (B / "textos.js").read_text(encoding="utf-8")
+
+
+def claves_de(codigo):
+    enteras = set(re.findall(r"'([\w.-]+)'", codigo)) | {"_idioma"}
+    comienzos = tuple(set(re.findall(r"`([\w-]+\.)[\w.]*\$\{", codigo)))
+    return {k for c in CATALOGOS.values() for k in c if k.split("#")[0] in enteras or (comienzos and k.startswith(comienzos))}
+
+
+def con_textos(s):
+    if "/*TEXTOS*/" not in s:
+        return s
+    claves = claves_de(s)
+    catalogos = {i: {k: v for k, v in c.items() if k in claves} for i, c in CATALOGOS.items()}
+    return s.replace("/*TEXTOS*/", textos_nodo.replace("/*TEXTOS_LIB*/", textos_lib.strip()).replace("/*CATALOGOS*/", json.dumps(catalogos, ensure_ascii=False)).strip())
+
+
 def code(f):
     s = (B / f).read_text(encoding="utf-8")
     s = s.replace("__CARPETA_PROYECTO__", proyecto)
-    return s.replace("/*PARSER*/", parser.strip()).replace("/*COMANDOS*/", helpers.strip()).replace("/*ATS*/", detector.strip()).replace("/*COBERTURA*/", cobertura.strip()).replace("/*IDIOMA*/", idioma.strip()).replace("/*VALIDADOR*/", validador.strip()).replace("/*TOKEN*/", token.strip())
+    return con_textos(s.replace("/*PARSER*/", parser.strip()).replace("/*COMANDOS*/", helpers.strip()).replace("/*ATS*/", detector.strip()).replace("/*COBERTURA*/", cobertura.strip()).replace("/*IDIOMA*/", idioma.strip()).replace("/*VALIDADOR*/", validador.strip()).replace("/*TOKEN*/", token.strip()))
 
 
 U = "$('Unificar').first().json"
@@ -74,8 +101,8 @@ def responder_binario(name, headers, y=0):
 # Página web: GET /webhook/cv
 # allowedOrigins: que otra web no pueda leer la página, que lleva la clave local
 pagina = webhook("Página web", "GET", "cv", -480, {"allowedOrigins": "http://localhost:5678"})
-# Trae también el tema elegido, si está. Si no hay preferencias.json, llega solo la página
-leer_pagina = leer("Leer página", proyecto + "/{web/index.html,preferencias.json}", -480)
+# Trae también los textos de cada idioma y el tema y el idioma elegidos. Si no hay preferencias.json, llega el resto
+leer_pagina = leer("Leer página", proyecto + "/{web/index.html,scripts/textos.js,idiomas/*.json,preferencias.json}", -480)
 preparar_pagina = code_node("Preparar página", "19_pagina.js", -480)
 resp_pagina = responder_binario("Mostrar página", [("Content-Type", "text/html; charset=utf-8"), ("Cache-Control", "no-store")], -480)
 x = iter(range(0, 100000, 240))
@@ -136,7 +163,7 @@ leer_importado = code_node("CV importado", "18_importado.js", -1620)
 resp_importado = responder_json("Mandar CV importado", "$json", -1620)
 x = iter(range(0, 100000, 240))
 
-# Tema de la página: POST /webhook/cv/tema (multipart: tema)
+# Tema e idioma de la página: POST /webhook/cv/tema (multipart: tema, idioma)
 tema_post = webhook("Elegir el tema", "POST", "cv/tema", -2100)
 validar_tema = code_node("Validar tema", "22_tema.js", -2100)
 escribir_tema = node("Escribir preferencias.json", "n8n-nodes-base.readWriteFile", 1.1, {
@@ -240,7 +267,7 @@ listo["executeOnce"] = True
 error_resp = node("Responder error", "n8n-nodes-base.respondToWebhook", 1.1, {
     "respondWith": "json",
     "responseBody": "={{ JSON.stringify({ ok: false, paso: $prevNode.name, message: String((typeof $json.error === 'string' ? $json.error"
-                    " : ($json.error && ($json.error.message || JSON.stringify($json.error)))) || 'Error desconocido').replace(/ \\[line \\d+\\]$/, '') }) }}",
+                    " : ($json.error && ($json.error.message || JSON.stringify($json.error)))) || 'Error').replace(/ \\[line \\d+\\]$/, '') }) }}",
     "options": {"responseCode": 500}}, 300)
 error_resp["executeOnce"] = True
 con_error = [validar_tema, escribir_tema, validar_postu, correr_postu, leer_postu, preparar_pagina, validar_archivo, maestro_json, lista_ats, validar_importar, mkdir_importar, archivo_importar, escribir_importar, correr_importar, leer_importado, agregar_ats, escribir_ats, leer_maestro, validar_maestro, respaldar, archivo_maestro, escribir_maestro, entradas, descargar, descargada, leer_cv, fuente, ats, claude, guardar_pedido, correr_cc, leer_cc, validar, convertir, mkdir, render]

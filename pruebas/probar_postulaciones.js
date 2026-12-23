@@ -53,16 +53,16 @@ const B = '2026-01-12_100000_Otra_Dev';
 
     // Nodos
     const nodo = json => correrNodo('Validar postulación', { json });
-    ver('nodo: sin datos lista', / listar$/.test((await nodo({ body: {} })).json.comando));
-    ver('nodo: con datos cambia', (await nodo({ body: { carpeta: A, estado: 'enviada' } })).json.comando.endsWith(` cambiar ${A} enviada`));
+    ver('nodo: sin datos lista', / listar --idioma es$/.test((await nodo({ body: {} })).json.comando));
+    ver('nodo: con datos cambia', (await nodo({ body: { carpeta: A, estado: 'enviada' } })).json.comando.endsWith(` cambiar ${A} enviada --idioma es`));
     ver('nodo: sin la clave local no se puede', /no salió de la página/.test(await error(() => nodo({ body: {}, query: { t: 'x' } }))));
     for (const body of [{ carpeta: `${A} & calc`, estado: 'enviada' }, { carpeta: A, estado: 'enviada & calc' }, { carpeta: '..', estado: 'enviada' }, { carpeta: A }])
       ver(`nodo: rechaza ${JSON.stringify(body)}`, /no válid[oa]/.test(await error(() => nodo({ body }))));
-    ver('nodo: un error del script llega a la página', /borrado su carpeta/.test(await error(() => correrNodo('Lista de postulaciones', { json: { stdout: '{"ok":false,"message":"puede que hayas borrado su carpeta"}' } }))));
+    ver('nodo: un error del script llega a la página', /borrado su carpeta/.test(await error(() => correrNodo('Lista de postulaciones', { json: { stdout: '{"ok":false,"message":"puede que hayas borrado su carpeta"}' }, nodos: { 'Validar postulación': {} } }))));
 
     // CSV de la página
     const web = fs.readFileSync(path.join(RAIZ, 'web', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
-    const csv = new Function(`${web.match(/^const ESTADOS = .*$/m)[0]}\n${web.match(/^const fechaCorta = .*$/m)[0]}\n${web.match(/^function postulacionesACsv[\s\S]*?^}$/m)[0]}\nreturn postulacionesACsv;`)();
+    const csv = new Function('T', `${web.match(/^const ESTADOS = .*$/m)[0]}\n${web.match(/^const fechaCorta = .*$/m)[0]}\n${web.match(/^function postulacionesACsv[\s\S]*?^}$/m)[0]}\nreturn postulacionesACsv;`)(require('../scripts/textos_node.js').textosDe('es'));
     const filas = csv([{ ...base, puesto: '=HYPERLINK("x")', fecha: '2026-01-10', enviada: '2026-01-15', estado: 'enviada' }]).split('\r\n');
     ver('CSV: columnas, fechas y comillas', filas[0].startsWith('\ufeff"Puesto";"Empresa"') && filas[1].includes('"Enviada";"10/01/2026";"15/01/2026";"Lever"'));
     ver('CSV: un texto que parece fórmula no se ejecuta', filas[1].startsWith('"\'=HYPERLINK(""x"")"'));

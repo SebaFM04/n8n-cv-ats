@@ -1,14 +1,19 @@
 // Prueba la extensión cargada en un navegador real sin ventana: tocar el ícono, revisar la oferta, adaptar y bajar el PDF.
 // Uso: cd pruebas/navegadores && npm install && node probar.js chrome|edge|firefox
+//   CV_IDIOMA=en hace el mismo recorrido con la página en inglés.
 //   CV_N8N=http://localhost:5690 usa un n8n de prueba (con el Claude simulado) en vez del servidor de esta carpeta.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { levantar } = require('./servidor.js');
 const { empaquetar } = require('../../scripts/empaquetar_extension.js');
+const { textosDe, catalogos } = require('../../scripts/textos_node.js');
+const { locales } = require('../../scripts/idiomas.js');
 
 const RAIZ = path.join(__dirname, '..', '..');
 const cual = process.argv[2] || 'chrome';
+const idioma = process.env.CV_IDIOMA === 'en' ? 'en' : 'es';
+const T = textosDe(idioma);
 let fallas = 0;
 const ver = (nombre, ok, detalle = '') => { console.log(`${ok ? 'OK   ' : 'FALLA'} [${cual}] ${nombre}${ok ? '' : `  ${String(detalle).slice(0, 300)}`}`); if (!ok) fallas++; };
 const dormir = ms => new Promise(r => setTimeout(r, ms));
@@ -21,6 +26,9 @@ fs.mkdirSync(bajadas);
 function copiaCon(url) {
   const dir = path.join(tmp, 'extension');
   fs.cpSync(path.join(RAIZ, 'extension'), dir, { recursive: true });
+  // Un idioma aportado y a medio traducir: el navegador tiene que aceptar la extensión igual
+  const todos = locales({ ...catalogos(), 'pt-BR': { _idioma: 'Português', 'extension.menu': 'Usar este texto' } });
+  for (const c of Object.keys(todos)) { fs.mkdirSync(path.join(dir, '_locales', c), { recursive: true }); fs.writeFileSync(path.join(dir, '_locales', c, 'messages.json'), todos[c]); }
   for (const f of ['manifest.json', 'panel.html']) fs.writeFileSync(path.join(dir, f), fs.readFileSync(path.join(dir, f), 'utf8').replaceAll('http://localhost:5678', url));
   return dir;
 }
@@ -88,7 +96,7 @@ async function firefox() {
 }
 
 (async () => {
-  let s = await levantar();
+  let s = await levantar({ idioma });
   const n8n = process.env.CV_N8N;
   const nav = await (cual === 'firefox' ? firefox() : chromium());
   try {
@@ -100,6 +108,8 @@ async function firefox() {
     await nav.icono();
     ver('el ícono abre el panel y carga la oferta', await hasta(async () => (await valor('puesto')) === 'Desarrollador .NET Jr'), await mensaje().catch(e => e.message));
     ver('empresa, texto y URL limpia', (await valor('empresa')) === 'Acme SA' && /SQL Server/.test(await valor('aviso')) && (await valor('url')) === `${s.url}/oferta?id=1`, await valor('url'));
+    const enPanel = clave => nav.panel(new Function(`return document.body.textContent.includes(${JSON.stringify(clave)})`));
+    ver('el panel usa el idioma de la página', await hasta(() => enPanel(T('extension.abrir'))));
     ver('es un panel lateral', await nav.esPanelLateral());
     ver('detecta el ATS sin usar Claude', await hasta(() => nav.marco(() => /Lever/.test(document.getElementById('panel-ats').textContent))), await nav.marco(() => document.getElementById('panel-avisos').textContent));
     ver('se ve en una columna, sin el menú y sin barra horizontal', await nav.marco(() => getComputedStyle(document.querySelector('.menu')).display === 'none' && document.documentElement.scrollWidth <= innerWidth));
@@ -109,8 +119,8 @@ async function firefox() {
     await nav.marco(() => { document.querySelector('input[name=motor][value=api]').checked = true; document.getElementById('enviar').click(); });
     await nav.abrir(`${s.url}/otra`);
     await nav.icono();
-    ver('otra oferta mientras adapta: espera', await hasta(() => nav.marco(() => /cuando termine/i.test((document.getElementById('panel-espera') || {}).textContent)), 1400) && (await valor('puesto')) === 'Desarrollador .NET Jr', await valor('puesto'));
-    const listo = () => nav.marco(() => { const r = document.querySelector('.salida[data-modo=adaptar] .resultado'); return !r.hidden && /Qué cambió/i.test(r.textContent) && [...r.querySelectorAll('a')].some(a => /\.pdf/.test(a.href)); });
+    ver('otra oferta mientras adapta: espera', await hasta(() => nav.marco(() => /cuando termine|when this one is done/i.test((document.getElementById('panel-espera') || {}).textContent)), 1400) && (await valor('puesto')) === 'Desarrollador .NET Jr', await valor('puesto'));
+    const listo = () => nav.marco(() => { const r = document.querySelector('.salida[data-modo=adaptar] .resultado'); return !r.hidden && /Qué cambió|What changed/i.test(r.textContent) && [...r.querySelectorAll('a')].some(a => /\.pdf/.test(a.href)); });
     ver('muestra el control, qué cambió y las descargas', await hasta(listo, 60000), await nav.marco(() => document.querySelector('.salida[data-modo=adaptar]').textContent));
     if (!n8n) { const p = s.pedidos.find(x => x.modo === 'adaptar'); ver('manda el texto y las señales, no la página', p.desde === 'extension' && /lever/.test(p.senales) && !/<h1|<script/.test(JSON.stringify(p)), JSON.stringify(p)); }
     await nav.marco(() => [...document.querySelectorAll('.salida[data-modo=adaptar] .resultado a')].find(a => /\.pdf/.test(a.href) && !/ver=1/.test(a.href)).click());
@@ -122,10 +132,20 @@ async function firefox() {
 
     await nav.abrir(`${s.url}/lista`);
     await nav.icono();
-    ver('en una lista pide seleccionar y no cambia la oferta', await hasta(async () => /Seleccioná el texto/.test(await mensaje())) && (await valor('puesto')) === 'Analista Java', await mensaje());
+    ver('en una lista pide seleccionar y no cambia la oferta', await hasta(async () => (await mensaje()).startsWith(T('extension.dudosa').split('\n')[0])) && (await valor('puesto')) === 'Analista Java', await mensaje());
     await nav.enOferta(() => { document.body.insertAdjacentHTML('beforeend', `<p id="x">${'Texto elegido de la oferta. '.repeat(6)}</p>`); getSelection().selectAllChildren(document.getElementById('x')); });
     await nav.icono();
     ver('con el texto seleccionado, usa ese texto', await hasta(async () => /^Texto elegido/.test(await valor('aviso'))) && !(await mensaje()), await valor('aviso'));
+
+    // Cambiar el idioma en la página cambia el panel en el momento, sin perder la oferta
+    if (!n8n) {
+      const otro = idioma === 'es' ? 'en' : 'es';
+      const elegir = c => nav.marco(new Function(`const s = document.getElementById('idioma-pagina'); s.value = '${c}'; s.dispatchEvent(new Event('change', { bubbles: true }));`));
+      await elegir(otro);
+      ver('al cambiar el idioma en la página, cambia el panel y queda la oferta', await hasta(() => enPanel(textosDe(otro)('extension.abrir'))) && /^Texto elegido/.test(await valor('aviso')));
+      await elegir(idioma);
+      await hasta(() => enPanel(T('extension.abrir')));
+    }
 
     await nav.abrir(`${s.url.replace('localhost', '127.0.0.1')}/ajena?p=${encodeURIComponent(n8n || s.url)}`);
     await dormir(1500);
@@ -136,14 +156,14 @@ async function firefox() {
       await s.cerrar();
       await nav.panel(() => { document.getElementById('reintentar').click(); });
       ver('con el programa apagado, avisa qué abrir', await hasta(async () => /iniciar_n8n\.bat/.test(await mensaje()), 12000), await mensaje());
-      s = await levantar({ puerto });
+      s = await levantar({ puerto, idioma });
       await nav.panel(() => { document.getElementById('reintentar').click(); });
-      ver('al prenderlo, Reintentar conecta', await hasta(async () => !/iniciar_n8n|Conectando/.test(await mensaje()), 12000), await mensaje());
+      ver('al prenderlo, Reintentar conecta', await hasta(async () => !(await mensaje()), 12000), await mensaje());
     }
   } catch (e) { ver('la prueba terminó', false, e.stack); }
   await nav.cerrar().catch(() => {});
   await s.cerrar();
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch { /* el navegador puede tardar en soltar la carpeta */ }
-  console.log(fallas ? `[${cual}] ${fallas} falla(s)` : `[${cual}] Todo OK`);
+  console.log(fallas ? `[${cual} ${idioma}] ${fallas} falla(s)` : `[${cual} ${idioma}] Todo OK`);
   process.exit(fallas ? 1 : 0);
 })();

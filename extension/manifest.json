@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "CV para postulaciones",
-  "short_name": "CV postulaciones",
-  "version": "1.2.0",
-  "description": "Adapta tu CV a la oferta que estás viendo. Necesita el programa n8n-ats-Passthrough abierto en esta PC.",
+  "default_locale": "en",
+  "name": "__MSG_nombre__",
+  "short_name": "__MSG_nombre_corto__",
+  "version": "1.3.0",
+  "description": "__MSG_descripcion__",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApwZAkwbRBe5jOczn3llRnaSB9cTDTNTcJc/goZeGoTzYcJafK5r338AIDoRoCM6GZggaTp57qVY3xBxtoLDcUYWUvl9wMwCow7EEsrLlukxNf8MFkq821EWvYJUr4dQn5vTYrO/UuWbsUoL6bk0GtNHvo8hVoAU3bprqy3Q4TBusT2+jSP9EdTGU1KEhnJDd9ysh3maI1YAM6mTvB84mthK58cRhvsfxpQ5yjKCGBRHPd18CSY7BtfaBoPO6imATN2cqrXX6woVMB+TLlnjFL4hLTqL7ZDinZrJMPxh4TVg+uTC0iBEkhwyqOrtvgj7wtxwh3DK5xsBcwnrz68gkhQIDAQAB",
   "minimum_chrome_version": "121",
   "icons": {
@@ -13,7 +14,7 @@
     "128": "iconos/128.png"
   },
   "action": {
-    "default_title": "Adaptar mi CV a esta oferta",
+    "default_title": "__MSG_icono__",
     "default_icon": {
       "16": "iconos/16.png",
       "32": "iconos/32.png"

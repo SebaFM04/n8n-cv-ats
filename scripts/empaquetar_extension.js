@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
+const { locales } = require('./idiomas.js');
 
 const ID_FIREFOX = 'cv-postulaciones@sebafm04.github.io';
 // Dónde busca Firefox las versiones nuevas (lo publica .github/publicar_extension.js). NO CAMBIAR: cada Firefox sigue usando la dirección
@@ -46,8 +47,10 @@ function zip(archivos) {
 function empaquetar(carpeta = CARPETA, cambiar = m => m) {
   const manifest = cambiar(manifestFirefox(JSON.parse(fs.readFileSync(path.join(carpeta, 'manifest.json'), 'utf8'))));
   const nombres = fs.readdirSync(carpeta, { recursive: true, withFileTypes: true }).filter(d => d.isFile())
-    .map(d => path.relative(carpeta, path.join(d.parentPath, d.name)).replace(/\\/g, '/')).sort();
-  const archivos = nombres.map(n => [n, n === 'manifest.json' ? Buffer.from(JSON.stringify(manifest, null, 2) + '\n', 'utf8') : fs.readFileSync(path.join(carpeta, n))]);
+    .map(d => path.relative(carpeta, path.join(d.parentPath, d.name)).replace(/\\/g, '/')).filter(n => !n.startsWith('_locales/'));
+  // Los textos salen siempre de idiomas/, así entran los idiomas nuevos aunque nadie haya corrido "idiomas.js generar"
+  const textos = Object.entries(locales()).map(([c, t]) => [`_locales/${c}/messages.json`, Buffer.from(t, 'utf8')]);
+  const archivos = [...nombres.map(n => [n, n === 'manifest.json' ? Buffer.from(JSON.stringify(manifest, null, 2) + '\n', 'utf8') : fs.readFileSync(path.join(carpeta, n))]), ...textos].sort(([a], [b]) => (a < b ? -1 : 1));
   return { manifest, archivos, zip: zip(archivos) };
 }
 

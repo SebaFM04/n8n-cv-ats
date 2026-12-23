@@ -14,7 +14,11 @@ const EXE = process.env.CV_NAVEGADOR || { chrome: win ? path.join(process.env.Pr
 let fallas = 0;
 const ver = (nombre, ok, detalle = '') => { console.log(`${ok ? 'OK   ' : 'FALLA'} [${cual}] ${nombre}${ok ? '' : `  ${String(detalle).slice(0, 300)}`}`); if (!ok) fallas++; };
 const dormir = ms => new Promise(r => setTimeout(r, ms));
-async function hasta(f, ms = 10000) { const fin = Date.now() + ms; let v; do { try { v = await f(); } catch { v = null; } if (v) return v; await dormir(150); } while (Date.now() < fin); return v; }
+// Al recargarse la extensión, una consulta al panel o al proceso viejo puede no contestar nunca: cada intento tiene un tope
+const conTope = (p, ms = 3000) => { let t; return Promise.race([p, new Promise((_, mal) => { t = setTimeout(() => mal(new Error('no contestó')), ms); })]).finally(() => clearTimeout(t)); };
+async function hasta(f, ms = 10000) { const fin = Date.now() + ms; let v; do { try { v = await conTope(f()); } catch { v = null; } if (v) return v; await dormir(150); } while (Date.now() < fin); return v; }
+
+setTimeout(() => { console.log(`FALLA [${cual}] se trabó y no terminó`); process.exit(1); }, 100000).unref();
 
 (async () => {
   const s = await levantar();
@@ -45,7 +49,7 @@ async function hasta(f, ms = 10000) { const fin = Date.now() + ms; let v; do { t
 
     ver('arranca con la versión actual', (await enUso()) === version && await hasta(async () => (await puesto()) === 'Desarrollador .NET Jr'));
     poner('9.0.0');
-    cambiar('fondo.js', "title: 'Usar este texto para mi CV'", "title: 'Texto nuevo'");
+    cambiar('_locales/es/messages.json', 'Usar este texto para mi CV', 'Texto nuevo');
     fs.appendFileSync(path.join(dir, 'fondo.js'), '\nglobalThis.esLaNueva = true;\n');
     await dormir(2500);
     ver('con el panel abierto no se corta', !!(await panel()) && (await puesto()) === 'Desarrollador .NET Jr');
@@ -53,8 +57,9 @@ async function hasta(f, ms = 10000) { const fin = Date.now() + ms; let v; do { t
     await dormir(2500);
     ver('al cerrar el panel queda la nueva', (await enUso()) === '9.0.0', await enUso().catch(e => e.message));
     ver('el ícono sigue leyendo la oferta', await hasta(async () => (await puesto()) === 'Desarrollador .NET Jr'));
-    const sw = await b.waitForTarget(t => t.type() === 'service_worker', { timeout: 5000 }).then(t => t.worker());
-    ver('corre el código nuevo', await sw.evaluate(() => globalThis.esLaNueva === true));
+    // Por un momento pueden figurar el proceso viejo y el nuevo: se usa el que contesta con el código nuevo
+    const sw = await hasta(async () => { for (const t of b.targets().filter(x => x.type() === 'service_worker')) { const w = await conTope(t.worker(), 1000).catch(() => null); if (w && await conTope(w.evaluate(() => globalThis.esLaNueva === true), 1000).catch(() => false)) return w; } });
+    ver('corre el código nuevo', !!sw);
     ver('el menú del botón derecho queda una sola vez', await sw.evaluate(() => new Promise(r => chrome.contextMenus.update('usar-texto', { title: 'x' }, () => r(!chrome.runtime.lastError)))));
 
     // Misma versión o una más vieja: no se recarga (si no, quedaría recargándose sin parar)

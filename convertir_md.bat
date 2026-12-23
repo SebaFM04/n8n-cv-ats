@@ -3,7 +3,7 @@ setlocal
 rem Convierte un CV en Markdown a PDF y DOCX aptos para ATS, sin n8n y sin IA.
 rem Uso: arrastra el archivo .md sobre este .bat, o: convertir_md.bat "C:\ruta\mi_cv.md"
 if "%~1"=="" (
-  echo Arrastra un archivo .md sobre convertir_md.bat
+  node "%~dp0scripts\textos_node.js" ventana.arrastrar
   pause
   exit /b 1
 )
@@ -16,12 +16,14 @@ call "%DIR%render.bat" "%TMPJ%" "%SAL%.pdf" "%SAL%.docx"
 if errorlevel 1 goto error
 del "%TMPJ%" >nul 2>&1
 echo.
-echo Listo: "%SAL%.pdf" y "%SAL%.docx"
+node "%DIR%scripts\textos_node.js" ventana.convertido
+echo   "%SAL%.pdf"
+echo   "%SAL%.docx"
 pause
 exit /b 0
 :error
 del "%TMPJ%" >nul 2>&1
 echo.
-echo Hubo un error. Revisa el mensaje de arriba.
+node "%DIR%scripts\textos_node.js" ventana.error
 pause
 exit /b 1

@@ -6,6 +6,8 @@ import sys
 from importlib import metadata
 from pathlib import Path
 
+from textos import t
+
 codigo = 0
 for linea in (Path(__file__).resolve().parent.parent / "requirements.txt").read_text(encoding="utf-8").splitlines():
     linea = linea.split("#")[0].strip()
@@ -15,10 +17,10 @@ for linea in (Path(__file__).resolve().parent.parent / "requirements.txt").read_
     try:
         instalada = metadata.version(nombre)
     except metadata.PackageNotFoundError:
-        print(f"Falta {nombre} {version}")
+        print(t("dependencias.falta", nombre=nombre, version=version))
         codigo = 2 if nombre == "reportlab" or codigo == 2 else 1
         continue
     if instalada != version:
-        print(f"{nombre} {instalada}: el proyecto usa la {version}")
+        print(t("dependencias.otra", nombre=nombre, instalada=instalada, version=version))
         codigo = max(codigo, 1)
 sys.exit(codigo)

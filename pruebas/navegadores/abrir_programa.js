@@ -55,6 +55,8 @@ async function firefox(dir, tmp) {
   const programa = path.join(tmp, 'programa');
   const pids = path.join(programa, 'pids.txt');
   fs.cpSync(path.join(RAIZ, 'scripts', 'navegador'), path.join(programa, 'scripts', 'navegador'), { recursive: true });
+  for (const f of ['textos.js', 'textos_node.js']) fs.copyFileSync(path.join(RAIZ, 'scripts', f), path.join(programa, 'scripts', f));
+  fs.cpSync(path.join(RAIZ, 'idiomas'), path.join(programa, 'idiomas'), { recursive: true });
   fs.writeFileSync(path.join(programa, 'falso.js'), `const fs = require('fs'); fs.appendFileSync(${JSON.stringify(pids)}, process.ppid + ' ' + (process.env.CV_SIN_PAGINA || '') + '\\n');
     setTimeout(() => require(${JSON.stringify(path.join(__dirname, 'servidor.js'))}).levantar({ puerto: 5678 }), 4000); setTimeout(() => process.exit(), 90000);`);
   // El iniciar_n8n.bat de verdad; solo cambia lo que arranca

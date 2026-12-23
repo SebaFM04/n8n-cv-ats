@@ -60,6 +60,13 @@ jobs:
           python fuente_workflow/assemble.py workflow_cv_ats.json
           node pruebas/verificar_workflow.js workflow_cv_ats.json
 
+      # Lo que falta traducir no frena nada: solo un archivo mal hecho. El detalle queda en el resumen del control
+      - name: Traducciones (qué falta y qué está mal)
+        run: node scripts/idiomas.js revisar
+
+      - name: Traducciones (español e inglés completos, y cada parte en su idioma)
+        run: node pruebas/probar_traducciones.js
+
       - name: Detección de ATS
         run: node pruebas/probar_ats.js
 
@@ -160,6 +167,11 @@ jobs:
           npm ci
           node probar.js ${{ matrix.navegador }}
 
+      - name: Traducciones (nada sin traducir en la página)
+        if: matrix.navegador == 'chrome'
+        working-directory: pruebas/navegadores
+        run: node traducciones.js
+
       - name: Actualización automática en ${{ matrix.navegador }}
         working-directory: pruebas/navegadores
         run: node ${{ matrix.navegador == 'firefox' && 'actualizar_firefox.js' || 'actualizar_chromium.js chrome' }}
@@ -186,6 +198,8 @@ jobs:
           version="${{ steps.version.outputs.version }}"
           git archive --format=tar --prefix=n8n-cv-ats/ HEAD | tar -x
           echo "$version" > n8n-cv-ats/VERSION
+          # Los idiomas que sumaron otros entran en la extensión sin que tengan que tocar esa carpeta
+          node n8n-cv-ats/scripts/idiomas.js generar
           # Los .bat y .ps1 tienen que llegar con fin de línea de Windows
           grep -q $'\r' n8n-cv-ats/iniciar_n8n.bat
           zip -qr n8n-cv-ats.zip n8n-cv-ats

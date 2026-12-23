@@ -5,7 +5,7 @@ const { mdACv } = require('./md_parser.js');
 const [, , entrada, salida] = process.argv;
 const { cv } = mdACv(fs.readFileSync(entrada, 'utf8'));
 if (!cv.name || !cv.sections.length) {
-  console.error('No pude leer el CV: falta el nombre (# Nombre) o las secciones (## SECCION).');
+  console.error(require('./textos_node.js').deVentana()('error.md'));
   process.exit(1);
 }
 fs.writeFileSync(salida, JSON.stringify(cv, null, 1), 'utf8');

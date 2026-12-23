@@ -42,7 +42,7 @@ async function usar(tab, info) {
 }
 api.action.onClicked.addListener(tab => usar(tab));
 api.contextMenus.onClicked.addListener((info, tab) => { if (tab) usar(tab, info); });
-api.runtime.onInstalled.addListener(() => api.contextMenus.create({ id: 'usar-texto', title: 'Usar este texto para mi CV', contexts: ['selection'] }));
+api.runtime.onInstalled.addListener(() => api.contextMenus.create({ id: 'usar-texto', title: api.i18n.getMessage('menu'), contexts: ['selection'] }));
 api.runtime.onMessage.addListener((m, quien, responder) => { if (m && m.tipo === 'ultima') responder(ultima); });
 api.runtime.onConnect.addListener(puerto => puerto.onDisconnect.addListener(actualizarse));
 

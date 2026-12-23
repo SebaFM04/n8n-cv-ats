@@ -6,8 +6,10 @@ param([switch]$Forzar)
 $ErrorActionPreference = 'Stop'
 $Proj = $PSScriptRoot
 $Repo = 'SebaFM04/n8n-cv-ats'   # si usás un fork, poné el tuyo
+# Los textos se leen antes de tocar ningún archivo. Si una actualización anterior quedó a medias y no están, sigue igual sin ellos
+if (Test-Path "$Proj\scripts\textos.ps1") { . "$Proj\scripts\textos.ps1" } else { function T($clave) { $clave } }
 
-if (Test-Path "$Proj\.git") { Write-Host 'Copia de desarrollo (git): no se actualiza sola, usá git pull.'; exit 0 }
+if (Test-Path "$Proj\.git") { Write-Host (T 'actualizar.git'); exit 0 }
 if (Test-Path "$Proj\no_actualizar.txt") { exit 0 }
 
 $actual = ''
@@ -21,12 +23,12 @@ if ($zipLocal) {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         $rel = Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/latest" -Headers @{ 'User-Agent' = 'n8n-cv-ats' } -TimeoutSec 15
     } catch {
-        Write-Host 'No pude buscar actualizaciones (¿sin internet?). Sigo con la versión que tenés.'
+        Write-Host (T 'actualizar.sin_internet')
         exit 0
     }
     $nueva = [string]$rel.tag_name
 }
-if (-not $Forzar -and $nueva -eq $actual) { Write-Host "Versión al día ($actual)."; exit 0 }
+if (-not $Forzar -and $nueva -eq $actual) { Write-Host (T 'actualizar.al_dia' @{ version = $actual }); exit 0 }
 if (-not $zipLocal) {
     $zip = $rel.assets | Where-Object { $_.name -eq 'n8n-cv-ats.zip' } | Select-Object -First 1
     if (-not $zip) { exit 0 }
@@ -38,15 +40,15 @@ if (Test-Path "$Proj\python_path.txt") { $py = (Get-Content "$Proj\python_path.t
 # Arma el flow, lo importa en n8n y lo publica (n8n está apagado: este script corre antes de arrancarlo)
 function Cargar-Flow {
     & $py "$Proj\fuente_workflow\assemble.py" "$Proj\workflow_cv_ats.json" | Out-Host
-    if ($LASTEXITCODE -ne 0) { throw 'no pude armar el workflow' }
+    if ($LASTEXITCODE -ne 0) { throw (T 'actualizar.error_armar') }
     $env:NODES_EXCLUDE = '[]'
     $env:N8N_RESTRICT_FILE_ACCESS_TO = $Proj
     $env:N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS = 'false'
     $env:N8N_DIAGNOSTICS_ENABLED = 'false'
     & n8n.cmd import:workflow --input="$Proj\workflow_cv_ats.json" | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw 'n8n no pudo importar el workflow' }
+    if ($LASTEXITCODE -ne 0) { throw (T 'actualizar.error_importar') }
     & n8n.cmd publish:workflow --id=cvAtsWorkflow001 | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw 'n8n no pudo publicar el workflow' }
+    if ($LASTEXITCODE -ne 0) { throw (T 'actualizar.error_publicar') }
 }
 
 # Rutas relativas de todos los archivos de una carpeta, armadas con los nombres. No se cortan a partir de FullName:
@@ -59,11 +61,11 @@ function Listar-Relativos($carpeta, $prefijo = '') {
 
 function Instalar-LibreriasNode {
     Push-Location $Proj
-    try { & npm.cmd install --omit=dev --no-audit --no-fund | Out-Null; if ($LASTEXITCODE -ne 0) { throw 'falló npm install' } } finally { Pop-Location }
+    try { & npm.cmd install --omit=dev --no-audit --no-fund | Out-Null; if ($LASTEXITCODE -ne 0) { throw (T 'actualizar.error_npm') } } finally { Pop-Location }
 }
 
-$desde = if ($actual) { $actual } else { 'una versión sin número' }
-Write-Host "Hay una versión nueva: $nueva (tenés $desde). Actualizando..." -ForegroundColor Cyan
+$desde = if ($actual) { $actual } else { (T 'actualizar.sin_numero') }
+Write-Host (T 'actualizar.hay_nueva' @{ nueva = $nueva; actual = $desde }) -ForegroundColor Cyan
 $tmp = Join-Path $env:TEMP ('cv-ats-' + [Guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $tmp | Out-Null
 $pisados = @()      # archivos que ya estaban: su copia queda en $tmp\antes
@@ -75,7 +77,7 @@ try {
     else { Invoke-WebRequest $zip.browser_download_url -OutFile "$tmp\paquete.zip" -UseBasicParsing -TimeoutSec 300 }
     Expand-Archive "$tmp\paquete.zip" "$tmp\x"
     $src = Join-Path "$tmp\x" 'n8n-cv-ats'
-    if (-not (Test-Path "$src\VERSION")) { throw 'el paquete descargado no tiene el archivo VERSION' }
+    if (-not (Test-Path "$src\VERSION")) { throw (T 'actualizar.sin_version') }
 
     $antesPkg = if (Test-Path "$Proj\package.json") { (Get-FileHash "$Proj\package.json").Hash } else { '' }
     # Lo tuyo no se pisa nunca
@@ -95,7 +97,7 @@ try {
     }
 
     if ((Get-FileHash "$Proj\package.json").Hash -ne $antesPkg) {
-        Write-Host 'Actualizando librerías de Node...'
+        Write-Host (T 'actualizar.librerias_node')
         $nodeCambio = $true
         Instalar-LibreriasNode
     }
@@ -104,32 +106,32 @@ try {
     # PowerShell 5.1 convierte cualquier línea de stderr en una excepción (así se cortaba la v1.6.0).
     & $py "$Proj\scripts\dependencias.py" | Out-Host
     if ($LASTEXITCODE -ne 0) {
-        Write-Host 'Instalando las librerías de Python que faltan...'
+        Write-Host (T 'actualizar.librerias_python')
         & $py -m pip install --user --quiet -r "$Proj\requirements.txt" | Out-Host
         & $py "$Proj\scripts\dependencias.py" | Out-Host
-        if ($LASTEXITCODE -eq 2) { throw 'no pude instalar reportlab, que genera el PDF' }
-        if ($LASTEXITCODE -ne 0) { Write-Host 'AVISO: faltan librerías. Puede que no tengas vista previa ni importación desde PDF.' -ForegroundColor Yellow }
+        if ($LASTEXITCODE -eq 2) { throw (T 'actualizar.sin_reportlab') }
+        if ($LASTEXITCODE -ne 0) { Write-Host (T 'instalar.faltan_librerias') -ForegroundColor Yellow }
     }
 
     $tocoFlow = $true
     Cargar-Flow
 
     Copy-Item "$src\VERSION" "$Proj\VERSION" -Force
-    Write-Host "Listo: quedó la versión $nueva." -ForegroundColor Green
+    Write-Host (T 'actualizar.listo' @{ version = $nueva }) -ForegroundColor Green
     exit 10
 } catch {
-    Write-Host "La actualización falló: $($_.Exception.Message)" -ForegroundColor Yellow
-    # Vuelve todo a la versión anterior, menos este script: si el problema era del actualizador, la próxima vez corre el nuevo
+    Write-Host (T 'actualizar.fallo' @{ motivo = $_.Exception.Message }) -ForegroundColor Yellow
+    # Vuelve todo a la versión anterior, menos este script y sus textos: si el problema era del actualizador, la próxima vez corre el nuevo
     try {
-        foreach ($r in $pisados) { if ($r -ne 'actualizar.ps1') { Copy-Item (Join-Path "$tmp\antes" $r) (Join-Path $Proj $r) -Force } }
-        foreach ($r in $agregados) { Remove-Item (Join-Path $Proj $r) -Force -ErrorAction SilentlyContinue }
+        $seQuedan = { param($r) $r -eq 'actualizar.ps1' -or $r -eq 'scripts\textos.ps1' -or $r -like 'idiomas\*' }
+        foreach ($r in $pisados) { if (-not (& $seQuedan $r)) { Copy-Item (Join-Path "$tmp\antes" $r) (Join-Path $Proj $r) -Force } }
+        foreach ($r in $agregados) { if (-not (& $seQuedan $r)) { Remove-Item (Join-Path $Proj $r) -Force -ErrorAction SilentlyContinue } }
         if ($nodeCambio) { Instalar-LibreriasNode }
         if ($tocoFlow) { Cargar-Flow }
-        $queda = if ($actual) { "la versión $actual" } else { 'la versión que tenías' }
-        Write-Host "Quedó $queda. Pruebo de nuevo la próxima vez que lo abras."
+        Write-Host (T 'actualizar.quedo' @{ version = $desde })
     } catch {
-        Write-Host "Tampoco pude volver a la versión anterior: $($_.Exception.Message)" -ForegroundColor Red
-        Write-Host 'Bajá el zip desde Releases en GitHub, descomprimilo encima de esta carpeta y corré instalar.bat. Tu CV no se toca.'
+        Write-Host (T 'actualizar.sin_vuelta' @{ motivo = $_.Exception.Message }) -ForegroundColor Red
+        Write-Host (T 'actualizar.a_mano')
     }
     exit 0
 } finally {

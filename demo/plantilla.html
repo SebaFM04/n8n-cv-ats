@@ -1,15 +1,16 @@
 <!doctype html>
-<html lang="es">
+<html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>n8n-ats-Passthrough: demo del control anti-invento</title>
-<meta name="description" content="Adapta tu CV a cada oferta con Claude y controla, sin IA, que no haya inventado nada. Probalo en el navegador.">
+<title>n8n-ats-Passthrough</title>
+<meta name="description" content="Adapta tu CV a cada oferta con Claude y controla, sin IA, que no haya inventado nada. / Tailors your CV to each job posting with Claude and checks, without AI, that nothing was made up.">
 <style>/*ESTILOS*/
   /* Lo propio de la demo */
   main { max-width: 980px; margin: 0 auto; padding: 40px 20px 72px; }
   h1 { font-size: 32px; line-height: 1.2; margin: 14px 0 10px; }
+  #idioma { float: right; width: auto; margin: 0 0 0 12px; padding: 5px 9px; border: 1px solid var(--borde); border-radius: 7px; font: inherit; font-size: 13px; background: var(--tarjeta); color: var(--texto); }
   .bajada { font-size: 18px; max-width: 700px; margin: 0 0 18px; }
   .cinta { display: inline-block; background: var(--alerta-suave); border-radius: 99px; padding: 4px 14px; font-size: 13px; }
   .paso { margin: 44px 0 14px; }
@@ -34,66 +35,78 @@
 </head>
 <body>
 <main>
-  <span class="cinta">Demo con una persona y una empresa inventadas</span>
-  <h1>La IA adapta tu CV. Un control sin IA busca lo que inventó.</h1>
-  <p class="bajada">n8n-ats-Passthrough corre en tu PC, detecta qué ATS usa cada oferta y adapta tu CV con Claude. Después compara cada fecha, empresa, número y tecnología con tu CV original.</p>
+  <select id="idioma" aria-label="Idioma / Language"></select>
+  <span class="cinta" data-t="demo.cinta"></span>
+  <h1 data-t="demo.titulo"></h1>
+  <p class="bajada" data-t="demo.bajada"></p>
   <div class="acciones">
-    <a class="boton" href="#mentira">Probar el control</a>
-    <a class="boton sec" href="https://github.com/SebaFM04/n8n-cv-ats">Ver el código en GitHub</a>
+    <a class="boton" href="#mentira" data-t="demo.probar"></a>
+    <a class="boton sec" href="https://github.com/SebaFM04/n8n-cv-ats" data-t="demo.codigo"></a>
   </div>
 
-  <div class="paso"><h2>Un ejemplo de punta a punta</h2>
-    <p>Es una corrida real del flujo con Claude, grabada. El control que ves abajo corre ahora en tu navegador con el mismo código del proyecto.</p></div>
-  <section class="tarjeta"><details><summary>Leer el aviso (inventado)</summary><pre id="aviso-texto"></pre></details>
-    <div class="dos" style="margin-top:16px"><div><h3>CV original</h3><pre id="cv-original"></pre></div><div><h3>CV adaptado</h3><pre id="cv-adaptado"></pre></div></div></section>
+  <div class="paso"><h2 data-t="demo.ejemplo"></h2>
+    <p data-t="demo.ejemplo_ayuda"></p></div>
+  <section class="tarjeta"><details><summary data-t="demo.leer_aviso"></summary><pre id="aviso-texto"></pre></details>
+    <div class="dos" style="margin-top:16px"><div><h3 data-t="demo.original"></h3><pre id="cv-original"></pre></div><div><h3 data-t="demo.adaptado"></h3><pre id="cv-adaptado"></pre></div></div></section>
   <div id="ejemplo"></div>
 
-  <div class="paso" id="mentira"><h2>Meté una mentira</h2>
-    <p>Elegí cómo mentiría una IA en el CV de Juana y mirá qué hace el control. Incluye los casos que no detecta.</p></div>
+  <div class="paso" id="mentira"><h2 data-t="demo.mentira"></h2>
+    <p data-t="demo.mentira_ayuda"></p></div>
   <section class="tarjeta"><div id="botones"></div>
-    <details><summary>Escribir la tuya</summary>
-      <p class="ayuda">Este es el CV adaptado. Cambiá lo que quieras (una fecha, un nivel de inglés, una tecnología) y se controla mientras escribís.</p>
-      <textarea id="propio" spellcheck="false" aria-label="CV adaptado, editable"></textarea></details></section>
+    <details><summary data-t="demo.la_tuya"></summary>
+      <p class="ayuda" data-t="demo.la_tuya_ayuda"></p>
+      <textarea id="propio" spellcheck="false" data-t-aria-label="demo.editable"></textarea></details></section>
   <div id="resultado" aria-live="polite"></div>
 
-  <div class="paso"><h2>Pegá un aviso real</h2>
-    <p>Te digo qué tecnologías pide y cuáles están en el CV. El texto no sale de tu navegador: esta página no puede hacer pedidos a ningún sitio.</p></div>
+  <div class="paso"><h2 data-t="demo.aviso"></h2>
+    <p data-t="demo.aviso_ayuda"></p></div>
   <section class="tarjeta">
-    <label class="campo" for="aviso" style="margin-top:0">Texto del aviso</label><textarea id="aviso" rows="5" placeholder="Pegá acá la descripción de la oferta"></textarea>
-    <details><summary>Usar mi CV en vez del de Juana</summary><textarea id="mi-cv-texto" rows="6" placeholder="Pegá el texto de tu CV" aria-label="Texto de tu CV" style="margin-top:8px"></textarea></details></section>
+    <label class="campo" for="aviso" style="margin-top:0" data-t="demo.aviso_texto"></label><textarea id="aviso" rows="5" data-t-placeholder="demo.aviso_pegar"></textarea>
+    <details><summary data-t="demo.mi_cv"></summary><textarea id="mi-cv-texto" rows="6" data-t-placeholder="demo.mi_cv_pegar" data-t-aria-label="demo.mi_cv_texto" style="margin-top:8px"></textarea></details></section>
   <div id="cobertura"></div>
 
-  <footer>El control compara datos, no intenciones: una frase exagerada con palabras que ya están en tu CV pasa igual, y por eso hay que leerlo antes de mandarlo.
-    <span id="banco"></span> <a href="https://github.com/SebaFM04/n8n-cv-ats">Código, instalación y pruebas</a>.</footer>
+  <footer><span data-t="demo.pie"></span>
+    <span id="banco"></span> <a href="https://github.com/SebaFM04/n8n-cv-ats" data-t="demo.pie_enlace"></a>.</footer>
 </main>
 <script>
 // Si algo falla, que se vea
-window.addEventListener('error', e => document.querySelector('main').insertAdjacentHTML('afterbegin', `<div class="peligro">La demo tuvo un error: ${String(e.message).replace(/</g, '&lt;')}</div>`));
+window.addEventListener('error', e => document.querySelector('main').insertAdjacentHTML('afterbegin', `<div class="peligro">Error: ${String(e.message).replace(/</g, '&lt;')}</div>`));
 </script>
 <script>
+/*TEXTOS*/
+// El idioma va en la dirección (?lang=en), para poder enlazar a cada versión. Si no está, el del navegador
+const IDIOMAS = Object.keys(CATALOGOS);
+const T = Textos.crear(CATALOGOS, Textos.elegir([new URLSearchParams(location.search).get('lang'), ...(navigator.languages || [navigator.language])].filter(Boolean), IDIOMAS));
+const TH = T.html;
 /*MOTOR*/
 /*TARJETAS*/
 const $ = id => document.getElementById(id);
+document.documentElement.lang = T.idioma;
+document.title = T('demo.pestana');
+document.querySelectorAll('[data-t]').forEach(e => { e.innerHTML = TH(e.dataset.t); });
+for (const a of ['placeholder', 'aria-label']) document.querySelectorAll(`[data-t-${a}]`).forEach(e => e.setAttribute(a, T(e.getAttribute(`data-t-${a}`))));
+$('idioma').innerHTML = IDIOMAS.map(c => `<option value="${esc(c)}"${c === T.idioma ? ' selected' : ''}>${esc(CATALOGOS[c]._idioma || c)}</option>`).join('');
+$('idioma').addEventListener('change', () => { location.search = `?lang=${$('idioma').value}`; });
 
 // 1) Ejemplo grabado
 $('aviso-texto').textContent = DATOS.aviso;
 $('cv-original').textContent = aTexto(cvBase).trim();
 const ejemplo = controlar(DATOS.adaptado, 'es', DATOS.aviso);
 $('cv-adaptado').textContent = aTexto(ejemplo.cv).trim();
-$('ejemplo').innerHTML = `<section class="tarjeta"><h3>Control del CV adaptado</h3>${bloqueControl({ control: ejemplo })}</section>`
+$('ejemplo').innerHTML = `<section class="tarjeta"><h3>${TH('demo.control')}</h3>${bloqueControl({ control: ejemplo })}</section>`
   + bloqueCambios({ control: ejemplo }) + bloqueCobertura(cobertura({ aviso: DATOS.aviso, fuente: fuenteTexto, adaptado: textoDeCv(ejemplo.cv) }));
 
 // 2) Trampas del banco de pruebas
 const GRUPOS = [
-  ['Lo marca en rojo', 'rojo', ['anios', 'docker', 'ingles', 'porcentaje', 'senior', 'sin_trabajo']],
-  ['Lo repone o lo saca solo', null, ['fecha', 'puesto', 'empresa', 'titulo', 'trabajo_otra']],
-  ['No lo detecta', 'limite', LIMITES.map(t => t.id)],
+  [T('demo.en_rojo'), 'rojo', ['anios', 'docker', 'ingles', 'porcentaje', 'senior', 'sin_trabajo']],
+  [T('demo.repone'), null, ['fecha', 'puesto', 'empresa', 'titulo', 'trabajo_otra']],
+  [T('demo.no_detecta'), 'limite', LIMITES.map(t => t.id)],
 ];
 const TODAS = [...TRAMPAS, ...LIMITES];
-const boton = t => `<button type="button" class="trampa" aria-pressed="false" data-id="${t.id}">${esc(t.titulo)}</button>`;
+const boton = t => `<button type="button" class="trampa" aria-pressed="false" data-id="${t.id}">${TH(`trampa.${t.id}`)}</button>`;
 const elegidas = GRUPOS.flatMap(g => g[2]);
-$('botones').innerHTML = GRUPOS.map(([titulo, , ids]) => `<div class="grupo-trampas">${titulo}</div><div class="trampas">${ids.map(id => boton(TODAS.find(t => t.id === id))).join('')}</div>`).join('')
-  + `<details><summary>Ver las otras ${TRAMPAS.length - elegidas.length + LIMITES.length} del banco de pruebas</summary><div class="trampas" style="margin-top:10px">${TRAMPAS.filter(t => !elegidas.includes(t.id)).map(boton).join('')}</div></details>`;
+$('botones').innerHTML = GRUPOS.map(([titulo, , ids]) => `<div class="grupo-trampas">${esc(titulo)}</div><div class="trampas">${ids.map(id => boton(TODAS.find(t => t.id === id))).join('')}</div>`).join('')
+  + `<details><summary>${TH('demo.otras', { cantidad: TRAMPAS.length - elegidas.length + LIMITES.length })}</summary><div class="trampas" style="margin-top:10px">${TRAMPAS.filter(t => !elegidas.includes(t.id)).map(boton).join('')}</div></details>`;
 
 function mostrar(titulo, cv, idioma, limite) {
   const t0 = performance.now();
@@ -101,15 +114,15 @@ function mostrar(titulo, cv, idioma, limite) {
   const ms = Math.max(1, Math.round(performance.now() - t0));
   const nada = limite && !r.rojas && !r.corregidos.length && !r.sacados.length;
   $('resultado').innerHTML = `<section class="tarjeta"><h3>${esc(titulo)}</h3>`
-    + (nada ? '<div class="limite"><b>Pasa sin alerta roja.</b> Usa palabras que ya están en el CV, así que comparar datos no alcanza. Lo ves si leés "Qué cambió", abajo.</div>' : bloqueControl({ control: r }))
-    + `<p class="ayuda">Controlado en ${ms} ms, sin IA.</p></section>${bloqueCambios({ control: r })}`;
+    + (nada ? `<div class="limite">${TH('demo.pasa')}</div>` : bloqueControl({ control: r }))
+    + `<p class="ayuda">${TH('demo.tiempo', { ms })}</p></section>${bloqueCambios({ control: r })}`;
   // En la demo, lo que hay para leer queda abierto
   if (nada || !r.rojas) $('resultado').querySelectorAll('details').forEach(d => { d.open = true; });
 }
 function elegir(id) {
   const t = TODAS.find(x => x.id === id);
   document.querySelectorAll('.trampa').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
-  mostrar(t.titulo, aplicar(t, cvBase), t.idioma, LIMITES.includes(t));
+  mostrar(T(`trampa.${t.id}`), aplicar(t, cvBase), t.idioma, LIMITES.includes(t));
 }
 $('botones').addEventListener('click', e => { const b = e.target.closest('.trampa'); if (b) elegir(b.dataset.id); });
 elegir('anios');
@@ -120,7 +133,7 @@ $('propio').addEventListener('input', () => {
   clearTimeout(espera);
   espera = setTimeout(() => {
     document.querySelectorAll('.trampa').forEach(b => b.setAttribute('aria-pressed', 'false'));
-    mostrar('Tu versión', mdACv($('propio').value).cv, 'es');
+    mostrar(T('demo.tu_version'), mdACv($('propio').value).cv, 'es');
   }, 250);
 });
 
@@ -133,7 +146,7 @@ function cubrir() {
 $('aviso').addEventListener('input', cubrir);
 $('mi-cv-texto').addEventListener('input', cubrir);
 
-$('banco').textContent = `El banco de pruebas tiene ${TRAMPAS.length} CV alterados, ${LEGITIMOS.length} legítimos y ${LIMITES.length} límites conocidos, y corre en cada cambio del código.`;
+$('banco').textContent = T('demo.banco', { alterados: TRAMPAS.length, legitimos: LEGITIMOS.length, limites: LIMITES.length });
 </script>
 </body>
 </html>

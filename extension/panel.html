@@ -1,22 +1,22 @@
 <!DOCTYPE html>
-<html lang="es">
+<html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CV para postulaciones</title>
+<title></title>
 <link rel="stylesheet" href="panel.css">
 </head>
 <body>
 <!-- La página del programa, que corre en esta PC. Muestra el formulario, el resultado y las descargas -->
 <div id="mensaje" role="status" hidden><p id="texto"></p>
-<button type="button" id="abrir" hidden>Abrir el programa</button>
-<a id="carpeta" class="boton" href="https://github.com/SebaFM04/n8n-cv-ats/releases/latest/download/conectar.bat" target="_blank" rel="noopener" hidden>Indicar la carpeta</a>
-<button type="button" id="reintentar" class="otro" hidden>Reintentar</button>
-<div id="instalar" hidden><p>¿Todavía no lo tenés? La extensión sola no alcanza:</p>
-<ol><li><a href="https://github.com/SebaFM04/n8n-cv-ats/releases/latest/download/n8n-cv-ats.zip" target="_blank" rel="noopener">Descargalo de GitHub</a> y descomprimilo.</li>
-<li>Abrí <b>instalar.bat</b> y después <b>iniciar_n8n.bat</b>.</li></ol>
-<p><a href="https://github.com/SebaFM04/n8n-cv-ats#instalación" target="_blank" rel="noopener">Ver la guía completa</a></p></div></div>
-<iframe id="pagina" class="oculta" title="CV para postulaciones" allow="loopback-network; local-network-access" src="http://localhost:5678/webhook/cv#adaptar"></iframe>
+<button type="button" id="abrir" data-t="abrir" hidden></button>
+<a id="carpeta" class="boton" href="https://github.com/SebaFM04/n8n-cv-ats/releases/latest/download/conectar.bat" target="_blank" rel="noopener" data-t="carpeta" hidden></a>
+<button type="button" id="reintentar" class="otro" data-t="reintentar" hidden></button>
+<div id="instalar" hidden><p data-t="no_lo_tenes"></p>
+<ol><li><a href="https://github.com/SebaFM04/n8n-cv-ats/releases/latest/download/n8n-cv-ats.zip" target="_blank" rel="noopener" data-t="descargar"></a></li>
+<li data-t="instalar"></li></ol>
+<p><a id="guia" href="https://github.com/SebaFM04/n8n-cv-ats" target="_blank" rel="noopener" data-t="guia"></a></p></div></div>
+<iframe id="pagina" class="oculta" allow="loopback-network; local-network-access" src="http://localhost:5678/webhook/cv#adaptar"></iframe>
 <script src="panel.js"></script>
 </body>
 </html>

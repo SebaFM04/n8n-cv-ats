@@ -1,0 +1,83 @@
+{
+  "nombre": {
+    "message": "CV para postulaciones"
+  },
+  "nombre_corto": {
+    "message": "CV postulaciones"
+  },
+  "descripcion": {
+    "message": "Adapta tu CV a la oferta que estás viendo. Necesita el programa n8n-ats-Passthrough abierto en esta PC."
+  },
+  "icono": {
+    "message": "Adaptar mi CV a esta oferta"
+  },
+  "menu": {
+    "message": "Usar este texto para mi CV"
+  },
+  "linkedin": {
+    "message": "En LinkedIn no leo la oferta sola, porque sus reglas no lo permiten.\nSeleccioná el texto del aviso con el mouse y tocá el ícono de nuevo."
+  },
+  "dudosa": {
+    "message": "No estoy segura de cuál es la oferta en esta página.\nSeleccioná el texto del aviso con el mouse y tocá el ícono de nuevo."
+  },
+  "pagina": {
+    "message": "Esta página no se puede leer.\nAbrí la oferta en una pestaña común y tocá el ícono."
+  },
+  "vacio": {
+    "message": "Abrí una oferta y tocá el ícono de la extensión."
+  },
+  "sin_programa": {
+    "message": "El programa no está abierto.\nAbrilo desde acá o con iniciar_n8n.bat."
+  },
+  "conectando": {
+    "message": "Conectando con el programa..."
+  },
+  "versiones": {
+    "message": "La extensión y el programa son de versiones distintas. Actualizá los dos."
+  },
+  "sin_permiso": {
+    "message": "Sin ese permiso no puedo abrir el programa.\nAbrilo vos con iniciar_n8n.bat y tocá Reintentar."
+  },
+  "abriendo": {
+    "message": "Abriendo el programa..."
+  },
+  "no_encontrado": {
+    "message": "No encontré el programa en esta PC.\nSi ya lo tenés, indicame en qué carpeta está. Es una sola vez."
+  },
+  "no_contesta": {
+    "message": "El programa está abierto, pero no contesta.\nCerrá su ventana y volvé a abrirlo para que se actualice."
+  },
+  "abriendo_tarda": {
+    "message": "Abriendo el programa...\nPuede tardar un minuto, o más si se está actualizando. Queda en una ventana minimizada: no la cierres."
+  },
+  "no_abrio": {
+    "message": "El programa no terminó de abrir.\nMirá qué dice su ventana en la barra de tareas."
+  },
+  "pasos": {
+    "message": "1. Abrí conectar.bat desde las descargas del navegador.\n2. Elegí iniciar_n8n.bat en la carpeta del programa.\nDespués me conecto sola.\n\nSi Windows avisa que no lo conoce, tocá \"Más información\" y \"Ejecutar de todas formas\"."
+  },
+  "abrir": {
+    "message": "Abrir el programa"
+  },
+  "carpeta": {
+    "message": "Indicar la carpeta"
+  },
+  "reintentar": {
+    "message": "Reintentar"
+  },
+  "no_lo_tenes": {
+    "message": "¿Todavía no lo tenés? La extensión sola no alcanza:"
+  },
+  "descargar": {
+    "message": "Descargalo de GitHub y descomprimilo."
+  },
+  "instalar": {
+    "message": "Abrí **instalar.bat** y después **iniciar_n8n.bat**."
+  },
+  "guia": {
+    "message": "Ver la guía completa"
+  },
+  "guia_enlace": {
+    "message": "https://github.com/SebaFM04/n8n-cv-ats#instalación"
+  }
+}

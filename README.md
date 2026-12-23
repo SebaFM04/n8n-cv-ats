@@ -27,7 +27,7 @@ También podés usarlo **desde la oferta que estás viendo**, con la [extensión
 |---|---|---|
 | ![Alertas del control](docs/control.png) | ![Comparación con el CV original](docs/cambios.png) | ![Vista previa del PDF](docs/vista.png) |
 
-Las capturas están en tema claro. La página sigue el tema de Windows, y lo podés cambiar abajo en el menú: automático, claro u oscuro.
+Las capturas están en tema claro. Abajo en el menú elegís el **tema** (automático, claro u oscuro) y el **idioma** (español, inglés o [el que quieras sumar](#sumar-un-idioma)). En automático, siguen a Windows y a tu navegador.
 
 > Funciona en Windows 10 u 11. Para adaptar el CV necesitás una de estas dos cosas: **Claude Code** con tu propia suscripción de Claude (Pro o Max), o una **API key de Anthropic** (se saca en [console.anthropic.com](https://console.anthropic.com)). Detectar el ATS y convertir el CV no usan IA.
 
@@ -228,7 +228,19 @@ Sin usar IA, el flujo busca en el aviso las tecnologías y habilidades de un dic
 
 El diccionario está en [`scripts/cobertura.js`](scripts/cobertura.js). Solo junta sinónimos de verdad: "Scrum" no cuenta como "metodologías ágiles" ni "NUnit" como "pruebas unitarias".
 
-## Idioma del CV
+## Idioma
+
+El idioma del programa y el del CV se eligen por separado: podés usar la página en inglés y sacar el CV en español.
+
+### Idioma del programa
+
+Se elige abajo en el menú de la página, y lo siguen también el informe, la extensión y las ventanas de instalar y actualizar. En **Automático** usa el de tu navegador; si no está traducido, sale en inglés.
+
+### Sumar un idioma
+
+Cada idioma es un solo archivo de [`idiomas/`](idiomas), y no hace falta programar: copiás el de inglés, traducís los textos y lo mandás desde la web de GitHub. Podés mandar una parte: lo que falta sale en inglés. **[Guía paso a paso](idiomas/README.md)**.
+
+### Idioma del CV
 
 - **Al adaptar**, en "Idioma del CV":
   - **Automático** (viene marcado): el CV sale en el idioma del aviso. Si el aviso está en inglés, sale en inglés.
@@ -237,7 +249,7 @@ El diccionario está en [`scripts/cobertura.js`](scripts/cobertura.js). Solo jun
   - Los puestos pasan a su equivalente ("Desarrollador" es "Developer").
   - Empresas, instituciones, proyectos y tecnologías quedan como están.
   - Un título argentino sin equivalente exacto lleva el original entre paréntesis.
-  - El informe sigue en español, y los archivos terminan en `_EN`.
+  - Los archivos terminan en `_EN`. El informe sale en el idioma de la página, no en el del CV.
 - **Cómo detecta el idioma:** cuenta palabras muy comunes de cada idioma. Si el aviso es muy corto o está mezclado, usa el idioma de tu CV. Detectar ATS te dice en qué idioma está el aviso.
 
 ### Traducir tu CV sin una oferta
@@ -315,7 +327,8 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 
 - **Detección de ATS**: `node pruebas\probar_ats.js` (con `-v` muestra la evidencia). Usa páginas reales de ofertas que no se suben al repo; bajalas con `node pruebas\descargar_ats.js`. Las ofertas vencen: si alguna da 404, cambiá la URL en `pruebas\ats\urls.tsv`.
 - **Flujo completo sin gastar API**: `python pruebas\mock_claude.py` levanta una API de Claude simulada en `127.0.0.1:9999`. Armá una copia del workflow que apunte ahí con `python fuente_workflow\assemble.py pruebas\workflow_prueba.json http://127.0.0.1:9999/v1/messages` e importala. La respuesta simulada trae "Go" y "MCP" inventados a propósito: el informe tiene que marcarlos. Con la protección de red de `iniciar_n8n.bat`, para esa prueba agregá `N8N_SSRF_ALLOWED_IP_RANGES=127.0.0.1/32`, y `CV_PERMITIR_LOCAL=127.0.0.1:9999` si vas a dar una oferta de ese servidor por URL.
-- **Idioma**: `node pruebas\probar_idioma.js` prueba la detección del idioma con textos cortos, mezclados y páginas de ofertas reales si están bajadas.
+- **Traducciones**: `node scripts\idiomas.js revisar` dice qué falta en cada idioma. `node pruebas\probar_traducciones.js` revisa que el código no use textos que no existen, que un archivo mal hecho se rechace y que cada parte conteste en el idioma pedido. En `pruebas\navegadores`, `node traducciones.js` recorre la página con un idioma falso y avisa si quedó algo sin traducir.
+- **Idioma del CV**: `node pruebas\probar_idioma.js` prueba la detección del idioma con textos cortos, mezclados y páginas de ofertas reales si están bajadas.
 - **Cobertura**: `node pruebas\probar_cobertura.js` prueba el diccionario de palabras clave, sinónimos y palabras comunes que no son tecnologías ("the rest of the team" no es REST).
 - **Editor del CV**: `node pruebas\probar_editor_cv.js` prueba que pasar el CV al formulario y volver a Markdown no cambie nada del PDF (con `cv_ejemplo.md` y, si existe, con tu `cv_maestro.md`, sin mostrar su contenido).
 - **Descarga de ofertas**: `node pruebas\probar_descarga.js` levanta un servidor local con páginas de ejemplo (estática, con JavaScript y con control anti-bots) y prueba `scripts\descargar_pagina.js` sin internet.
@@ -336,7 +349,7 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
   ```
   `CLAVE` es el contenido de `token_local.txt`, que se crea al instalar. La página la manda sola en cada pedido: sin ella, cualquier otra web abierta en tu navegador podría leer o pisar tu CV mientras n8n está prendido. No la compartas.
 
-  El editor del CV usa `GET /webhook/cv/maestro` (devuelve `{ok, existe, md}`) y `POST /webhook/cv/maestro` (multipart con `md`; respalda la versión anterior en `historial_cv\`). Importar usa `POST /webhook/cv/importar` (multipart con `archivo`; devuelve `{ok, md, texto, avisos}`) y "Ordenar con Claude" manda ese `texto` como archivo `cv` con `modo=ordenar`. Los archivos se bajan con `GET /webhook/cv/archivo?carpeta=...&nombre=...` (con `&ver=1` se abren en el navegador). Mis postulaciones usa `GET /webhook/cv/postulaciones` y `POST /webhook/cv/postulaciones` (multipart con `carpeta` y `estado` = `generada`, `enviada`, `entrevista`, `oferta` o `rechazo`). Tu lista de ATS usa `GET /webhook/cv/ats` y `POST /webhook/cv/ats` (multipart con `accion` = `agregar` o `borrar`, `nombre`, `dominio` y `tips`). El tema se guarda con `POST /webhook/cv/tema` (multipart con `tema` = `auto`, `claro` u `oscuro`).
+  Los mensajes salen en español; para otro idioma, agregá `&lang=en` a la dirección. El editor del CV usa `GET /webhook/cv/maestro` (devuelve `{ok, existe, md}`) y `POST /webhook/cv/maestro` (multipart con `md`; respalda la versión anterior en `historial_cv\`). Importar usa `POST /webhook/cv/importar` (multipart con `archivo`; devuelve `{ok, md, texto, avisos}`) y "Ordenar con Claude" manda ese `texto` como archivo `cv` con `modo=ordenar`. Los archivos se bajan con `GET /webhook/cv/archivo?carpeta=...&nombre=...` (con `&ver=1` se abren en el navegador). Mis postulaciones usa `GET /webhook/cv/postulaciones` y `POST /webhook/cv/postulaciones` (multipart con `carpeta` y `estado` = `generada`, `enviada`, `entrevista`, `oferta` o `rechazo`). Tu lista de ATS usa `GET /webhook/cv/ats` y `POST /webhook/cv/ats` (multipart con `accion` = `agregar` o `borrar`, `nombre`, `dominio` y `tips`). El tema y el idioma se guardan con `POST /webhook/cv/tema` (multipart con `tema` = `auto`, `claro` u `oscuro`, e `idioma` = `auto` o un código como `en`).
 
 ### Estructura
 
@@ -346,6 +359,9 @@ Cómo encajan las piezas y por qué, en [ARQUITECTURA.md](ARQUITECTURA.md).
 |---|---|
 | `web\index.html` | La página web (la sirve n8n en `/webhook/cv`) |
 | `fuente_workflow\` | Código de los nodos del flujo y `assemble.py`, que arma el workflow |
+| `idiomas\` | Los textos del programa, un archivo por idioma |
+| `scripts\textos.js`, `.py`, `.ps1` | Buscan cada texto en el idioma elegido (página y flujo, Python, instalador) |
+| `scripts\idiomas.js` | Para traducir: crea, revisa y muestra un idioma |
 | `scripts\ats_detector.js` | Detección del ATS y del portal, y perfil de cada uno |
 | `scripts\validador.js` | Control anti-invento: compara el CV adaptado con el tuyo |
 | `scripts\cobertura.js` | Palabras clave del aviso y cuántas cubre tu CV |
@@ -371,7 +387,7 @@ Cómo encajan las piezas y por qué, en [ARQUITECTURA.md](ARQUITECTURA.md).
 | `pruebas\` | API simulada, pruebas de detección y lista de ofertas de prueba |
 | `salidas\` | Una carpeta por postulación (no se sube a git) |
 | `ats_propios.json` | Tu lista de ATS, la que armás desde la página (no se sube a git) |
-| `preferencias.json` | El tema que elegiste en la página (no se sube a git) |
+| `preferencias.json` | El tema y el idioma que elegiste en la página (no se sube a git) |
 | `historial_cv\` | Versiones anteriores de tu CV, una por cada vez que guardás desde la página (no se sube a git) |
 | `importados\` | Lugar de paso de los CV que importás; se borran al leerlos (no se sube a git) |
 

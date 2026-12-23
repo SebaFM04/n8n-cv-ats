@@ -1,6 +1,6 @@
 // Descarga la página de una oferta. Si viene vacía porque el contenido se carga con JavaScript,
 // la abre con Edge o Chrome sin ventana (--headless --dump-dom) y se queda con el HTML ya armado.
-// Uso: node descargar_pagina.js <url en base64>
+// Uso: node descargar_pagina.js <url en base64> [--idioma en]
 //   (en base64 para que cmd.exe no interprete los & % " de la URL)
 // Imprime en stdout un JSON: { ok, html, metodo: 'directa'|'navegador', avisos } o { ok: false, message }.
 // Siempre sale con código 0: el nodo siguiente decide si es un error.
@@ -13,6 +13,9 @@ const path = require('path');
 const net = require('net');
 const dns = require('dns').promises;
 const { spawn } = require('child_process');
+const { textosDe, idiomaPedido } = require('./textos_node.js');
+
+const T = textosDe(idiomaPedido());
 
 const salir = obj => process.stdout.write(JSON.stringify(obj), () => process.exit(0));
 
@@ -33,9 +36,9 @@ function bloqueo(h) {
   const t = textoVisible(h);
   if (/security check|enable javascript and cookies|verify you are (a )?human|checking your browser|are you a robot|captcha|access denied/i.test(t)
     || /cf-challenge|challenge-platform|cf_chl_|px-captcha/i.test(String(h || '').slice(0, 200000)))
-    return 'El sitio bloquea las descargas automáticas (control anti-bots). Abrí la oferta en tu navegador, copiá el texto del aviso y pegalo en la página (o guardala con Ctrl+S y subí el .html).';
+    return T('descarga.antibots');
   if (/authwall|sign in to (view|see)|inici(a|á) sesi(o|ó)n para (ver|continuar)/i.test(t))
-    return 'El sitio pide iniciar sesión para ver la oferta. Abrila en tu navegador con tu cuenta, copiá el texto del aviso y pegalo en la página (o guardala con Ctrl+S y subí el .html).';
+    return T('descarga.login');
   return '';
 }
 
@@ -70,7 +73,7 @@ async function exigirPublica(url) {
   const ips = net.isIP(host) ? [{ address: host, family: net.isIP(host) }] : await dns.lookup(host, { all: true });
   // BlockList reconoce sola las IPv4 escritas como IPv6 (::ffff:127.0.0.1)
   if (ips.some(ip => INTERNAS.check(ip.address, ip.family === 6 ? 'ipv6' : 'ipv4')))
-    throw new DireccionInterna('La dirección apunta a esta PC o a tu red local, no a una oferta publicada. Revisá la URL.');
+    throw new DireccionInterna(T('descarga.interna'));
 }
 
 // Sigue las redirecciones a mano para revisar cada destino antes de abrirlo
@@ -81,9 +84,9 @@ async function descargaDirecta(url) {
     const destino = r.status >= 300 && r.status < 400 && r.headers.get('location');
     if (!destino) return { html: await r.text(), estado: r.status };
     url = new URL(destino, url).href;
-    if (!/^https?:/i.test(url)) throw new Error('la página redirige a una dirección que no es http ni https');
+    if (!/^https?:/i.test(url)) throw new Error(T('descarga.redirige_raro'));
   }
-  throw new Error('la página redirige demasiadas veces');
+  throw new Error(T('descarga.redirige_mucho'));
 }
 
 // El navegador sigue solo las redirecciones hechas con JavaScript: se le cierran los nombres y direcciones locales
@@ -123,7 +126,7 @@ function conNavegador(url, navegador) {
   try {
     url = Buffer.from(String(process.argv[2] || ''), 'base64').toString('utf8').trim();
   } catch { url = ''; }
-  if (!/^https?:\/\/[^\s/]+/i.test(url)) return salir({ ok: false, message: 'La URL de la oferta tiene que empezar con http:// o https://.' });
+  if (!/^https?:\/\/[^\s/]+/i.test(url)) return salir({ ok: false, message: T('error.url_oferta') });
 
   const avisos = [];
   let directa = { html: '', estado: 0 };
@@ -144,14 +147,14 @@ function conNavegador(url, navegador) {
       if (r.html) break; // abrió bien pero no había más texto: no tiene sentido probar otro
     }
     if (!navegadores.length && html) {
-      avisos.push('La página parece cargar la oferta con JavaScript y no encontré Edge ni Chrome para abrirla. Abrila en el navegador, copiá el texto del aviso y pegalo en la página.');
+      avisos.push(T('descarga.sin_navegador'));
     }
   }
 
-  if (!html) return salir({ ok: false, message: `No pude descargar la oferta: ${errorDirecta || 'la página vino vacía'}. Abrila en el navegador, copiá el texto del aviso y pegalo en la página.` });
+  if (!html) return salir({ ok: false, message: T('descarga.error_ayuda', { motivo: errorDirecta || T('descarga.vacia') }) });
   const motivo = bloqueo(html);
   if (motivo) return salir({ ok: false, bloqueo: true, message: motivo });
-  if (metodo === 'navegador') avisos.push('La oferta se carga con JavaScript: la descargué abriéndola con el navegador sin ventana.');
-  if (directa.estado >= 400 && metodo === 'directa') avisos.push(`El sitio respondió con el código ${directa.estado}: revisá que la URL sea la de la oferta.`);
+  if (metodo === 'navegador') avisos.push(T('descarga.con_navegador'));
+  if (directa.estado >= 400 && metodo === 'directa') avisos.push(T('descarga.codigo', { codigo: directa.estado }));
   salir({ ok: true, html, metodo, avisos });
-})().catch(e => salir({ ok: false, message: `No pude descargar la oferta: ${e.message}` }));
+})().catch(e => salir({ ok: false, message: T('descarga.error', { motivo: e.message }) }));

@@ -6,9 +6,10 @@ const config = {
   sistema: 'windows', // 'windows' o 'linux'
 };
 
+/*TEXTOS*/
 /*TOKEN*/
 const item = $input.first();
-validarToken(item.json);
+const T = validarToken(item.json);
 // Llega desde la página web (webhook POST multipart): los campos de texto vienen en body
 const form = item.json.body || item.json;
 const modoTexto = String(form.modo || 'adaptar').toLowerCase();
@@ -23,7 +24,7 @@ const notas = String(form.notas || '').trim();
 // Texto del aviso pegado a mano: sirve para cualquier oferta, también las que piden iniciar sesión. Manda sobre el archivo y la URL.
 const sinOferta = ['convertir', 'traducir', 'ordenar', 'regenerar'].includes(modo);
 const avisoTexto = sinOferta ? '' : String(form.aviso || '').replace(/\r\n?/g, '\n').trim();
-if (avisoTexto && avisoTexto.replace(/\s/g, '').length < 80) throw new Error('El texto del aviso es muy corto. Pegá la descripción completa.');
+if (avisoTexto && avisoTexto.replace(/\s/g, '').length < 80) throw new Error(T('error.aviso_corto'));
 const corto = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 120);
 const puesto = corto(form.puesto);
 const empresa = corto(form.empresa);
@@ -40,7 +41,7 @@ const desdeExtension = !!avisoTexto && String(form.desde || '') === 'extension';
 // Corregir un CV ya generado: se reescriben los archivos de su misma carpeta, siempre dentro de salidas\
 const carpeta = String(form.carpeta || '');
 const base = String(form.base || '');
-if (modo === 'regenerar' && !(/^\d{4}-\d{2}-\d{2}_[A-Za-z0-9_-]+$/.test(carpeta) && /^[A-Za-z0-9_-]+$/.test(base))) throw new Error('Carpeta no válida.');
+if (modo === 'regenerar' && !(/^\d{4}-\d{2}-\d{2}_[A-Za-z0-9_-]+$/.test(carpeta) && /^[A-Za-z0-9_-]+$/.test(base))) throw new Error(T('error.carpeta'));
 
 // Clasifica los archivos subidos por extensión: .htm/.html = oferta, .md/.markdown/.txt = CV
 let html = '';
@@ -55,19 +56,19 @@ for (const [clave, info] of Object.entries(item.binary || {})) {
 
 // Sin página subida, la baja scripts/descargar_pagina.js (nodo "Descargar oferta"): primero directo y,
 // si la oferta se carga con JavaScript, con Edge o Chrome sin ventana. La URL va en base64 para que cmd no la toque.
-if (modo === 'regenerar' && !md) throw new Error('No llegó el CV corregido.');
-if (modo === 'ordenar' && !md) throw new Error('Para ordenar con Claude subí el CV importado (.txt o .md).');
+if (modo === 'regenerar' && !md) throw new Error(T('error.sin_corregido'));
+if (modo === 'ordenar' && !md) throw new Error(T('error.sin_importado'));
 let comandoDescarga = '';
-if (!sinOferta && url && !/^https?:\/\/[^\s/]+/i.test(url)) throw new Error('La URL de la oferta tiene que empezar con http:// o https://.');
+if (!sinOferta && url && !/^https?:\/\/[^\s/]+/i.test(url)) throw new Error(T('error.url_oferta'));
 if (!sinOferta && !html && !avisoTexto) {
-  if (!url) throw new Error('Pegá la URL de la oferta, el texto del aviso o subí la página guardada (.html).');
+  if (!url) throw new Error(T('error.falta_oferta'));
   const sep = config.sistema === 'windows' ? '\\' : '/';
   const script = [config.proyecto.replace(/[\\/]+$/, ''), 'scripts', 'descargar_pagina.js'].join(sep);
   const ruta = config.sistema === 'windows' ? script.replace(/\//g, '\\') : script;
-  comandoDescarga = `node "${ruta}" ${Buffer.from(url, 'utf8').toString('base64')}`;
+  comandoDescarga = `node "${ruta}" ${Buffer.from(url, 'utf8').toString('base64')} --idioma ${T.idioma}`;
 }
 
 return [{ json: {
-  ...config, modo, motor, idioma, url, notas, html, avisoTexto, senales, puesto, empresa, carpeta, base, md, mdNombre, comandoDescarga,
-  origen: desdeExtension ? 'extensión del navegador' : avisoTexto ? 'texto pegado' : html ? 'archivo HTML' : (comandoDescarga ? 'URL' : ''),
+  ...config, lang: T.idioma, modo, motor, idioma, url, notas, html, avisoTexto, senales, puesto, empresa, carpeta, base, md, mdNombre, comandoDescarga,
+  origen: desdeExtension ? T('origen.extension') : avisoTexto ? T('origen.texto') : html ? T('origen.archivo') : (comandoDescarga ? 'URL' : ''),
 } }];

@@ -2,6 +2,7 @@
 // Uso: node pruebas/probar_validador.js [-v]
 const fs = require('fs');
 const path = require('path');
+const T = require('../scripts/textos_node.js').textosDe('es');
 const { validarCv } = require('../scripts/validador.js');
 const { terminosEn, textoDeCv } = require('../scripts/cobertura.js');
 const { mdACv } = require('../scripts/md_parser.js');
@@ -24,7 +25,7 @@ for (const t of TRAMPAS) {
     : t.espera === 'corregido' ? r.corregidos.length === 1 && textoDeCv(r.cv) === textoDeCv(correr({ cambiar: () => {}, idioma: t.idioma }).cv)
     : t.espera === 'sacado' ? r.sacados.length === 1 && r.rojas === 0 && textoDeCv(r.cv) === textoDeCv(correr({ cambiar: () => {}, idioma: t.idioma }).cv)
     : r.amarillas > 0 && r.rojas === 0;
-  ver(`[${t.espera}] ${t.titulo}`, ok, r);
+  ver(`[${t.espera}] ${T(`trampa.${t.id}`)}`, ok, r);
 }
 for (const t of LEGITIMOS) {
   const r = correr(t);
@@ -33,7 +34,7 @@ for (const t of LEGITIMOS) {
 // Los límites conocidos se publican tal cual son: si uno pasa a detectarse, hay que moverlo a TRAMPAS
 for (const t of LIMITES) {
   const r = correr(t);
-  ver(`[límite conocido, no se detecta] ${t.titulo}`, r.rojas === 0 && r.amarillas === 0, r);
+  ver(`[límite conocido, no se detecta] ${T(`trampa.${t.id}`)}`, r.rojas === 0 && r.amarillas === 0, r);
 }
 // Lo que se muestra va como se escribió, con tildes
 const conAnios = JSON.stringify(correr(TRAMPAS.find(t => t.id === 'anios')).alertas);

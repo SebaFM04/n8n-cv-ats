@@ -3,13 +3,33 @@ const api = globalThis.browser || globalThis.chrome;
 const API = 1; // formato de los mensajes entre el panel y la página
 const pagina = document.getElementById('pagina');
 const DIRECCION = pagina.src;
-const MOTIVOS = {
-  linkedin: 'En LinkedIn no leo la oferta sola, porque sus reglas no lo permiten.\nSeleccioná el texto del aviso con el mouse y tocá el ícono de nuevo.',
-  dudosa: 'No estoy segura de cuál es la oferta en esta página.\nSeleccioná el texto del aviso con el mouse y tocá el ícono de nuevo.',
-  pagina: 'Esta página no se puede leer.\nAbrí la oferta en una pestaña común y tocá el ícono.',
-  vacio: 'Abrí una oferta y tocá el ícono de la extensión.',
-};
-const SIN_PROGRAMA = ['El programa no está abierto.\nAbrilo desde acá o con iniciar_n8n.bat.', 'abrir', 'reintentar', 'instalar'];
+const MOTIVOS = ['linkedin', 'dudosa', 'pagina', 'vacio']; // por qué no se leyó la oferta: cada uno tiene su texto
+const SIN_PROGRAMA = ['sin_programa', 'abrir', 'reintentar', 'instalar'];
+
+// Los textos están en _locales/, que arma scripts/idiomas.js con los archivos de idiomas/. No se usa i18n.getMessage porque solo conoce el
+// idioma del navegador: acá manda el que se eligió en la página, que lo avisa al conectarse. Hasta entonces, el de la última vez
+let textos = {};
+let idioma = '';
+let ultimoAviso = [];
+const t = clave => (textos[clave] ? textos[clave].message : '');
+const leerTextos = codigo => fetch(`_locales/${codigo}/messages.json`).then(r => r.json()).catch(() => null);
+async function ponerIdioma(pedido) {
+  if (!/^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*$/.test(pedido) || pedido === idioma) return;
+  idioma = pedido;
+  const codigo = pedido.replace(/-/g, '_');
+  const nuevos = await leerTextos(codigo) || await leerTextos(codigo.split('_')[0]) || await leerTextos('en');
+  if (idioma !== pedido || !nuevos) return; // mientras tanto se eligió otro
+  textos = nuevos;
+  document.documentElement.lang = pedido;
+  document.title = pagina.title = t('nombre');
+  for (const e of document.querySelectorAll('[data-t]')) escribir(e, t(e.dataset.t));
+  document.getElementById('guia').href = t('guia_enlace').startsWith('https://github.com/SebaFM04/') ? t('guia_enlace') : 'https://github.com/SebaFM04/n8n-cv-ats';
+  avisar(...ultimoAviso);
+}
+// Lo que va entre ** sale en negrita. Nunca se interpreta como HTML
+function escribir(e, texto) {
+  e.replaceChildren(...texto.split('**').map((x, i) => { if (i % 2 === 0) return x; const b = document.createElement('b'); b.textContent = x; return b; }));
+}
 let lista = false;      // la página ya contestó
 let pendiente = null;   // última lectura, hasta que la página esté lista
 let vista = 0;          // número de la última lectura mostrada
@@ -17,16 +37,17 @@ let saludos;
 const PROGRAMA = 'com.cv_postulaciones.programa'; // scripts\navegador, lo registra iniciar_n8n.bat
 const WINDOWS = /Windows/.test(navigator.userAgent);
 
-// botones: "abrir", "carpeta" (baja conectar.bat, que pregunta dónde está el programa), "reintentar" e "instalar" (para quien solo bajó la extensión)
-function avisar(texto, ...botones) {
-  document.getElementById('mensaje').hidden = !texto;
-  document.getElementById('texto').textContent = texto || '';
+// clave: qué texto mostrar (nada: se ve la página). botones: "abrir", "carpeta" (baja conectar.bat, que pregunta dónde está el programa), "reintentar" e "instalar" (para quien solo bajó la extensión)
+function avisar(clave, ...botones) {
+  ultimoAviso = [clave, ...botones];
+  document.getElementById('mensaje').hidden = !clave;
+  document.getElementById('texto').textContent = clave ? t(clave) : '';
   for (const b of ['abrir', 'carpeta', 'reintentar', 'instalar']) document.getElementById(b).hidden = !botones.includes(b) || (/abrir|carpeta/.test(b) && !WINDOWS);
 }
 
 const recargar = () => { pagina.src = 'about:blank'; setTimeout(() => { pagina.src = DIRECCION; }, 50); };
 // Saluda a la página hasta que conteste. Sin respuesta, n8n está apagado o es una versión anterior a la extensión
-function conectar({ texto = 'Conectando con el programa...', espera = 8000, insistir = 0, botones = [], alFallar = SIN_PROGRAMA } = {}) {
+function conectar({ texto = 'conectando', espera = 8000, insistir = 0, botones = [], alFallar = SIN_PROGRAMA } = {}) {
   lista = false;
   pagina.classList.add('oculta');
   avisar(texto, ...botones);
@@ -44,9 +65,11 @@ function conectar({ texto = 'Conectando con el programa...', espera = 8000, insi
 }
 
 window.addEventListener('message', ev => {
-  if (ev.source !== pagina.contentWindow || !ev.data || ev.data.tipo !== 'cv-lista' || lista) return;
+  if (ev.source !== pagina.contentWindow || !ev.data || ev.data.tipo !== 'cv-lista') return;
+  if (typeof ev.data.idioma === 'string') { ponerIdioma(ev.data.idioma); localStorage.setItem('idioma', ev.data.idioma); } // también llega cuando se cambia en la página
+  if (lista) return;
   clearInterval(saludos);
-  if (ev.data.api !== API) return avisar('La extensión y el programa son de versiones distintas. Actualizá los dos.', 'reintentar');
+  if (ev.data.api !== API) return avisar('versiones', 'reintentar');
   lista = true;
   pagina.classList.remove('oculta');
   mostrar();
@@ -54,10 +77,10 @@ window.addEventListener('message', ev => {
 
 function mostrar() {
   if (!lista) return;
-  if (!pendiente) return avisar(vista ? '' : MOTIVOS.vacio);
+  if (!pendiente) return avisar(vista ? '' : 'vacio');
   const o = pendiente;
   pendiente = null;
-  avisar(o.ok ? '' : MOTIVOS[o.motivo] || MOTIVOS.dudosa);
+  avisar(o.ok ? '' : MOTIVOS.includes(o.motivo) ? o.motivo : 'dudosa');
   if (o.ok) pagina.contentWindow.postMessage({ tipo: 'cv-oferta', oferta: o }, '*');
 }
 function recibir(lectura) {
@@ -79,26 +102,27 @@ document.getElementById('reintentar').addEventListener('click', () => { recargar
 async function abrirPrograma() {
   const permitido = await api.permissions.request({ permissions: ['nativeMessaging'] }).catch(() => false);
   clearInterval(saludos);
-  if (!permitido) { avisar('Sin ese permiso no puedo abrir el programa.\nAbrilo vos con iniciar_n8n.bat y tocá Reintentar.', 'abrir', 'reintentar'); return; }
+  if (!permitido) { avisar('sin_permiso', 'abrir', 'reintentar'); return; }
   // En Chrome y Edge el permiso recién dado no le llega al panel que ya está abierto: se recarga y sigue solo
   if (!api.runtime.sendNativeMessage) { location.hash = 'abrir'; location.reload(); return; }
   await abrirYa();
 }
 async function abrirYa() {
   clearInterval(saludos);
-  avisar('Abriendo el programa...');
+  avisar('abriendo');
   let r;
   try { r = await api.runtime.sendNativeMessage(PROGRAMA, { accion: 'abrir' }); } catch { /* no está registrado: no está instalado o es de una versión anterior */ }
-  if (!r || !r.ok) return avisar('No encontré el programa en esta PC.\nSi ya lo tenés, indicame en qué carpeta está. Es una sola vez.', 'carpeta', 'reintentar', 'instalar');
+  if (!r || !r.ok) return avisar('no_encontrado', 'carpeta', 'reintentar', 'instalar');
   recargar();
-  if (r.estado === 'abierto') return conectar({ espera: 20000, insistir: 5000, alFallar: ['El programa está abierto, pero no contesta.\nCerrá su ventana y volvé a abrirlo para que se actualice.', 'abrir', 'reintentar'] });
-  conectar({ texto: 'Abriendo el programa...\nPuede tardar un minuto, o más si se está actualizando. Queda en una ventana minimizada: no la cierres.', espera: 240000, insistir: 5000,
-    alFallar: ['El programa no terminó de abrir.\nMirá qué dice su ventana en la barra de tareas.', 'abrir', 'reintentar'] });
+  if (r.estado === 'abierto') return conectar({ espera: 20000, insistir: 5000, alFallar: ['no_contesta', 'abrir', 'reintentar'] });
+  conectar({ texto: 'abriendo_tarda', espera: 240000, insistir: 5000,
+    alFallar: ['no_abrio', 'abrir', 'reintentar'] });
 }
 document.getElementById('abrir').addEventListener('click', abrirPrograma);
 // El navegador no deja que una extensión vea carpetas ni abra archivos: lo hace conectar.bat, y el panel espera a que el programa conteste
 document.getElementById('carpeta').addEventListener('click', () => {
-  conectar({ texto: '1. Abrí conectar.bat desde las descargas del navegador.\n2. Elegí iniciar_n8n.bat en la carpeta del programa.\nDespués me conecto sola.\n\nSi Windows avisa que no lo conoce, tocá "Más información" y "Ejecutar de todas formas".',
+  conectar({ texto: 'pasos',
     botones: ['carpeta', 'reintentar'], espera: 600000, insistir: 5000 });
 });
+ponerIdioma(localStorage.getItem('idioma') || api.i18n.getUILanguage());
 if (location.hash === '#abrir') { history.replaceState(null, '', location.pathname); abrirYa(); } else conectar();

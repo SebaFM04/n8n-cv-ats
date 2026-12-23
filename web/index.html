@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es" data-tema="__TEMA__">
+<html data-tema="__TEMA__" data-idioma="__IDIOMA__">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CV para postulaciones</title>
+<title></title>
 <script>
 // Dentro de otra página no se muestra nada, salvo en el panel de la extensión (se presenta con un mensaje, ver "Panel de la extensión")
 if (window.parent !== window) document.documentElement.classList.add('en-marco');
@@ -86,7 +86,7 @@ if (window.parent !== window) document.documentElement.classList.add('en-marco')
   .chip.perdida { background: var(--alerta-suave); color: var(--alerta); }
   .barra-cob { height: 8px; border-radius: 99px; background: var(--gris-suave); overflow: hidden; margin: 8px 0 14px; }
   .barra-cob span { display: block; height: 100%; background: var(--ok); }
-  .cifra { font-size: 28px; font-weight: 700; }
+  .cob-cuenta b { font-size: 28px; }
   .ed-campo select { width: 100%; padding: 9px 10px; border: 1px solid var(--borde); border-radius: 8px; font: inherit; background: var(--tarjeta); color: var(--texto); }
   .descargas { display: flex; gap: 10px; flex-wrap: wrap; }
   .descargas .boton { padding: 9px 14px; }
@@ -118,6 +118,8 @@ if (window.parent !== window) document.documentElement.classList.add('en-marco')
   .tema { margin-top: 18px; padding: 14px 10px 0; border-top: 1px solid var(--borde); font-size: 13px; color: var(--suave); }
   .tema select { display: block; width: 100%; margin-top: 4px; padding: 7px 9px; border: 1px solid var(--borde); border-radius: 7px; font: inherit; background: var(--fondo); color: var(--texto); }
   .tema p { margin: 6px 0 0; font-size: 12px; }
+  .tema label + label { display: block; margin-top: 10px; }
+  .sumar-idioma { display: inline-block; margin-top: 6px; font-size: 12px; }
   .punto { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--acento); margin-left: 6px; vertical-align: middle; }
   main { max-width: 860px; margin: 0; padding: 30px 32px 64px; width: 100%; }
   @media (max-width: 860px) {
@@ -126,11 +128,14 @@ if (window.parent !== window) document.documentElement.classList.add('en-marco')
     .marca, .marca-sub, .grupo { display: none; }
     .item { white-space: nowrap; width: auto; }
     .item small { display: none; }
-    .tema { position: sticky; right: -10px; margin: 0 0 0 auto; padding: 0 10px 0 8px; border: none; background: var(--tarjeta); }
-    .tema select { width: auto; margin: 0; }
+    .tema { position: sticky; right: -10px; display: flex; align-items: center; gap: 6px; margin: 0 0 0 auto; padding: 0 10px 0 8px; border: none; background: var(--tarjeta); }
+    .tema select { width: auto; max-width: 118px; margin: 0; }
+    .tema label + label { margin: 0; }
+    .sumar-idioma { display: none; }
     .tema label > span { display: none; }
     main { padding: 20px 16px 64px; }
   }
+  @media (max-width: 560px) { .tema { position: static; } }
 
   /* Editor del CV */
   .pestanas { display: flex; gap: 6px; margin-bottom: 14px; }
@@ -205,24 +210,27 @@ if (window.parent !== window) document.documentElement.classList.add('en-marco')
 </head>
 <body>
 <div class="app">
-  <nav class="menu" aria-label="Secciones">
-    <div class="marca">CV para postulaciones</div>
+  <nav class="menu" data-t-aria-label="menu.nombre">
+    <div class="marca" data-t="pagina.titulo"></div>
     <div class="marca-sub">n8n-ats-Passthrough</div>
-    <div class="grupo">Postularme</div>
-    <button type="button" class="item" data-seccion="detectar">Detectar ATS<small>Qué sistema usa la oferta</small></button>
-    <button type="button" class="item" data-seccion="adaptar">Adaptar mi CV<small>Con Claude, a una oferta</small></button>
-    <button type="button" class="item" data-seccion="postulaciones">Mis postulaciones<small>Qué mandaste y cuándo</small></button>
-    <button type="button" class="item" data-seccion="mis-ats">Mis ATS<small>Los que agregaste vos</small></button>
-    <div class="grupo">Mi CV</div>
-    <button type="button" class="item" data-seccion="mi-cv">Editar mi CV<small>Agregar o cambiar datos</small></button>
-    <button type="button" class="item" data-seccion="convertir">Convertir mi CV<small>A PDF, Word, TeX y texto</small></button>
+    <div class="grupo" data-t="menu.postularme"></div>
+    <button type="button" class="item" data-seccion="detectar"><span data-t="seccion.detectar.titulo"></span><small data-t="menu.detectar"></small></button>
+    <button type="button" class="item" data-seccion="adaptar"><span data-t="seccion.adaptar.titulo"></span><small data-t="menu.adaptar"></small></button>
+    <button type="button" class="item" data-seccion="postulaciones"><span data-t="seccion.postulaciones.titulo"></span><small data-t="menu.postulaciones"></small></button>
+    <button type="button" class="item" data-seccion="mis-ats"><span data-t="seccion.mis-ats.titulo"></span><small data-t="menu.mis-ats"></small></button>
+    <div class="grupo" data-t="menu.mi_cv"></div>
+    <button type="button" class="item" data-seccion="mi-cv"><span data-t="seccion.mi-cv.titulo"></span><small data-t="menu.mi-cv"></small></button>
+    <button type="button" class="item" data-seccion="convertir"><span data-t="seccion.convertir.titulo"></span><small data-t="menu.convertir"></small></button>
     <div class="tema">
-      <label><span>Tema</span>
-        <select id="tema" aria-label="Tema de la página">
-          <option value="auto">Automático</option>
-          <option value="claro">Claro</option>
-          <option value="oscuro">Oscuro</option>
+      <label><span data-t="tema.titulo"></span>
+        <select id="tema" data-t-aria-label="tema.ayuda">
+          <option value="auto" data-t="tema.auto"></option>
+          <option value="claro" data-t="tema.claro"></option>
+          <option value="oscuro" data-t="tema.oscuro"></option>
         </select></label>
+      <label><span data-t="idioma.titulo"></span>
+        <select id="idioma-pagina" data-t-aria-label="idioma.ayuda"></select></label>
+      <a class="sumar-idioma" href="https://github.com/SebaFM04/n8n-cv-ats/blob/main/idiomas/README.md" target="_blank" rel="noopener" data-t="idioma.sumar"></a>
       <p id="tema-estado" aria-live="polite" hidden></p>
     </div>
   </nav>
@@ -230,124 +238,124 @@ if (window.parent !== window) document.documentElement.classList.add('en-marco')
   <main>
     <h1 id="titulo"></h1>
     <p class="sub" id="subtitulo"></p>
-    <button type="button" class="boton sec" id="panel-volver" hidden>Volver a la oferta</button>
+    <button type="button" class="boton sec" id="panel-volver" hidden data-t="panel.volver"></button>
     <div class="solo-panel" id="panel-avisos" aria-live="polite"></div>
 
     <form id="form" class="tarjeta" novalidate onsubmit="return false">
       <section id="bloque-oferta">
-        <h2>La oferta</h2>
-        <label class="campo" for="url">URL de la oferta</label>
+        <h2 data-t="oferta.titulo"></h2>
+        <label class="campo" for="url" data-t="oferta.url"></label>
         <input type="url" id="url" name="url" placeholder="https://..." autocomplete="off">
-        <label class="campo" for="aviso"><span class="sin-panel">O pegá el texto del aviso</span><span class="solo-panel-linea">Texto del aviso</span> <span class="ayuda sin-panel">(sirve para LinkedIn y cualquier página que pida iniciar sesión)</span></label>
-        <textarea id="aviso" name="aviso" rows="3" placeholder="Copiá la descripción completa y pegala acá."></textarea>
+        <label class="campo" for="aviso"><span class="sin-panel" data-t="oferta.pegar"></span><span class="solo-panel-linea" data-t="oferta.texto"></span> <span class="ayuda sin-panel" data-t="oferta.pegar_ayuda"></span></label>
+        <textarea id="aviso" name="aviso" rows="3" data-t-placeholder="oferta.texto_ej"></textarea>
         <div class="ed-grilla editor" id="aviso-datos" hidden>
-          <div class="ed-campo"><label for="puesto">Puesto (opcional)</label><input type="text" id="puesto" placeholder="Ej: Backend Developer Jr."></div>
-          <div class="ed-campo"><label for="empresa">Empresa (opcional)</label><input type="text" id="empresa" placeholder="Ej: Empresa S.A."></div>
+          <div class="ed-campo"><label for="puesto" data-t="oferta.puesto"></label><input type="text" id="puesto" data-t-placeholder="oferta.puesto_ej"></div>
+          <div class="ed-campo"><label for="empresa" data-t="oferta.empresa"></label><input type="text" id="empresa" data-t-placeholder="oferta.empresa_ej"></div>
         </div>
-        <details id="otra-oferta"><summary>Tengo la página guardada (.html)</summary>
+        <details id="otra-oferta"><summary data-t="oferta.guardada"></summary>
         <label class="zona" id="zona-oferta">
           <input type="file" id="archivo-oferta" accept=".html,.htm">
-          <span data-texto>Subí la página de la oferta guardada con Ctrl+S.</span>
+          <span data-texto data-t="oferta.zona"></span>
         </label></details>
         <div class="aviso" id="aviso-archivo" hidden></div>
       </section>
 
       <section id="bloque-cv" hidden>
-        <h2>Tu CV</h2>
+        <h2 data-t="cv.titulo"></h2>
         <label class="zona" id="zona-cv">
           <input type="file" id="archivo-cv" accept=".md,.markdown,.txt,.tex,.docx,.pdf">
-          <span data-texto>Opcional: subí otro CV (.md, .docx, .pdf, .tex o .txt). Si no, uso tu CV maestro (el de "Editar mi CV").</span>
+          <span data-texto data-t="cv.zona"></span>
         </label>
       </section>
 
       <section id="bloque-idioma" hidden>
-        <h2>Idioma del CV</h2>
-        <div class="opciones" role="radiogroup" aria-label="Idioma del CV">
+        <h2 data-t="cv.idioma"></h2>
+        <div class="opciones" role="radiogroup" data-t-aria-label="cv.idioma">
           <label class="opcion"><input type="radio" name="idioma" value="auto" checked>
-            <span><b>Automático:</b> el mismo idioma del aviso. Si el aviso está en inglés, el CV sale en inglés.</span></label>
+            <span data-t="cv.idioma_auto"></span></label>
           <label class="opcion"><input type="radio" name="idioma" value="es">
-            <span><b>Español</b>, aunque el aviso esté en otro idioma.</span></label>
+            <span data-t="cv.idioma_es"></span></label>
           <label class="opcion"><input type="radio" name="idioma" value="en">
-            <span><b>Inglés</b>, aunque el aviso esté en español. Claude traduce tu CV sin agregar nada.</span></label>
+            <span data-t="cv.idioma_en"></span></label>
         </div>
       </section>
 
       <section id="bloque-traducir" hidden>
-        <h2>Idioma</h2>
-        <div class="opciones" role="radiogroup" aria-label="Idioma del CV convertido">
+        <h2 data-t="idioma.titulo"></h2>
+        <div class="opciones" role="radiogroup" data-t-aria-label="convertir.idioma">
           <label class="opcion"><input type="radio" name="convertir-como" value="igual" checked>
-            <span><b>Igual que mi CV.</b> Sin IA: el contenido no cambia.</span></label>
+            <span data-t="convertir.igual"></span></label>
           <label class="opcion"><input type="radio" name="convertir-como" value="traducir">
-            <span><b>Traducir al inglés</b> con Claude. Mantiene todas las secciones y entradas, sin agregar nada. Tarda entre 30 y 90 segundos.</span></label>
+            <span data-t="convertir.traducir"></span></label>
         </div>
       </section>
 
       <section id="bloque-motor" hidden>
-        <h2>Con qué Claude</h2>
-        <div class="opciones" role="radiogroup" aria-label="Con qué Claude">
+        <h2 data-t="motor.titulo"></h2>
+        <div class="opciones" role="radiogroup" data-t-aria-label="motor.titulo">
           <label class="opcion"><input type="radio" name="motor" value="claude_code" checked>
-            <span><b>Claude Code</b> con tu suscripción (Pro o Max). Sin costo extra. Necesita Claude Code instalado y con sesión iniciada.</span></label>
+            <span data-t="motor.claude_code"></span></label>
           <label class="opcion"><input type="radio" name="motor" value="api">
-            <span><b>API key de Anthropic</b> cargada en n8n. Se paga por uso.</span></label>
+            <span data-t="motor.api"></span></label>
         </div>
       </section>
 
       <section id="bloque-notas" hidden>
-        <label class="campo" for="notas">Notas para la IA <span class="ayuda">(opcional)</span></label>
-        <textarea id="notas" name="notas" placeholder="Ej: es full time, priorizá el backend."></textarea>
+        <label class="campo" for="notas"><span data-t="notas.titulo"></span> <span class="ayuda" data-t="notas.opcional"></span></label>
+        <textarea id="notas" name="notas"></textarea>
       </section>
 
       <div class="acciones">
-        <button type="submit" class="boton" id="enviar"><span id="enviar-texto">Detectar ATS</span></button>
+        <button type="submit" class="boton" id="enviar"><span id="enviar-texto"></span></button>
         <span class="estado" id="estado" aria-live="polite"></span>
       </div>
     </form>
 
     <section id="editor" class="editor" hidden>
       <div class="pestanas" role="tablist">
-        <button type="button" class="pestana" role="tab" data-vista="formulario" aria-selected="true">Formulario</button>
+        <button type="button" class="pestana" role="tab" data-vista="formulario" aria-selected="true" data-t="editor.formulario"></button>
         <button type="button" class="pestana" role="tab" data-vista="markdown" aria-selected="false">Markdown</button>
       </div>
       <div id="editor-aviso"></div>
       <div id="editor-form"></div>
       <div id="editor-md" hidden>
-        <p class="ayuda">Es el mismo CV en Markdown. Si lo cambiás acá, al volver a "Formulario" se lee de nuevo.</p>
+        <p class="ayuda" data-t="editor.md_ayuda"></p>
         <textarea id="markdown" spellcheck="false"></textarea>
       </div>
       <div class="barra">
         <span class="estado" id="editor-estado" aria-live="polite"></span>
         <input type="file" id="importar-archivo" accept=".md,.markdown,.txt,.tex,.docx,.pdf" hidden>
-        <button type="button" class="boton sec" id="editor-importar" title="Cargar tu CV desde un PDF, Word, LaTeX, texto o Markdown">Importar CV</button>
-        <button type="button" class="boton sec" id="editor-descartar">Descartar cambios</button>
-        <button type="button" class="boton sec" id="editor-pdf">Guardar y ver / bajar</button>
-        <button type="button" class="boton" id="editor-guardar">Guardar</button>
-        <button type="button" class="boton" id="editor-regenerar" hidden>Rehacer los archivos</button>
+        <button type="button" class="boton sec" id="editor-importar" data-t-title="editor.importar_ayuda" data-t="editor.importar"></button>
+        <button type="button" class="boton sec" id="editor-descartar" data-t="editor.descartar"></button>
+        <button type="button" class="boton sec" id="editor-pdf" data-t="editor.guardar_ver"></button>
+        <button type="button" class="boton" id="editor-guardar" data-t="editor.guardar"></button>
+        <button type="button" class="boton" id="editor-regenerar" hidden data-t="editor.rehacer"></button>
       </div>
     </section>
 
     <section id="postulaciones" hidden>
-      <div class="tarjeta"><div id="postu-lista"><p class="ayuda">Cargando...</p></div>
-        <div class="acciones"><button type="button" class="boton sec" id="postu-csv" hidden>Exportar a CSV</button><span class="estado" id="postu-estado" aria-live="polite"></span></div></div>
+      <div class="tarjeta"><div id="postu-lista"><p class="ayuda" data-t="comun.cargando"></p></div>
+        <div class="acciones"><button type="button" class="boton sec" id="postu-csv" hidden data-t="postu.csv"></button><span class="estado" id="postu-estado" aria-live="polite"></span></div></div>
     </section>
 
     <section id="mis-ats" class="editor" hidden>
-      <div class="tarjeta"><h2>Tu lista</h2><div id="ats-aviso"></div><div id="ats-lista"><p class="ayuda">Cargando...</p></div></div>
+      <div class="tarjeta"><h2 data-t="mis_ats.lista"></h2><div id="ats-aviso"></div><div id="ats-lista"><p class="ayuda" data-t="comun.cargando"></p></div></div>
       <div class="tarjeta" data-recuadro>
-        <h2>Agregar un ATS</h2>
-        <p class="ayuda">Cuando una oferta sale "No identificado" y sabés qué sistema usa, agregalo acá (o desde el resultado de la detección).</p>
+        <h2 data-t="mis_ats.agregar"></h2>
+        <p class="ayuda" data-t="mis_ats.agregar_ayuda"></p>
         <div class="ed-grilla">
-          <div class="ed-campo"><label>Nombre del ATS</label><input type="text" data-campo="nombre" placeholder="Ej: Orbio AI"></div>
-          <div class="ed-campo"><label>Dominio</label><input type="text" data-campo="dominio" placeholder="Ej: orbioai.co o la URL de la oferta"></div>
-          <div class="ed-campo ancho"><label>Cómo trabaja (cambia cómo se escribe el CV)</label><select data-campo="perfil" id="ats-perfil">
-            <option value="estandar">No sé: formato estándar</option></select></div>
-          <div class="ed-campo ancho"><label>Consejo para tu CV (opcional)</label><textarea data-campo="tips" rows="2" placeholder="Ej: Autocompleta el formulario desde el CV: revisá cada campo."></textarea></div>
+          <div class="ed-campo"><label data-t="mis_ats.nombre"></label><input type="text" data-campo="nombre" data-t-placeholder="mis_ats.nombre_ej"></div>
+          <div class="ed-campo"><label data-t="mis_ats.dominio"></label><input type="text" data-campo="dominio" data-t-placeholder="mis_ats.dominio_ej"></div>
+          <div class="ed-campo ancho"><label data-t="mis_ats.perfil"></label><select data-campo="perfil" id="ats-perfil">
+            <option value="estandar" data-t="mis_ats.perfil_no_se"></option></select></div>
+          <div class="ed-campo ancho"><label data-t="mis_ats.consejo"></label><textarea data-campo="tips" rows="2" data-t-placeholder="mis_ats.consejo_ej"></textarea></div>
         </div>
-        <div class="acciones"><button type="button" class="boton" data-ats-guardar>Guardar en mi lista</button>
-          <a class="boton sec" data-ats-proponer target="_blank" rel="noopener" href="#">Proponer para todos</a>
+        <div class="acciones"><button type="button" class="boton" data-ats-guardar data-t="mis_ats.guardar"></button>
+          <a class="boton sec" data-ats-proponer target="_blank" rel="noopener" href="#" data-t="mis_ats.proponer"></a>
           <span class="estado" data-ats-estado aria-live="polite"></span></div>
-        <p class="ayuda">"Proponer para todos" abre GitHub con un pedido ya escrito (solo el nombre y el dominio) para sumarlo a la lista de todos. Lo mandás vos.</p>
+        <p class="ayuda" data-t="mis_ats.proponer_ayuda"></p>
       </div>
-      <div class="tarjeta"><details><summary id="ats-conocidos-titulo">ATS que ya reconozco</summary><div class="chips" id="ats-conocidos" style="margin-top:10px"></div></details></div>
+      <div class="tarjeta"><details><summary id="ats-conocidos-titulo"></summary><div class="chips" id="ats-conocidos" style="margin-top:10px"></div></details></div>
     </section>
 
     <div class="salida" data-modo="postulaciones"><div class="peligro" role="alert" hidden></div><div class="resultado" hidden></div></div>
@@ -359,6 +367,7 @@ if (window.parent !== window) document.documentElement.classList.add('en-marco')
   </main>
 </div>
 
+<script>__TEXTOS_JS__</script>
 <script id="modelo-cv">
 // Modelo del editor "Mi CV": pasa el CV en Markdown a datos para el formulario y de vuelta.
 // Usa las mismas reglas que scripts/md_parser.js para reconocer entradas, fechas y categorías.
@@ -570,18 +579,18 @@ const ModeloCv = (() => {
   }
 
   // Problemas que impiden guardar (campos obligatorios vacíos)
-  function problemas(m) {
+  function problemas(m, T) {
     const p = [];
-    if (!limpio(m.nombre)) p.push('Falta tu nombre.');
-    if (!(m.secciones || []).some(s => limpio(s.titulo))) p.push('El CV necesita al menos una sección.');
+    if (!limpio(m.nombre)) p.push(T('problema.nombre'));
+    if (!(m.secciones || []).some(s => limpio(s.titulo))) p.push(T('problema.secciones'));
     for (const s of m.secciones || []) {
-      const t = limpio(s.titulo) || '(sin título)';
-      if (!limpio(s.titulo)) p.push('Hay una sección sin título.');
+      const t = limpio(s.titulo) || T('problema.sin_titulo');
+      if (!limpio(s.titulo)) p.push(T('problema.seccion'));
       for (const x of s.items || []) {
-        if (s.tipo === 'experiencia' && !limpio(x.empresa) && (limpio(x.puesto) || (x.vinetas || []).some(limpio))) p.push(`${t}: hay un trabajo sin empresa.`);
-        if (s.tipo === 'proyectos' && !limpio(x.nombre) && (limpio(x.tecnologias) || (x.vinetas || []).some(limpio))) p.push(`${t}: hay un proyecto sin nombre.`);
-        if (s.tipo === 'educacion' && !limpio(x.institucion) && limpio(x.titulo)) p.push(`${t}: hay un estudio sin institución.`);
-        if (s.tipo === 'educacion' && limpio(x.institucion) && !limpio(x.titulo)) p.push(`${t}: falta el título en "${limpio(x.institucion)}".`);
+        if (s.tipo === 'experiencia' && !limpio(x.empresa) && (limpio(x.puesto) || (x.vinetas || []).some(limpio))) p.push(T('problema.trabajo', { seccion: t }));
+        if (s.tipo === 'proyectos' && !limpio(x.nombre) && (limpio(x.tecnologias) || (x.vinetas || []).some(limpio))) p.push(T('problema.proyecto', { seccion: t }));
+        if (s.tipo === 'educacion' && !limpio(x.institucion) && limpio(x.titulo)) p.push(T('problema.estudio', { seccion: t }));
+        if (s.tipo === 'educacion' && limpio(x.institucion) && !limpio(x.titulo)) p.push(T('problema.estudio_titulo', { seccion: t, institucion: limpio(x.institucion) }));
       }
     }
     return [...new Set(p)];
@@ -597,41 +606,51 @@ if (typeof module !== 'undefined') module.exports = ModeloCv;
 window.addEventListener('error', ev => {
   const caja = document.querySelector('.salida:not([hidden]) .peligro') || document.querySelector('.salida .peligro');
   if (!caja) return;
-  caja.textContent = `La página tuvo un error: ${ev.message}. Recargala; si sigue, avisá.`;
+  caja.textContent = T('error.pagina', { motivo: ev.message });
   caja.hidden = false;
 });
 const BASE = location.pathname.replace(/\/+$/, '');
 // Clave local que pone n8n al mostrar la página: sin ella los webhooks no responden (así no los puede usar otra web)
 const TOKEN = '__TOKEN__';
-const api = ruta => `${BASE}/${ruta}${ruta.includes('?') ? '&' : '?'}t=${TOKEN}`;
-const SECCIONES = {
-  detectar: { titulo: 'Detectar ATS', sub: 'Pegá la URL de una oferta y te digo qué sistema usa. Gratis: no usa IA.', boton: 'Detectar ATS', espera: 'Detectando el ATS' },
-  adaptar: { titulo: 'Adaptar mi CV', sub: 'Claude ajusta tu CV maestro a la oferta usando solo lo que ya está en tu CV. PDF, DOCX, TeX, TXT y MD.', boton: 'Adaptar mi CV', espera: 'Adaptando tu CV (tarda entre 30 y 90 segundos)' },
-  convertir: { titulo: 'Convertir mi CV', sub: 'Pasa tu CV a PDF, DOCX, TeX, TXT y MD aptos para ATS, tal cual o traducido al inglés.', boton: 'Convertir', espera: 'Generando el PDF, el DOCX y los demás formatos' },
-  postulaciones: { titulo: 'Mis postulaciones', sub: 'Una por cada CV que adaptaste. Anotá cuáles mandaste para saber cuándo insistir.' },
-  'mis-ats': { titulo: 'Mis ATS', sub: 'Los sistemas que agregaste vos. La detección los reconoce igual que a los de la lista de siempre.' },
-  'mi-cv': { titulo: 'Editar mi CV', sub: 'Tu CV maestro: de acá salen todos los CV adaptados. Agregá o cambiá lo que quieras, o importalo desde un PDF, Word o LaTeX.' },
-};
+const api = ruta => `${BASE}/${ruta}${ruta.includes('?') ? '&' : '?'}t=${TOKEN}&lang=${T.idioma}`;
+// Los textos de cada sección están en idiomas/: seccion.<nombre>.titulo, .sub y, si tiene formulario, .boton y .espera
+const SECCIONES = ['detectar', 'adaptar', 'convertir', 'postulaciones', 'mis-ats', 'mi-cv'];
 let modo = 'detectar';
 let enPanel = false;   // la página está dentro del panel de la extensión del navegador
 let leida = null;      // última oferta que mandó la extensión: { url, texto, senales, ... }
 let corrigiendo = false; // el editor está mostrando un CV adaptado, no el maestro
 const ocupado = {};
 const $ = id => document.getElementById(id);
+
+// ===================== Textos e idioma de la página =====================
+// Los textos están en idiomas/<codigo>.json (los pone n8n con "Preparar página"). T('clave') es texto común y TH('clave') va dentro de HTML, ya escapado.
+const CATALOGOS = __IDIOMAS__;
+const raiz = document.documentElement;
+let T, TH;
+function ponerIdioma(elegido) {
+  const codigos = Object.keys(CATALOGOS);
+  T = Textos.crear(CATALOGOS, codigos.includes(elegido) ? elegido : Textos.elegir(navigator.languages || [navigator.language], codigos));
+  TH = T.html;
+  raiz.lang = T.idioma;
+  document.title = T('pagina.titulo');
+  document.querySelectorAll('[data-t]').forEach(e => { e.innerHTML = TH(e.dataset.t); });
+  for (const atributo of ['placeholder', 'title', 'aria-label']) document.querySelectorAll(`[data-t-${atributo}]`).forEach(e => e.setAttribute(atributo, T(e.getAttribute(`data-t-${atributo}`))));
+}
+ponerIdioma(raiz.dataset.idioma);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lista = items => `<ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`;
 const salida = m => document.querySelector(`.salida[data-modo="${m}"]`);
 
 // Cada sección tiene su propio resultado: al cambiar de sección se oculta y al volver reaparece
 function mostrarSeccion(m) {
-  if (!SECCIONES[m]) m = 'detectar';
+  if (!SECCIONES.includes(m)) m = 'detectar';
   modo = m;
   document.querySelectorAll('.item').forEach(b => b.toggleAttribute('aria-current', b.dataset.seccion === m));
   document.querySelectorAll('.item').forEach(b => { if (b.dataset.seccion === m) b.setAttribute('aria-current', 'page'); });
   document.querySelectorAll('.salida').forEach(s => { s.hidden = s.dataset.modo !== m; });
   const version = corrigiendo && m === 'mi-cv';
-  $('titulo').textContent = version ? 'Corregir esta versión' : SECCIONES[m].titulo;
-  $('subtitulo').textContent = version ? 'Cambiá lo que haga falta y rehacé los archivos de esta postulación.' : SECCIONES[m].sub;
+  $('titulo').textContent = version ? T('cambios.corregir') : T(`seccion.${m}.titulo`);
+  $('subtitulo').textContent = version ? T('version.sub') : T(`seccion.${m}.sub`);
   const esEditor = m === 'mi-cv';
   $('panel-volver').hidden = !enPanel || m === 'adaptar';
   $('form').hidden = esEditor || m === 'mis-ats' || m === 'postulaciones';
@@ -648,8 +667,8 @@ function mostrarSeccion(m) {
   $('bloque-traducir').hidden = m !== 'convertir';
   $('bloque-notas').hidden = !conIa;
   $('bloque-motor').hidden = !conIa;
-  $('enviar-texto').textContent = m === 'convertir' && traduce() ? 'Traducir al inglés' : SECCIONES[m].boton;
-  $('notas').placeholder = m === 'convertir' ? 'Ej: usá inglés británico, o traducí mi título como Systems Analyst.' : 'Ej: es full time, priorizá el backend.';
+  $('enviar-texto').textContent = m === 'convertir' && traduce() ? T('convertir.boton_traducir') : T(`seccion.${m}.boton`);
+  $('notas').placeholder = m === 'convertir' ? T('notas.ej_traducir') : T('notas.ej_adaptar');
   ponerOcupado(m);
 }
 function irA(m) {
@@ -690,11 +709,11 @@ document.querySelectorAll('input[name=convertir-como]').forEach(r => r.addEventL
 
 // Zonas para soltar archivos
 function prepararZona(zonaId, inputId) {
-  const zona = $(zonaId), input = $(inputId), texto = zona.querySelector('[data-texto]'), original = texto.innerHTML;
+  const zona = $(zonaId), input = $(inputId), texto = zona.querySelector('[data-texto]');
   const mostrar = () => {
     const f = input.files[0];
     zona.classList.toggle('cargado', !!f);
-    texto.innerHTML = f ? `${esc(f.name)} <button type="button" class="quitar">quitar</button>` : original;
+    texto.innerHTML = f ? `${esc(f.name)} <button type="button" class="quitar">${TH('comun.quitar')}</button>` : TH(texto.dataset.t);
     const q = texto.querySelector('.quitar');
     if (q) q.addEventListener('click', e => { e.preventDefault(); input.value = ''; mostrar(); });
   };
@@ -705,6 +724,7 @@ function prepararZona(zonaId, inputId) {
     e.preventDefault(); zona.classList.remove('encima');
     if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; mostrar(); }
   });
+  return mostrar;
 }
 // Manda el texto pegado, después el archivo y después la URL: que se vea cuál, para no adaptar el CV a la oferta anterior
 function avisarArchivo() {
@@ -712,8 +732,8 @@ function avisarArchivo() {
   const pegado = !!$('aviso').value.trim();
   const url = !!$('url').value.trim();
   $('aviso-datos').hidden = !pegado;
-  const texto = pegado && (f || url) ? `Voy a leer la oferta del <b>texto que pegaste</b>.${url ? ' La URL la uso solo para detectar el ATS.' : ''} Si cambiaste de oferta, borralo.`
-    : f && url ? `Voy a leer la oferta de <b>${esc(f.name)}</b>, no de la URL. Si cambiaste de oferta, quitá el archivo.` : '';
+  const texto = pegado && (f || url) ? TH(url ? 'oferta.uso_texto_url' : 'oferta.uso_texto')
+    : f && url ? TH('oferta.uso_archivo', { archivo: f.name }) : '';
   $('aviso-archivo').hidden = !texto;
   $('aviso-archivo').innerHTML = texto;
 }
@@ -722,8 +742,7 @@ $('archivo-oferta').addEventListener('change', avisarArchivo);
 $('zona-oferta').addEventListener('drop', () => setTimeout(avisarArchivo));
 $('zona-oferta').addEventListener('click', () => setTimeout(avisarArchivo));
 $('url').addEventListener('input', avisarArchivo);
-prepararZona('zona-oferta', 'archivo-oferta');
-prepararZona('zona-cv', 'archivo-cv');
+const zonas = [prepararZona('zona-oferta', 'archivo-oferta'), prepararZona('zona-cv', 'archivo-cv')];
 
 // Manda el pedido a n8n y devuelve el JSON (o tira un error con el motivo)
 async function pedir(datos, ruta = 'procesar') {
@@ -731,10 +750,10 @@ async function pedir(datos, ruta = 'procesar') {
   const texto = await r.text();
   let json;
   try { json = JSON.parse(texto); } catch { json = null; }
-  if (!r.ok || !json || !json.ok) throw new Error((json && (json.message || json.error)) || texto.slice(0, 300) || `Error ${r.status}`);
+  if (!r.ok || !json || !json.ok) throw new Error((json && (json.message || json.error)) || texto.slice(0, 300) || T('error.http', { n: r.status }));
   return json;
 }
-const AYUDA_ERROR = 'Si sigue pasando, abrí http://localhost:5678, entrá a "Executions" y mirá en qué paso falló.';
+const ayudaError = () => T('error.ayuda');
 // Pasa un CV en PDF, DOCX, TeX, TXT o MD al Markdown del proyecto, sin IA (scripts/importar_cv.py): { md, texto, avisos }
 const esMarkdown = f => /\.(md|markdown)$/i.test(f.name);
 async function importarArchivo(archivo) {
@@ -751,8 +770,8 @@ $('form').addEventListener('submit', async e => {
   const url = $('url').value.trim();
   const oferta = $('archivo-oferta').files[0];
   const aviso = $('aviso').value.trim();
-  if (m !== 'convertir' && !url && !oferta && !aviso) return mostrarError('Pegá la URL de la oferta o el texto del aviso.', m);
-  if (url && m !== 'convertir' && !/^https?:\/\//i.test(url)) return mostrarError('La URL tiene que empezar con http:// o https://', m);
+  if (m !== 'convertir' && !url && !oferta && !aviso) return mostrarError(T('oferta.falta'), m);
+  if (url && m !== 'convertir' && !/^https?:\/\//i.test(url)) return mostrarError(T('oferta.url_mal'), m);
 
   const traducir = m === 'convertir' && traduce();
   const datos = new FormData();
@@ -770,7 +789,7 @@ $('form').addEventListener('submit', async e => {
   let convertido = '';
   if (cvSubido && !esMarkdown(cvSubido)) {
     // Otro formato: primero se pasa a Markdown sin IA
-    $('estado').textContent = 'Leyendo tu CV...';
+    $('estado').textContent = T('cv.leyendo');
     try {
       const imp = await importarArchivo(cvSubido);
       datos.append('cv', new File([imp.md], cvSubido.name.replace(/\.[^.]+$/, '') + '.md', { type: 'text/markdown' }));
@@ -778,20 +797,19 @@ $('form').addEventListener('submit', async e => {
     } catch (err) {
       ocupado[m] = false;
       ponerOcupado(m);
-      return mostrarError(`No pude leer tu CV: ${err.message}`, m);
+      return mostrarError(T('cv.error_leer', { motivo: err.message }), m);
     }
   } else if (cvSubido) datos.append('cv', cvSubido);
   const inicio = Date.now();
-  const espera = traducir ? 'Traduciendo tu CV (tarda entre 30 y 90 segundos)' : SECCIONES[m].espera;
+  const espera = T(traducir ? 'convertir.espera_traducir' : `seccion.${m}.espera`);
   const reloj = setInterval(() => { if (modo === m) $('estado').textContent = `${espera}... ${Math.round((Date.now() - inicio) / 1000)} s`; }, 500);
   try {
     mostrarResultado(await pedir(datos), m);
     // La página guardada ya se usó: si queda cargada, le gana a la URL de la próxima oferta. Al detectar se deja, para adaptar con la misma.
     if (oferta && m === 'adaptar') $('zona-oferta').querySelector('.quitar')?.click();
-    if (convertido) salida(m).querySelector('.resultado').insertAdjacentHTML('afterbegin', `<div class="aviso">Usé <b>${esc(convertido)}</b> convertido a Markdown sin IA.
-      Si algo salió raro, importalo en <a href="#mi-cv">Editar mi CV</a>, revisalo y guardalo como tu CV maestro.</div>`);
+    if (convertido) salida(m).querySelector('.resultado').insertAdjacentHTML('afterbegin', `<div class="aviso">${TH('cv.convertido_aviso', { archivo: convertido })}</div>`);
   } catch (err) {
-    mostrarError(`No se pudo terminar: ${err.message}. ${AYUDA_ERROR}`, m);
+    mostrarError(T('error.no_termino', { motivo: err.message, ayuda: ayudaError() }), m);
   } finally {
     clearInterval(reloj);
     ocupado[m] = false;
@@ -808,18 +826,18 @@ function mostrarError(msg, m = modo) {
 }
 
 function bloqueAts(a, oferta, avisos) {
-  const tipo = a.tipo === 'portal' ? 'Portal de empleo' : a.tipo === 'ats' ? 'ATS' : '';
-  const conf = a.tipo === 'ats' ? `<span class="pill ${esc(a.confianza)}">confianza ${esc(a.confianza)}</span>` : '';
-  let h = `<section class="tarjeta"><h3>ATS detectado</h3>
-    <div class="ats-nombre">${esc(a.nombre)} ${tipo ? `<span class="pill">${tipo}</span>` : ''} ${conf} ${a.propio ? '<span class="pill">de tu lista</span>' : ''}</div>`;
+  const tipo = a.tipo === 'portal' ? T('ats.portal') : a.tipo === 'ats' ? 'ATS' : '';
+  const conf = a.tipo === 'ats' ? `<span class="pill ${esc(a.confianza)}">${TH(`ats.confianza.${a.confianza}`)}</span>` : '';
+  let h = `<section class="tarjeta"><h3>${TH('ats.detectado')}</h3>
+    <div class="ats-nombre">${esc(a.nombre)} ${tipo ? `<span class="pill">${tipo}</span>` : ''} ${conf} ${a.propio ? '<span class="pill">' + TH('ats.de_tu_lista') + '</span>' : ''}</div>`;
   if (oferta && (oferta.titulo || oferta.empresa))
     h += `<div class="oferta">${esc(oferta.titulo)}${oferta.empresa ? ` · ${esc(oferta.empresa)}` : ''}${oferta.ubicacion ? ` · ${esc(oferta.ubicacion)}` : ''}</div>`;
-  if (a.portal && a.portal !== a.nombre) h += `<p>Publicada en <b>${esc(a.portal)}</b>.</p>`;
-  if (a.enlace) h += `<p>Enlace de postulación: <a href="${esc(a.enlace)}" target="_blank" rel="noopener">${esc(a.enlace)}</a></p>`;
-  if (a.evidencia && a.evidencia.length) h += `<h3>En qué me basé</h3>${lista(a.evidencia)}`;
-  if (a.tips) h += `<h3>Consejo para este sistema</h3><p>${esc(a.tips)}</p>`;
-  if (a.perfil) h += `<h3>Cómo escribo tu CV para este sistema</h3><p><b>${esc(a.perfil.nombre)}.</b> ${esc(a.perfil.resumen)}</p>
-    <details><summary>Ver las reglas que le paso a Claude</summary>${lista(a.perfil.reglas)}</details>
+  if (a.portal && a.portal !== a.nombre) h += `<p>${TH('ats.publicada', { portal: a.portal })}</p>`;
+  if (a.enlace) h += `<p>${TH('ats.enlace')} <a href="${esc(a.enlace)}" target="_blank" rel="noopener">${esc(a.enlace)}</a></p>`;
+  if (a.evidencia && a.evidencia.length) h += `<h3>${TH('ats.evidencia')}</h3>${lista(a.evidencia)}`;
+  if (a.tips) h += `<h3>${TH('ats.consejo')}</h3><p>${esc(a.tips)}</p>`;
+  if (a.perfil) h += `<h3>${TH('ats.como_escribo')}</h3><p><b>${esc(a.perfil.nombre)}.</b> ${esc(a.perfil.resumen)}</p>
+    <details><summary>${TH('ats.reglas')}</summary>${lista(a.perfil.reglas)}</details>
     <p class="ayuda">${esc(a.perfil.aviso_formato)}</p>`;
   for (const av of avisos || []) h += `<div class="aviso">${esc(av)}</div>`;
   if (a.tipo !== 'ats') h += recuadroAts(a);
@@ -829,61 +847,76 @@ function bloqueAts(a, oferta, avisos) {
 // Idioma del aviso en la detección: avisa si el CV adaptado va a salir en otro idioma que tu CV
 function bloqueIdioma(i) {
   if (!i || !i.aviso) return '';
-  const NOMBRE = { es: 'español', en: 'inglés' };
+  const idioma = T(`idioma_cv.${i.aviso}`);
   const texto = i.aviso === (i.fuente || 'es')
-    ? `El aviso está en ${NOMBRE[i.aviso]}, como tu CV.`
-    : `El aviso está en ${NOMBRE[i.aviso]}: con "Automático", el CV adaptado sale en ${NOMBRE[i.aviso]}. Lo podés cambiar en <a href="#adaptar">Adaptar mi CV</a>.`;
-  return `<section class="tarjeta"><h3>Idioma</h3><p>${texto}</p></section>`;
+    ? TH('oferta.idioma_igual', { idioma })
+    : TH('oferta.idioma_otro', { idioma });
+  return `<section class="tarjeta"><h3>${TH('idioma.titulo')}</h3><p>${texto}</p></section>`;
 }
 
 // Cobertura de palabras del aviso. Sin CV adaptado (detectar): cuántas tiene tu CV maestro.
 // Con CV adaptado: de las que tenés, cuántas quedaron.
 function bloqueCobertura(c) {
   if (!c) return '';
-  let h = '<section class="tarjeta"><h3>Palabras clave del aviso</h3>';
-  if (!c.total) return h + '<p>El aviso no nombra tecnologías de mi lista. Revisá a mano qué pide.</p></section>';
+  let h = '<section class="tarjeta"><h3>' + TH('cob.titulo') + '</h3>';
+  if (!c.total) return h + '<p>' + TH('cob.ninguna') + '</p></section>';
   const chips = (arr, clase) => `<div class="chips">${arr.map(t => `<span class="chip ${clase}">${esc(t)}</span>`).join('')}</div>`;
   const tiene = c.terminos.filter(t => t.enFuente);
   if (c.quedaron === null) {
-    h += `<div><span class="cifra">${c.tenes} de ${c.total}</span> están en tu CV</div>
+    h += `<div class="cob-cuenta">${TH('cob.cuenta', { a: c.tenes, b: c.total })}</div>
       <div class="barra-cob"><span style="width:${c.porcentaje}%"></span></div>`;
-    if (tiene.length) h += `<h3>Ya las tenés</h3>${chips(tiene.map(t => t.enAviso), 'si')}`;
-    if (c.faltan.length) h += `<h3>No las encontré en tu CV</h3>${chips(c.faltan, '')}
-      <p class="ayuda">Si sabés alguna y no la pusiste, agregala en <a href="#mi-cv">Editar mi CV</a> antes de adaptar. Solo lo que sea cierto: la IA nunca agrega lo que no está en tu CV.</p>`;
+    if (tiene.length) h += `<h3>${TH('cob.tenes')}</h3>${chips(tiene.map(t => t.enAviso), 'si')}`;
+    if (c.faltan.length) h += `<h3>${TH('cob.no_encontre')}</h3>${chips(c.faltan, '')}
+      <p class="ayuda">${TH('cob.no_encontre_ayuda')}</p>`;
   } else {
-    h += `<div><span class="cifra">${c.quedaron} de ${c.tenes}</span> de las que tenés quedaron en el CV adaptado</div>
+    h += `<div class="cob-cuenta">${TH('cob.cuenta_adaptado', { a: c.quedaron, b: c.tenes })}</div>
       <div class="barra-cob"><span style="width:${c.porcentaje || 0}%"></span></div>`;
     const quedaron = tiene.filter(t => t.enAdaptado);
-    if (quedaron.length) h += `<h3>Quedaron</h3>${chips(quedaron.map(t => t.enAviso), 'si')}`;
-    if (c.perdidos.length) h += `<h3>Las tenés pero no quedaron</h3>${chips(c.perdidos, 'perdida')}
-      <p class="ayuda">Si importan para el puesto, volvé a generar o agregalas a mano en el DOCX.</p>`;
-    if (c.faltan.length) h += `<h3>El aviso las pide y no están en tu CV</h3>${chips(c.faltan, '')}`;
+    if (quedaron.length) h += `<h3>${TH('cob.quedaron')}</h3>${chips(quedaron.map(t => t.enAviso), 'si')}`;
+    if (c.perdidos.length) h += `<h3>${TH('cob.perdidas')}</h3>${chips(c.perdidos, 'perdida')}
+      <p class="ayuda">${TH('cob.perdidas_ayuda')}</p>`;
+    if (c.faltan.length) h += `<h3>${TH('cob.faltan')}</h3>${chips(c.faltan, '')}`;
   }
   return h + '</section>';
 }
 
-// ===================== Tema =====================
-// "Automático" sigue a Windows. Lo recuerda n8n en preferencias.json: en el sandbox no hay almacenamiento del navegador
-const raiz = document.documentElement;
+// ===================== Tema e idioma =====================
+// "Automático" sigue a Windows en el tema y al navegador en el idioma. Los recuerda n8n en preferencias.json: en el sandbox no hay almacenamiento del navegador
 $('tema').value = ['claro', 'oscuro'].includes(raiz.dataset.tema) ? raiz.dataset.tema : 'auto';
-$('tema').addEventListener('change', async () => {
-  raiz.dataset.tema = $('tema').value;
+$('idioma-pagina').innerHTML = '<option value="auto" data-t="idioma.auto"></option>' + Object.keys(CATALOGOS).map(c => `<option value="${esc(c)}">${esc(CATALOGOS[c]._idioma || c)}</option>`).join('');
+$('idioma-pagina').value = raiz.dataset.idioma in CATALOGOS ? raiz.dataset.idioma : 'auto';
+async function guardarPreferencias() {
   const body = new FormData();
   body.append('tema', $('tema').value);
+  body.append('idioma', $('idioma-pagina').value);
   let error = '';
   try {
     const j = await (await fetch(api('tema'), { method: 'POST', body })).json();
-    if (!j.ok) error = j.message || 'error desconocido';
-  } catch { error = 'n8n no responde'; }
+    if (!j.ok) error = j.message || T('error.desconocido');
+  } catch { error = T('error.n8n'); }
   $('tema-estado').hidden = !error;
-  $('tema-estado').textContent = error && `No pude guardarlo (${error}). La próxima vez vuelve al anterior.`;
-});
+  $('tema-estado').textContent = error && T('tema.error', { motivo: error });
+}
+$('tema').addEventListener('change', () => { raiz.dataset.tema = $('tema').value; guardarPreferencias(); });
+// Cambia en el momento, sin recargar: se vuelve a dibujar lo que arma el código y no se pierde lo que estabas escribiendo.
+// Un resultado que ya estaba en pantalla queda como salió.
+function redibujar() {
+  ponerIdioma($('idioma-pagina').value);
+  zonas.forEach(mostrar => mostrar());
+  avisarArchivo();
+  if (ed.cargado) { if (ed.version) dibujarVersion(); else dibujarEditor(); }
+  misAts.cargado = false;
+  mostrarSeccion(modo);
+  if (enPanel) avisarIdioma();
+}
+$('idioma-pagina').addEventListener('change', () => { redibujar(); guardarPreferencias(); });
+$('idioma-pagina').options[0].textContent = T('idioma.auto');
 
 // ===================== Mis postulaciones =====================
-const ESTADOS = { generada: 'Sin mandar', enviada: 'Enviada', entrevista: 'Entrevista', oferta: 'Oferta', rechazo: 'Rechazada' };
+const ESTADOS = ['generada', 'enviada', 'entrevista', 'oferta', 'rechazo'];
 let postus = [];
-const fechaCorta = f => f.split('-').reverse().join('/');
-const haceDias = d => (d === 0 ? 'hoy' : d === 1 ? 'ayer' : `hace ${d} días`);
+const fechaCorta = f => new Date(`${f}T00:00:00Z`).toLocaleDateString(T.idioma, { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
+const haceDias = d => (d === 0 ? T('postu.hoy') : d === 1 ? T('postu.ayer') : T('postu.dias', { n: d }));
 async function pedirPostulaciones(cambio) {
   let opciones;
   if (cambio) {
@@ -891,61 +924,61 @@ async function pedirPostulaciones(cambio) {
     for (const [k, v] of Object.entries(cambio)) opciones.body.append(k, v);
   }
   const r = await fetch(api('postulaciones'), opciones);
-  const j = await r.json().catch(() => ({ ok: false, message: `Error ${r.status}` }));
-  if (!j.ok) throw new Error(j.message || 'no pude leer la lista');
+  const j = await r.json().catch(() => ({ ok: false, message: T('error.http', { n: r.status }) }));
+  if (!j.ok) throw new Error(j.message || T('error.lista'));
   return j;
 }
 async function abrirPostulaciones() {
   salida('postulaciones').querySelector('.peligro').hidden = true;
   try { dibujarPostulaciones(await pedirPostulaciones()); } catch (err) {
     $('postu-lista').innerHTML = '';
-    mostrarError(`No pude abrir tus postulaciones: ${err.message}. ${AYUDA_ERROR}`, 'postulaciones');
+    mostrarError(T('postu.error_abrir', { motivo: err.message, ayuda: ayudaError() }), 'postulaciones');
   }
 }
 function dibujarPostulaciones(j) {
   postus = j.postulaciones;
   $('postu-csv').hidden = !postus.length;
   const link = (p, n) => api(`archivo?carpeta=${encodeURIComponent(p.carpeta)}&nombre=${encodeURIComponent(n)}`);
-  const cuando = p => (p.estado === 'enviada' ? `enviada ${haceDias(p.dias)}${p.sinRespuesta ? ', sin respuesta' : ''}` : p.enviada ? `enviada el ${fechaCorta(p.enviada)}` : `generada el ${fechaCorta(p.fecha)}`);
-  const cuenta = Object.keys(ESTADOS).map(e => [e, postus.filter(p => p.estado === e).length]).filter(([, n]) => n).map(([e, n]) => `${ESTADOS[e]}: ${n}`).join(' · ');
+  const cuando = p => esc(p.estado === 'enviada' ? T(p.sinRespuesta ? 'postu.sin_respuesta' : 'postu.enviada', { cuando: haceDias(p.dias) }) : p.enviada ? T('postu.enviada_el', { fecha: fechaCorta(p.enviada) }) : T('postu.generada_el', { fecha: fechaCorta(p.fecha) }));
+  const cuenta = ESTADOS.map(e => [e, postus.filter(p => p.estado === e).length]).filter(([, n]) => n).map(([e, n]) => `${TH(`estado.${e}`)}: ${n}`).join(' · ');
   $('postu-lista').innerHTML = !postus.length
-    ? '<p>Todavía no hay ninguna. Aparecen solas cuando adaptás tu CV a una oferta.</p><p class="ayuda">Las que hiciste antes de esta versión no figuran.</p>'
+    ? '<p>' + TH('postu.ninguna') + '</p><p class="ayuda">' + TH('postu.ninguna_ayuda') + '</p>'
     : `<p class="ayuda">${cuenta}</p>` + (j.avisos || []).map(a => `<div class="aviso">${esc(a)}</div>`).join('') + postus.map(p => `<div class="postu"><div>
-        <b>${esc(p.puesto || 'Sin puesto')}</b>${p.empresa ? ` · ${esc(p.empresa)}` : ''}
+        <b>${esc(p.puesto || T('postu.sin_puesto'))}</b>${p.empresa ? ` · ${esc(p.empresa)}` : ''}
         <div class="ayuda">${p.sinRespuesta ? `<span class="pill media">${cuando(p)}</span>` : cuando(p)}${p.ats ? ` · ${esc(p.ats)}` : ''}</div>
-        <div class="postu-links">${p.cv ? `<a href="${link(p, p.cv)}&ver=1" target="_blank" rel="noopener">CV</a>` : ''}${p.aviso ? `<a href="${link(p, 'aviso.txt')}&ver=1" target="_blank" rel="noopener">Aviso</a>` : ''}${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">Oferta</a>` : ''}</div></div>
-        <select data-postu="${esc(p.carpeta)}" aria-label="Estado de ${esc(p.puesto || p.carpeta)}">${Object.entries(ESTADOS).map(([e, t]) => `<option value="${e}"${e === p.estado ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`).join('');
+        <div class="postu-links">${p.cv ? `<a href="${link(p, p.cv)}&ver=1" target="_blank" rel="noopener">${TH('postu.ver_cv')}</a>` : ''}${p.aviso ? `<a href="${link(p, 'aviso.txt')}&ver=1" target="_blank" rel="noopener">${TH('postu.ver_aviso')}</a>` : ''}${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${TH('postu.ver_oferta')}</a>` : ''}</div></div>
+        <select data-postu="${esc(p.carpeta)}" aria-label="${TH('postu.estado_de', { puesto: p.puesto || p.carpeta })}">${ESTADOS.map(e => `<option value="${e}"${e === p.estado ? ' selected' : ''}>${TH(`estado.${e}`)}</option>`).join('')}</select></div>`).join('');
 }
 $('postu-lista').addEventListener('change', async e => {
   const carpeta = e.target.dataset.postu;
   if (!carpeta) return;
   salida('postulaciones').querySelector('.peligro').hidden = true;
-  $('postu-estado').textContent = 'Guardando...';
-  try { dibujarPostulaciones(await pedirPostulaciones({ carpeta, estado: e.target.value })); $('postu-estado').textContent = 'Guardado'; } catch (err) {
+  $('postu-estado').textContent = T('comun.guardando');
+  try { dibujarPostulaciones(await pedirPostulaciones({ carpeta, estado: e.target.value })); $('postu-estado').textContent = T('comun.guardado'); } catch (err) {
     $('postu-estado').textContent = '';
     dibujarPostulaciones({ postulaciones: postus }); // el selector vuelve al estado que sigue guardado
-    mostrarError(`No pude cambiar el estado: ${err.message}`, 'postulaciones');
+    mostrarError(T('postu.error_estado', { motivo: err.message }), 'postulaciones');
   }
 });
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-enviada]');
   if (!b) return;
   b.disabled = true;
-  try { await pedirPostulaciones({ carpeta: b.dataset.enviada, estado: 'enviada' }); b.textContent = 'Anotada como enviada'; } catch (err) {
+  try { await pedirPostulaciones({ carpeta: b.dataset.enviada, estado: 'enviada' }); b.textContent = T('postu.anotada'); } catch (err) {
     b.disabled = false;
-    mostrarError(`No pude anotarla: ${err.message}`, 'adaptar');
+    mostrarError(T('postu.error_anotar', { motivo: err.message }), 'adaptar');
     salida('adaptar').querySelector('.resultado').hidden = false;
   }
 });
 // CSV para Excel en español (punto y coma y BOM). El texto viene de páginas ajenas: si empieza como fórmula, va con apóstrofo
 function postulacionesACsv(lista) {
   const celda = v => { const s = String(v ?? '').replace(/\s+/g, ' '); return `"${(/^[=+\-@]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`; };
-  const filas = lista.map(p => [p.puesto, p.empresa, ESTADOS[p.estado], fechaCorta(p.fecha), p.enviada ? fechaCorta(p.enviada) : '', p.ats, p.url]);
-  return '\ufeff' + [['Puesto', 'Empresa', 'Estado', 'Generada', 'Enviada', 'ATS', 'URL'], ...filas].map(f => f.map(celda).join(';')).join('\r\n') + '\r\n';
+  const filas = lista.map(p => [p.puesto, p.empresa, T(`estado.${p.estado}`), fechaCorta(p.fecha), p.enviada ? fechaCorta(p.enviada) : '', p.ats, p.url]);
+  return '\ufeff' + [[...['puesto', 'empresa', 'estado', 'generada', 'enviada'].map(k => T(`csv.${k}`)), 'ATS', 'URL'], ...filas].map(f => f.map(celda).join(';')).join('\r\n') + '\r\n';
 }
 $('postu-csv').addEventListener('click', () => {
   const url = URL.createObjectURL(new Blob([postulacionesACsv(postus)], { type: 'text/csv;charset=utf-8' }));
-  Object.assign(document.createElement('a'), { href: url, download: 'postulaciones.csv' }).click();
+  Object.assign(document.createElement('a'), { href: url, download: T('postu.csv_nombre') }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 });
 
@@ -956,18 +989,18 @@ function recuadroAts(a) {
   const cands = a.candidatos || [];
   const id = 'cand-' + Math.random().toString(36).slice(2, 8);
   return `<div class="recuadro-ats editor" data-recuadro data-candidatos="${esc(JSON.stringify(cands))}">
-    <h3>¿Sabés qué ATS es?</h3>
-    <p class="ayuda">Agregalo a tu lista y la próxima vez lo reconozco. ${cands.length ? 'Estos dominios de la oferta podrían ser el ATS (tocá uno para elegirlo):' : 'No encontré dominios sospechosos en la oferta: escribilo vos.'}</p>
+    <h3>${TH('mis_ats.sabes')}</h3>
+    <p class="ayuda">${TH(cands.length ? 'mis_ats.candidatos' : 'mis_ats.sin_candidatos')}</p>
     ${cands.length ? `<div class="chips" style="margin-bottom:10px">${cands.map(c => `<button type="button" class="chip" data-candidato="${esc(c.dominio)}">${esc(c.dominio)} <span class="ayuda">(${esc(c.donde)})</span></button>`).join('')}</div>` : ''}
     <div class="ed-grilla">
-      <div class="ed-campo"><label>Dominio</label><input type="text" data-campo="dominio" list="${id}" value="${esc(cands[0] ? cands[0].dominio : '')}" placeholder="Ej: orbioai.co">
+      <div class="ed-campo"><label>${TH('mis_ats.dominio')}</label><input type="text" data-campo="dominio" list="${id}" value="${esc(cands[0] ? cands[0].dominio : '')}" placeholder="${TH('mis_ats.dominio_ej2')}">
         <datalist id="${id}">${cands.map(c => `<option value="${esc(c.dominio)}">${esc(c.donde)}</option>`).join('')}</datalist></div>
-      <div class="ed-campo"><label>Nombre del ATS</label><input type="text" data-campo="nombre" placeholder="Ej: Orbio AI"></div>
+      <div class="ed-campo"><label>${TH('mis_ats.nombre')}</label><input type="text" data-campo="nombre" placeholder="${TH('mis_ats.nombre_ej')}"></div>
     </div>
-    <div class="acciones"><button type="button" class="boton" data-ats-guardar>Guardar en mi lista</button>
-      <a class="boton sec" data-ats-proponer target="_blank" rel="noopener" href="#">Proponer para todos</a>
+    <div class="acciones"><button type="button" class="boton" data-ats-guardar>${TH('mis_ats.guardar')}</button>
+      <a class="boton sec" data-ats-proponer target="_blank" rel="noopener" href="#">${TH('mis_ats.proponer')}</a>
       <span class="estado" data-ats-estado aria-live="polite"></span></div>
-    <p class="ayuda">"Proponer para todos" abre GitHub con un pedido ya escrito para sumarlo a la lista de todos. Solo lleva el nombre y el dominio, nunca la URL de la oferta. Lo mandás vos.</p>
+    <p class="ayuda">${TH('mis_ats.proponer_ayuda2')}</p>
   </div>`;
 }
 
@@ -978,8 +1011,8 @@ function enlacePropuesta(r) {
   let cands = [];
   try { cands = JSON.parse(r.dataset.candidatos || '[]'); } catch { /* sin candidatos */ }
   const donde = (cands.find(c => c.dominio === dominio) || {}).donde || '';
-  const cuerpo = `Propongo sumar este ATS a la lista del detector.\n\n- Nombre: ${nombre}\n- Dominio: ${dominio}\n${donde ? `- Dónde lo vi: ${donde}\n` : ''}\nLo armó la página del CV (no incluye la URL de la oferta).`;
-  return `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(`Sumar ATS: ${nombre} (${dominio})`)}&body=${encodeURIComponent(cuerpo)}`;
+  const cuerpo = [T('propuesta.intro'), '', `- ${T('propuesta.nombre', { nombre })}`, `- ${T('propuesta.dominio', { dominio })}`, ...(donde ? [`- ${T('propuesta.donde', { donde })}`] : []), '', T('propuesta.pie')].join('\n');
+  return `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(T('propuesta.titulo', { nombre, dominio }))}&body=${encodeURIComponent(cuerpo)}`;
 }
 function actualizarPropuesta(r) {
   const a = r.querySelector('[data-ats-proponer]');
@@ -990,7 +1023,7 @@ async function pedirAts(datos) {
   const f = new FormData();
   for (const [k, v] of Object.entries(datos)) f.append(k, v);
   const r = await fetch(api('ats'), { method: 'POST', body: f });
-  const j = await r.json().catch(() => ({ ok: false, message: `Error ${r.status}` }));
+  const j = await r.json().catch(() => ({ ok: false, message: T('error.http', { n: r.status }) }));
   if (!j.ok) throw new Error(j.message);
   return j;
 }
@@ -1008,7 +1041,7 @@ document.addEventListener('click', async e => {
     const r = prop.closest('[data-recuadro]');
     if (!campoRecuadro(r, 'nombre') || !campoRecuadro(r, 'dominio')) {
       e.preventDefault();
-      r.querySelector('[data-ats-estado]').textContent = 'Completá el nombre y el dominio.';
+      r.querySelector('[data-ats-estado]').textContent = T('mis_ats.completa');
     } else prop.href = enlacePropuesta(r);
     return;
   }
@@ -1016,16 +1049,16 @@ document.addEventListener('click', async e => {
   if (guardar) {
     const r = guardar.closest('[data-recuadro]');
     const estado = r.querySelector('[data-ats-estado]');
-    if (!campoRecuadro(r, 'nombre') || !campoRecuadro(r, 'dominio')) { estado.textContent = 'Completá el nombre y el dominio.'; return; }
+    if (!campoRecuadro(r, 'nombre') || !campoRecuadro(r, 'dominio')) { estado.textContent = T('mis_ats.completa'); return; }
     guardar.disabled = true;
-    estado.textContent = 'Guardando...';
+    estado.textContent = T('comun.guardando');
     try {
       const j = await pedirAts({ accion: 'agregar', nombre: campoRecuadro(r, 'nombre'), dominio: campoRecuadro(r, 'dominio'), tips: campoRecuadro(r, 'tips'), perfil: campoRecuadro(r, 'perfil') || 'estandar' });
       estado.textContent = j.mensaje;
       misAts.cargado = false;
       if (r.closest('#mis-ats')) { r.querySelectorAll('input[data-campo], textarea[data-campo]').forEach(x => { x.value = ''; }); $('ats-perfil').value = 'estandar'; abrirMisAts(); }
     } catch (err) {
-      estado.textContent = `No pude guardarlo: ${err.message}`;
+      estado.textContent = T('mis_ats.error_guardar', { motivo: err.message });
     } finally {
       guardar.disabled = false;
     }
@@ -1033,13 +1066,13 @@ document.addEventListener('click', async e => {
   }
   const borrar = e.target.closest('[data-ats-borrar]');
   if (borrar) {
-    if (!confirm(`¿Sacar ${borrar.dataset.atsBorrar} de tu lista?`)) return;
+    if (!confirm(T('mis_ats.confirmar', { nombre: borrar.dataset.atsBorrar }))) return;
     try {
       await pedirAts({ accion: 'borrar', nombre: borrar.dataset.atsBorrar });
       misAts.cargado = false;
       abrirMisAts();
     } catch (err) {
-      mostrarError(`No pude sacarlo: ${err.message}`, 'mis-ats');
+      mostrarError(T('mis_ats.error_sacar', { motivo: err.message }), 'mis-ats');
     }
   }
 });
@@ -1050,12 +1083,14 @@ function dibujarMisAts(j) {
   $('ats-aviso').innerHTML = j.aviso ? `<div class="aviso">${esc(j.aviso)}</div>` : '';
   $('ats-lista').innerHTML = j.propios.length
     ? j.propios.map(a => `<div class="ats-propio"><div><b>${esc(a.nombre)}</b> <span class="dom">${esc(a.dominios.join(', '))}</span>
-        <div class="ayuda">${esc((j.perfiles || []).find(p => p.id === a.perfil)?.nombre || 'Formato estándar')}</div>
+        <div class="ayuda">${esc((j.perfiles || []).find(p => p.id === a.perfil)?.nombre || T('mis_ats.estandar'))}</div>
         ${a.tips ? `<div class="ayuda">${esc(a.tips)}</div>` : ''}</div>
-        <button type="button" class="ed-mini borrar" data-ats-borrar="${esc(a.nombre)}" title="Sacar de la lista">✕</button></div>`).join('')
-    : '<p class="ayuda">Todavía no agregaste ninguno. Cuando una oferta salga "No identificado", vas a poder agregarlo desde el resultado.</p>';
-  if (j.perfiles) $('ats-perfil').innerHTML = j.perfiles.map(p => `<option value="${esc(p.id)}" title="${esc(p.resumen)}">${esc(p.id === 'estandar' ? 'No sé: formato estándar' : p.nombre)}</option>`).join('');
-  $('ats-conocidos-titulo').textContent = `ATS que ya reconozco (${j.conocidos.length})`;
+        <button type="button" class="ed-mini borrar" data-ats-borrar="${esc(a.nombre)}" title="${TH('mis_ats.sacar')}">✕</button></div>`).join('')
+    : '<p class="ayuda">' + TH('mis_ats.vacia') + '</p>';
+  const elegido = $('ats-perfil').value;
+  if (j.perfiles) $('ats-perfil').innerHTML = j.perfiles.map(p => `<option value="${esc(p.id)}" title="${esc(p.resumen)}">${esc(p.id === 'estandar' ? T('mis_ats.perfil_no_se') : p.nombre)}</option>`).join('');
+  $('ats-perfil').value = elegido || 'estandar';
+  $('ats-conocidos-titulo').textContent = T('mis_ats.conocidos', { n: j.conocidos.length });
   $('ats-conocidos').innerHTML = j.conocidos.map(n => `<span class="chip">${esc(n)}</span>`).join('');
 }
 async function abrirMisAts() {
@@ -1065,12 +1100,12 @@ async function abrirMisAts() {
   try {
     const resp = await fetch(api('ats'));
     const j = await resp.json();
-    if (!j.ok) throw new Error(j.message || 'no pude leer la lista');
+    if (!j.ok) throw new Error(j.message || T('error.lista'));
     misAts.cargado = true;
     dibujarMisAts(j);
   } catch (err) {
     $('ats-lista').innerHTML = '';
-    mostrarError(`No pude abrir tu lista de ATS: ${err.message}. ${AYUDA_ERROR}`, 'mis-ats');
+    mostrarError(T('mis_ats.error_abrir', { motivo: err.message, ayuda: ayudaError() }), 'mis-ats');
   }
 }
 
@@ -1079,26 +1114,26 @@ function bloqueArchivos(j) {
   const link = n => api(`archivo?carpeta=${encodeURIComponent(j.carpeta)}&nombre=${encodeURIComponent(n)}${j.version ? `&v=${j.version}` : ''}`);
   const boton = (n, texto, sec, titulo) => (n ? `<a class="boton${sec ? ' sec' : ''}" href="${link(n)}" title="${esc(titulo)}">${texto}</a>` : '');
   const paginas = a.paginas || [];
-  const vista = paginas.length ? `<section class="tarjeta"><h3>Vista previa</h3>
+  const vista = paginas.length ? `<section class="tarjeta"><h3>${TH('archivos.vista')}</h3>
     <div class="vista-barra">
-      <button type="button" class="boton sec" data-zoom="ancho">Ajustar al ancho</button>
-      <button type="button" class="boton sec" data-zoom="real">Tamaño real</button>
-      <a class="boton sec" href="${link(a.pdf)}&ver=1" target="_blank" rel="noopener">Abrir PDF en pestaña nueva</a>
-      <span class="ayuda">${paginas.length} página${paginas.length > 1 ? 's' : ''}</span>
+      <button type="button" class="boton sec" data-zoom="ancho">${TH('archivos.ancho')}</button>
+      <button type="button" class="boton sec" data-zoom="real">${TH('archivos.real')}</button>
+      <a class="boton sec" href="${link(a.pdf)}&ver=1" target="_blank" rel="noopener">${TH('archivos.abrir')}</a>
+      <span class="ayuda">${TH('archivos.paginas', { n: paginas.length })}</span>
     </div>
-    <div class="vista-previa">${paginas.map((p, k) => `<img src="${link(p)}" alt="Página ${k + 1} del CV" loading="lazy">`).join('')}</div>
+    <div class="vista-previa">${paginas.map((p, k) => `<img src="${link(p)}" alt="${TH('archivos.pagina', { n: k + 1 })}" loading="lazy">`).join('')}</div>
   </section>` : '';
-  return vista + `<section class="tarjeta"><h3>Archivos</h3>
+  return vista + `<section class="tarjeta"><h3>${TH('archivos.titulo')}</h3>
     <div class="descargas">
-      ${boton(a.pdf, 'PDF', false, 'Para mandar o subir a la postulación')}
-      ${boton(a.docx, 'DOCX', false, 'Word: lo leen todos los ATS')}
-      ${boton(a.tex, 'TeX', true, 'LaTeX: compilalo con pdflatex u Overleaf')}
-      ${boton(a.txt, 'TXT', true, 'Texto plano: para pegar en los formularios de los portales')}
-      ${boton(a.md, 'MD', true, 'Markdown: sirve como CV maestro')}
-      ${boton(a.informe, 'Informe', true, 'Qué se hizo y qué revisar')}
+      ${boton(a.pdf, 'PDF', false, T('archivos.pdf'))}
+      ${boton(a.docx, 'DOCX', false, T('archivos.docx'))}
+      ${boton(a.tex, 'TeX', true, T('archivos.tex'))}
+      ${boton(a.txt, 'TXT', true, T('archivos.txt'))}
+      ${boton(a.md, 'MD', true, T('archivos.md'))}
+      ${boton(a.informe, TH('archivos.informe_boton'), true, T('archivos.informe'))}
     </div>
-    <div class="ruta">Guardados en ${esc(j.carpetaVisible)}</div>
-    ${j.informe ? `<details><summary>Ver el informe completo</summary><pre>${esc(j.informe)}</pre></details>` : ''}
+    <div class="ruta">${TH('archivos.guardados', { carpeta: j.carpetaVisible })}</div>
+    ${j.informe ? `<details><summary>${TH('archivos.ver_informe')}</summary><pre>${esc(j.informe)}</pre></details>` : ''}
   </section>`;
 }
 // Zoom de la vista previa (los resultados se dibujan después, por eso se escucha en el documento)
@@ -1112,16 +1147,16 @@ function bloqueControl(j) {
   const c = j.control;
   if (!c) return '';
   const alerta = a => `<div class="alerta ${a.nivel}"><b>${esc(a.donde)}</b>${lista(a.motivos.map(m => m.texto))}
-    <details><summary>Comparar con tu CV</summary><div class="lado"><div><span>Quedó</span><pre>${esc(a.texto)}</pre></div><div><span>Tu CV</span><pre>${esc(a.fuente || 'No encontré un texto parecido.')}</pre></div></div></details></div>`;
-  const omitido = o => `<div class="alerta ${o.nivel}"><b>${esc(o.tipo)}</b> de tu CV que no quedó: ${esc(o.texto)}</div>`;
+    <details><summary>${TH('control.comparar')}</summary><div class="lado"><div><span>${TH('control.quedo')}</span><pre>${esc(a.texto)}</pre></div><div><span>${TH('control.tu_cv')}</span><pre>${esc(a.fuente || T('control.sin_parecido'))}</pre></div></div></details></div>`;
+  const omitido = o => `<div class="alerta ${o.nivel}">${TH('control.omitido', { tipo: o.tipo, texto: o.texto })}</div>`;
   const de = nivel => c.alertas.filter(a => a.nivel === nivel).map(alerta).join('') + c.omitidos.filter(o => o.nivel === nivel).map(omitido).join('');
-  const arreglos = c.corregidos.map(x => `<li><b>${esc(x.entrada)}</b>: en ${esc(x.campo.toLowerCase())}, Claude puso "${esc(x.habia)}" y volvió a "${esc(x.quedo)}".</li>`)
-    .concat(c.sacados.map(x => `<li><b>${esc(x.tipo)}</b> que no está en tu CV, sacado:<pre>${esc(x.texto)}</pre></li>`));
-  return (c.rojas ? `<div class="peligro"><b>${c.rojas === 1 ? 'Hay 1 punto para revisar' : `Hay ${c.rojas} puntos para revisar`} antes de mandarlo.</b> Si algo no es cierto, no lo mandes así.</div>${de('rojo')}`
-      : '<div class="bien">El control no encontró datos inventados.</div>')
-    + (arreglos.length ? `<details${c.sacados.length ? ' open' : ''}><summary>Lo que corregí solo (${arreglos.length})</summary><ul>${arreglos.join('')}</ul></details>` : '')
-    + (c.amarillas ? `<details><summary>Conviene mirar (${c.amarillas})</summary>${de('amarillo')}</details>` : '')
-    + '<p class="ayuda">El control compara datos (fechas, empresas, números, tecnologías, niveles). No detecta una frase exagerada con palabras de tu CV: leelo antes de mandarlo.</p>';
+  const arreglos = c.corregidos.map(x => `<li>${TH('control.corregido', { entrada: x.entrada, campo: x.campo.toLowerCase(), habia: x.habia, quedo: x.quedo })}</li>`)
+    .concat(c.sacados.map(x => `<li>${TH('control.sacado', { tipo: x.tipo })}<pre>${esc(x.texto)}</pre></li>`));
+  return (c.rojas ? `<div class="peligro">${TH('control.rojas', { n: c.rojas })}</div>${de('rojo')}`
+      : '<div class="bien">' + TH('control.bien') + '</div>')
+    + (arreglos.length ? `<details${c.sacados.length ? ' open' : ''}><summary>${TH('control.corregi', { n: arreglos.length })}</summary><ul>${arreglos.join('')}</ul></details>` : '')
+    + (c.amarillas ? `<details><summary>${TH('control.mirar', { n: c.amarillas })}</summary>${de('amarillo')}</details>` : '')
+    + '<p class="ayuda">' + TH('control.ayuda') + '</p>';
 }
 
 // Qué cambió, línea por línea. Lo igual solo se cuenta; lo que no se parece a nada de tu CV queda abierto.
@@ -1130,17 +1165,16 @@ function bloqueCambios(j) {
   if (!c || !c.cambios) return '';
   const de = estado => c.cambios.filter(x => x.estado === estado);
   const [iguales, reescritas, nuevas, omitidas] = ['igual', 'reescrita', 'nueva', 'omitida'].map(de);
-  const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
-  const par = x => `<div class="alerta neutra"><b>${esc(x.donde)}</b><div class="lado"><div><span>Tu CV</span><p>${esc(x.fuente)}</p></div><div><span>Quedó</span><p>${esc(x.adaptado)}</p></div></div></div>`;
+  const par = x => `<div class="alerta neutra"><b>${esc(x.donde)}</b><div class="lado"><div><span>${TH('control.tu_cv')}</span><p>${esc(x.fuente)}</p></div><div><span>${TH('control.quedo')}</span><p>${esc(x.adaptado)}</p></div></div></div>`;
   const cuenta = c.mismoIdioma
-    ? [plural(iguales.length, 'línea igual', 'líneas iguales'), plural(reescritas.length, 'reescrita', 'reescritas'), nuevas.length && plural(nuevas.length, 'nueva', 'nuevas'), omitidas.length && plural(omitidas.length, 'quitada', 'quitadas')].filter(Boolean).join(', ')
-    : `${plural(iguales.length + reescritas.length, 'línea traducida', 'líneas traducidas')}, al lado del original`;
-  return `<section class="tarjeta"><h3>Qué cambió</h3><p>${cuenta}.</p>
-    ${nuevas.length ? `<details open><summary>Líneas nuevas (${nuevas.length})</summary><p class="ayuda">Claude escribió estas líneas y no se parecen a ninguna de tu CV. Suelen juntar datos que tenías en otras partes. Revisá que todo sea cierto.</p>${nuevas.map(x => `<div class="alerta"><b>${esc(x.donde)}</b><p>${esc(x.adaptado)}</p></div>`).join('')}</details>` : ''}
-    ${reescritas.length ? `<details><summary>${c.mismoIdioma ? 'Reescritas' : 'Comparar'} (${reescritas.length})</summary>${reescritas.map(par).join('')}</details>` : ''}
-    ${omitidas.length ? `<details><summary>Líneas de tu CV que Claude quitó (${omitidas.length})</summary>${lista(omitidas.map(x => `${x.donde}: ${x.fuente}`))}</details>` : ''}
-    <div class="acciones"><button type="button" class="boton sec" data-corregir>Corregir esta versión</button>
-    <span class="ayuda">Cambiás este CV y se rehacen los archivos. Tu CV maestro no se toca.</span></div></section>`;
+    ? [['iguales', iguales], ['reescritas', reescritas], ['nuevas', nuevas], ['omitidas', omitidas]].filter(([k, x]) => x.length || k === 'iguales' || k === 'reescritas').map(([k, x]) => TH(`cambios.${k}`, { n: x.length })).join(', ')
+    : TH('cambios.traducidas', { n: iguales.length + reescritas.length });
+  return `<section class="tarjeta"><h3>${TH('cambios.titulo')}</h3><p>${cuenta}.</p>
+    ${nuevas.length ? `<details open><summary>${TH('cambios.titulo_nuevas', { n: nuevas.length })}</summary><p class="ayuda">${TH('cambios.ayuda_nuevas')}</p>${nuevas.map(x => `<div class="alerta"><b>${esc(x.donde)}</b><p>${esc(x.adaptado)}</p></div>`).join('')}</details>` : ''}
+    ${reescritas.length ? `<details><summary>${TH(c.mismoIdioma ? 'cambios.ver_reescritas' : 'cambios.ver_comparar', { n: reescritas.length })}</summary>${reescritas.map(par).join('')}</details>` : ''}
+    ${omitidas.length ? `<details><summary>${TH('cambios.ver_omitidas', { n: omitidas.length })}</summary>${lista(omitidas.map(x => `${x.donde}: ${x.fuente}`))}</details>` : ''}
+    <div class="acciones"><button type="button" class="boton sec" data-corregir>${TH('cambios.corregir')}</button>
+    <span class="ayuda">${TH('cambios.corregir_ayuda')}</span></div></section>`;
 }
 
 let ultimo = null; // última respuesta con un CV que se puede corregir
@@ -1150,38 +1184,38 @@ function mostrarResultado(j, m = modo) {
   if (j.modo === 'detectar') {
     h = bloqueAts(j.ats, j.oferta, j.avisos) + bloqueIdioma(j.idioma) + bloqueCobertura(j.cobertura);
   } else if (j.modo === 'traducir') {
-    h += `<section class="tarjeta"><h3>CV traducido</h3><p>Tu CV está en <b>${esc(j.idioma.nombre.toLowerCase())}</b>.</p>`;
+    h += `<section class="tarjeta"><h3>${TH('res.traducido')}</h3><p>${TH('res.traducido_a', { idioma: T(`idioma_cv.${j.idioma.cv}`) })}</p>`;
     h += bloqueControl(j);
-    if (j.cambios.length) h += `<h3>Decisiones de traducción para revisar</h3>${lista(j.cambios)}`;
-    if (j.consejos.length) h += `<h3>Consejos</h3>${lista(j.consejos)}`;
+    if (j.cambios.length) h += `<h3>${TH('res.decisiones')}</h3>${lista(j.cambios)}`;
+    if (j.consejos.length) h += `<h3>${TH('res.consejos')}</h3>${lista(j.consejos)}`;
     h += '</section>' + bloqueCambios(j) + bloqueArchivos(j);
   } else if (j.modo === 'regenerar') {
-    h += '<section class="tarjeta"><h3>Versión corregida</h3><div class="bien">Rehice todos los archivos con tus cambios. Tu CV maestro no se tocó.</div></section>' + bloqueArchivos(j);
+    h += '<section class="tarjeta"><h3>' + TH('res.corregida') + '</h3><div class="bien">' + TH('res.corregida_bien') + '</div></section>' + bloqueArchivos(j);
   } else if (j.modo === 'ordenar') {
-    h += `<section class="tarjeta"><h3>CV ordenado con Claude</h3><p>Ya está en el editor. <b>Todavía no se guardó</b>: revisalo y tocá Guardar.</p>`;
+    h += `<section class="tarjeta"><h3>${TH('res.ordenado')}</h3><p>${TH('res.ordenado_ayuda')}</p>`;
     h += j.sospechosos.length
-      ? `<div class="peligro"><b>Estos términos no están en el archivo que subiste.</b> Si alguno no corresponde, borralo antes de guardar.${lista(j.sospechosos)}</div>`
-      : '<div class="bien">Todo sale del archivo que subiste.</div>';
+      ? `<div class="peligro">${TH('res.ajenos')}${lista(j.sospechosos)}</div>`
+      : '<div class="bien">' + TH('res.sin_ajenos') + '</div>';
     h += j.perdidas.length
-      ? `<div class="aviso"><b>Estas palabras del archivo no quedaron en el CV.</b> Fijate si falta algo.${lista(j.perdidas)}</div>`
-      : '<div class="bien">Está todo el texto del archivo.</div>';
-    if (j.cambios.length) h += `<h3>Para revisar</h3>${lista(j.cambios)}`;
-    if (j.consejos.length) h += `<h3>Consejos</h3>${lista(j.consejos)}`;
+      ? `<div class="aviso">${TH('res.perdidas')}${lista(j.perdidas)}</div>`
+      : '<div class="bien">' + TH('res.sin_perdidas') + '</div>';
+    if (j.cambios.length) h += `<h3>${TH('res.para_revisar')}</h3>${lista(j.cambios)}`;
+    if (j.consejos.length) h += `<h3>${TH('res.consejos')}</h3>${lista(j.consejos)}`;
     h += '</section>' + bloqueArchivos(j);
   } else if (j.modo === 'adaptar') {
-    h += `<section class="tarjeta"><h3>Revisar antes de mandar</h3>${j.idioma ? `<p>CV en <b>${esc(j.idioma.nombre.toLowerCase())}</b>${j.idioma.elegido === 'auto' ? ', el idioma del aviso' : ''}.</p>` : ''}` + bloqueControl(j);
-    if (j.cubiertas.length) h += `<h3>Palabras del aviso que cubrís</h3><div class="chips">${j.cubiertas.map(c => `<span class="chip si">${esc(c)}</span>`).join('')}</div>`;
-    if (j.faltantes.length) h += `<h3>Lo que pide y no tenés (no se agregó)</h3><div class="chips">${j.faltantes.map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div>`;
-    if (j.consejos.length) h += `<h3>Consejos</h3>${lista(j.consejos)}`;
+    h += `<section class="tarjeta"><h3>${TH('res.revisar')}</h3>${j.idioma ? `<p>${TH(j.idioma.elegido === 'auto' ? 'res.idioma_aviso' : 'res.idioma', { idioma: T(`idioma_cv.${j.idioma.cv}`) })}</p>` : ''}` + bloqueControl(j);
+    if (j.cubiertas.length) h += `<h3>${TH('res.cubiertas')}</h3><div class="chips">${j.cubiertas.map(c => `<span class="chip si">${esc(c)}</span>`).join('')}</div>`;
+    if (j.faltantes.length) h += `<h3>${TH('res.faltantes')}</h3><div class="chips">${j.faltantes.map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div>`;
+    if (j.consejos.length) h += `<h3>${TH('res.consejos')}</h3>${lista(j.consejos)}`;
     h += '</section>';
     h += bloqueCambios(j);
     h += bloqueArchivos(j);
-    h += `<section class="tarjeta"><h3>¿La mandaste?</h3><div class="acciones" style="margin-top:0"><button type="button" class="boton sec" data-enviada="${esc(j.carpeta)}">Ya la mandé</button>
-      <span class="ayuda">Queda anotada con la fecha de hoy en <a href="#postulaciones">Mis postulaciones</a>.</span></div></section>`;
+    h += `<section class="tarjeta"><h3>${TH('res.mandaste')}</h3><div class="acciones" style="margin-top:0"><button type="button" class="boton sec" data-enviada="${esc(j.carpeta)}">${TH('res.ya_mande')}</button>
+      <span class="ayuda">${TH('res.mandaste_ayuda')}</span></div></section>`;
     h += bloqueCobertura(j.cobertura);
     h += bloqueAts(j.ats, j.oferta, j.avisos);
   } else {
-    h += `<section class="tarjeta"><h3>CV convertido</h3><p><b>${esc(j.nombre)}</b>: el contenido no se modificó.</p>
+    h += `<section class="tarjeta"><h3>${TH('res.convertido')}</h3><p>${TH('res.convertido_ayuda', { nombre: j.nombre })}</p>
       <div class="chips">${j.secciones.map(s => `<span class="chip">${esc(s.titulo)} (${s.elementos})</span>`).join('')}</div></section>`;
     h += bloqueArchivos(j);
   }
@@ -1197,9 +1231,11 @@ function mostrarResultado(j, m = modo) {
 // el formulario: adaptar es siempre un clic en esta página. La clave local no sale de acá.
 // En Chromium el ID sale de la clave pública del manifest y es el mismo en todas las PC. Firefox usa uno distinto en cada instalación.
 const EXTENSION_ID = 'pppfdlilmifgiibjcgmlfcdenkmpbkmc';
-const EXTENSION_ACTUAL = '1.2.0';
+const EXTENSION_ACTUAL = '1.3.0';
 const esExtension = origen => origen === `chrome-extension://${EXTENSION_ID}` || /^moz-extension:\/\/[0-9a-f-]{36}$/.test(origen);
 const versionMenor = (a, b) => { const [x, y] = [a, b].map(v => String(v).split('.').map(Number)); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); return false; };
+let origenPanel = '';  // para avisarle el idioma si cambia
+const avisarIdioma = () => window.parent.postMessage({ tipo: 'cv-lista', api: 1, idioma: T.idioma }, origenPanel);
 let enEspera = null;   // oferta que llegó mientras se adaptaba otra
 
 window.addEventListener('message', ev => {
@@ -1209,17 +1245,17 @@ window.addEventListener('message', ev => {
     if (!enPanel) {
       enPanel = true;
       raiz.classList.add('panel');
-      if (versionMenor(d.version, EXTENSION_ACTUAL)) panelAviso('version', /^moz/.test(ev.origin)
-        ? 'Hay una versión nueva de la extensión. Firefox la instala solo en el día. Para tenerla ahora: about:addons, el engranaje y "Buscar actualizaciones".' : 'Hay una versión nueva de la extensión: se actualiza sola cuando cierres este panel. Si sigue apareciendo este aviso, entrá a las extensiones de tu navegador y tocá "Recargar" en CV para postulaciones.');
+      if (versionMenor(d.version, EXTENSION_ACTUAL)) panelAviso('version', T(/^moz/.test(ev.origin) ? 'panel.version_firefox' : 'panel.version'));
       irA('adaptar');
     }
-    ev.source.postMessage({ tipo: 'cv-lista', api: 1 }, ev.origin);
+    origenPanel = ev.origin;
+    avisarIdioma();
   } else if (d.tipo === 'cv-oferta' && enPanel) {
     const o = d.oferta || {};
     const t = (v, max) => String(v || '').slice(0, max);
     const oferta = { url: /^https?:\/\//i.test(o.url) ? t(o.url, 2000) : '', puesto: t(o.puesto, 120), empresa: t(o.empresa, 120), texto: t(o.texto, 15000),
       senales: Array.isArray(o.senales) ? o.senales.slice(0, 100) : [], revisar: !!o.revisar };
-    if (ocupado.adaptar) { enEspera = oferta; panelAviso('espera', 'Leí otra oferta. Te la dejo lista para cuando termine con esta.'); } else cargarOferta(oferta);
+    if (ocupado.adaptar) { enEspera = oferta; panelAviso('espera', T('panel.espera')); } else cargarOferta(oferta);
   }
 });
 
@@ -1231,7 +1267,7 @@ function panelAviso(id, texto, boton) {
 // La oferta nueva no entra sola: taparía el resultado que acaba de salir
 function avisarEnEspera() {
   if (!enEspera) return;
-  panelAviso('espera', `Mientras tanto leíste otra oferta${enEspera.puesto ? `: ${enEspera.puesto}` : ''}.`, 'Cargarla');
+  panelAviso('espera', T(enEspera.puesto ? 'panel.otra_puesto' : 'panel.otra', { puesto: enEspera.puesto }), T('panel.cargarla'));
   $('panel-espera').querySelector('button').addEventListener('click', () => { const o = enEspera; enEspera = null; cargarOferta(o); });
 }
 $('panel-volver').addEventListener('click', () => irA('adaptar'));
@@ -1245,35 +1281,40 @@ async function cargarOferta(o) {
   avisarArchivo();
   salida('adaptar').querySelector('.peligro').hidden = true;
   salida('adaptar').querySelector('.resultado').hidden = true;
-  panelAviso('revisar', o.revisar ? 'Fijate que el texto sea el de la oferta que querés. Si no, seleccionalo en la página y tocá el ícono de nuevo.' : !o.puesto || !o.empresa ? 'Completá el puesto y la empresa si están vacíos.' : '');
+  panelAviso('revisar', o.revisar ? T('panel.revisar') : !o.puesto || !o.empresa ? T('panel.completar') : '');
   window.scrollTo(0, 0);
   // Qué ATS usa y cuántas palabras del aviso tenés: no usa Claude
   const n = ++lectura;
-  panelAviso('ats', 'Detectando el ATS...');
+  panelAviso('ats', T('panel.detectando'));
   const datos = new FormData();
   for (const [k, v] of Object.entries({ modo: 'detectar', url: o.url, aviso: o.texto, puesto: o.puesto, empresa: o.empresa, desde: 'extension', senales: JSON.stringify(o.senales) })) datos.append(k, v);
   let texto = '';
   try {
     const j = await pedir(datos);
-    texto = `${j.ats.tipo === 'ninguno' ? 'ATS no identificado' : `${j.ats.tipo === 'portal' ? 'Portal' : 'ATS'}: ${j.ats.nombre}`}.${j.cobertura && j.cobertura.total ? ` Tu CV tiene ${j.cobertura.tenes} de las ${j.cobertura.total} palabras clave del aviso.` : ''}`;
-  } catch (err) { texto = `No pude detectar el ATS: ${err.message}`; }
+    texto = [T(`panel.ats_${j.ats.tipo}`, { nombre: j.ats.nombre }), j.cobertura && j.cobertura.total ? T('panel.cobertura', { a: j.cobertura.tenes, b: j.cobertura.total }) : ''].filter(Boolean).join(' ');
+  } catch (err) { texto = T('panel.error_ats', { motivo: err.message }); }
   if (n === lectura) panelAviso('ats', texto);
 }
 
 // ===================== Editor del CV maestro =====================
 const TIPOS = {
-  experiencia: { nombre: 'Experiencia', nuevo: () => ({ empresa: '', puesto: '', desde: '', hasta: '', vinetas: [''] }), agregar: '+ Agregar trabajo' },
-  proyectos: { nombre: 'Proyectos', nuevo: () => ({ nombre: '', contexto: '', tecnologias: '', vinetas: [''] }), agregar: '+ Agregar proyecto' },
-  educacion: { nombre: 'Educación', nuevo: () => ({ institucion: '', titulo: '', fechas: '' }), agregar: '+ Agregar estudio' },
-  lista: { nombre: 'Lista', nuevo: () => ({ categoria: '', texto: '' }), agregar: '+ Agregar línea' },
-  texto: { nombre: 'Texto', nuevo: () => '', agregar: '+ Agregar párrafo' },
-  libre: { nombre: 'Texto libre (Markdown)' },
+  experiencia: { nuevo: () => ({ empresa: '', puesto: '', desde: '', hasta: '', vinetas: [''] }) },
+  proyectos: { nuevo: () => ({ nombre: '', contexto: '', tecnologias: '', vinetas: [''] }) },
+  educacion: { nuevo: () => ({ institucion: '', titulo: '', fechas: '' }) },
+  lista: { nuevo: () => ({ categoria: '', texto: '' }) },
+  texto: { nuevo: () => '' },
+  libre: {},
 };
 // Plantillas para "Agregar sección": títulos estándar que reconocen los ATS
-const PLANTILLAS = [
+const PLANTILLAS = { es: [
   ['PERFIL PROFESIONAL', 'texto'], ['EXPERIENCIA LABORAL', 'experiencia'], ['PROYECTOS', 'proyectos'], ['EDUCACIÓN', 'educacion'],
   ['HABILIDADES TÉCNICAS', 'lista'], ['CURSOS Y CERTIFICACIONES', 'lista'], ['IDIOMAS', 'lista'], ['VOLUNTARIADO', 'proyectos'], ['OTRA SECCIÓN', 'lista'],
-];
+], en: [
+  ['PROFESSIONAL SUMMARY', 'texto'], ['WORK EXPERIENCE', 'experiencia'], ['PROJECTS', 'proyectos'], ['EDUCATION', 'educacion'],
+  ['TECHNICAL SKILLS', 'lista'], ['COURSES AND CERTIFICATIONS', 'lista'], ['LANGUAGES', 'lista'], ['VOLUNTEERING', 'proyectos'], ['OTHER SECTION', 'lista'],
+] };
+// Van en el idioma del CV, no en el de la página
+const plantillas = () => PLANTILLAS[ed.modelo.secciones.some(s => /EXPERIENCE|EDUCATION|SKILLS|SUMMARY|PROJECTS/i.test(s.titulo)) ? 'en' : 'es'];
 const ed = { modelo: null, guardado: '', cargado: false, cargando: false, vista: 'formulario', ocupado: false };
 const mdActual = () => ModeloCv.modeloAMd(ed.modelo);
 const hayCambios = () => ed.cargado && mdActual() !== ed.guardado;
@@ -1294,7 +1335,7 @@ function corregirVersion(j) {
   window.scrollTo(0, 0);
 }
 function volverAlMaestro() {
-  if (hayCambios() && !confirm('No rehiciste los archivos con estos cambios. ¿Salir igual?')) return;
+  if (hayCambios() && !confirm(T('version.salir_confirmar'))) return;
   const m = ed.maestro;
   corrigiendo = false;
   mostrarSeccion('mi-cv');
@@ -1308,7 +1349,7 @@ function volverAlMaestro() {
 // Dónde está en el formulario una línea del CV adaptado: { ruta, valor } para poder devolverle el texto original
 function buscarLinea(c) {
   const m = ed.modelo;
-  if (c.donde === 'Titular') return m.titular === c.adaptado ? { ruta: 'titular', valor: c.fuente } : null;
+  if (c.tipo === 'titular') return m.titular === c.adaptado ? { ruta: 'titular', valor: c.fuente } : null;
   for (const [i, s] of m.secciones.entries()) for (const [k, it] of (s.items || []).entries()) {
     const base = `secciones.${i}.items.${k}`;
     if (typeof it === 'string') { if (it === c.adaptado) return { ruta: base, valor: c.fuente }; continue; }
@@ -1326,12 +1367,12 @@ function dibujarVersion() {
   const c = j.control;
   const reescritas = c.mismoIdioma ? c.cambios.map((x, n) => ({ ...x, n })).filter(x => x.estado === 'reescrita') : [];
   const rojas = c.alertas.filter(a => a.nivel === 'rojo');
-  $('editor-aviso').innerHTML = `<div class="aviso"><b>Estás corrigiendo un CV adaptado${j.oferta && j.oferta.titulo ? ` (${esc(j.oferta.titulo)})` : ''}, no tu CV maestro.</b>
-      Lo que cambies acá queda solo en esta versión. <button type="button" class="quitar" id="version-salir">Volver a mi CV</button></div>`
-    + (rojas.length ? `<div class="peligro"><b>Lo que el control marcó en la versión de Claude:</b>${lista(rojas.map(a => `${a.donde}: ${a.motivos.map(x => x.texto).join('. ')}`))}</div>` : '')
-    + (reescritas.length ? `<details><summary>Líneas reescritas (${reescritas.length}): podés volver al texto de tu CV</summary>${reescritas.map(x =>
-      `<div class="alerta neutra"><b>${esc(x.donde)}</b><p>${esc(x.adaptado)}</p><p class="ayuda">Tu CV: ${esc(x.fuente)}</p>
-       <button type="button" class="ed-mini" data-volver="${x.n}">Volver al original</button></div>`).join('')}</details>` : '');
+  $('editor-aviso').innerHTML = `<div class="aviso">${j.oferta && j.oferta.titulo ? TH('version.aviso_puesto', { puesto: j.oferta.titulo }) : TH('version.aviso')}
+      <button type="button" class="quitar" id="version-salir">${TH('version.volver')}</button></div>`
+    + (rojas.length ? `<div class="peligro">${TH('version.rojas')}${lista(rojas.map(a => `${a.donde}: ${a.motivos.map(x => x.texto).join('. ')}`))}</div>` : '')
+    + (reescritas.length ? `<details><summary>${TH('version.reescritas', { n: reescritas.length })}</summary>${reescritas.map(x =>
+      `<div class="alerta neutra"><b>${esc(x.donde)}</b><p>${esc(x.adaptado)}</p><p class="ayuda">${TH('version.tu_cv', { texto: x.fuente })}</p>
+       <button type="button" class="ed-mini" data-volver="${x.n}">${TH('version.original')}</button></div>`).join('')}</details>` : '');
   dibujarEditor();
 }
 $('editor-aviso').addEventListener('click', e => {
@@ -1341,7 +1382,7 @@ $('editor-aviso').addEventListener('click', e => {
   const lugar = buscarLinea(ed.version.control.cambios[n]);
   if (lugar) { escribirRuta(lugar.ruta, lugar.valor); if (ed.vista === 'markdown') $('markdown').value = mdActual(); dibujarEditor(); }
   e.target.disabled = true;
-  e.target.textContent = lugar ? 'Listo: volvió al original' : 'Ya la habías cambiado: editala en el formulario';
+  e.target.textContent = T(lugar ? 'version.listo' : 'version.ya_cambiada');
 });
 document.addEventListener('click', e => { if (e.target.closest('[data-corregir]') && ultimo) corregirVersion(ultimo); });
 
@@ -1349,11 +1390,11 @@ async function regenerar() {
   const j = ed.version;
   const s = salida('mi-cv');
   s.querySelector('.peligro').hidden = true;
-  const problemas = ModeloCv.problemas(ed.modelo);
-  if (problemas.length) return mostrarError(`Antes de rehacer los archivos, completá esto: ${problemas.join(' ')}`, 'mi-cv');
+  const problemas = ModeloCv.problemas(ed.modelo, T);
+  if (problemas.length) return mostrarError(T('version.completa', { problemas: problemas.join(' ') }), 'mi-cv');
   ed.ocupado = true;
   actualizarEstadoEditor();
-  $('editor-estado').textContent = 'Rehaciendo los archivos...';
+  $('editor-estado').textContent = T('version.rehaciendo');
   try {
     const md = mdActual();
     const datos = new FormData();
@@ -1364,7 +1405,7 @@ async function regenerar() {
     ed.guardado = md;
     mostrarResultado(r, 'mi-cv');
   } catch (err) {
-    mostrarError(`No pude rehacer los archivos: ${err.message}. Si tenés el PDF o el Word abierto, cerralo y probá de nuevo.`, 'mi-cv');
+    mostrarError(T('version.error', { motivo: err.message }), 'mi-cv');
   } finally {
     ed.ocupado = false;
     actualizarEstadoEditor();
@@ -1374,20 +1415,20 @@ async function regenerar() {
 async function abrirEditor() {
   if (ed.cargado || ed.cargando) return actualizarEstadoEditor();
   ed.cargando = true;
-  $('editor-form').innerHTML = '<p class="ayuda">Cargando tu CV...</p>';
+  $('editor-form').innerHTML = '<p class="ayuda">' + TH('editor.cargando') + '</p>';
   try {
     const r = await fetch(api('maestro'));
     const j = await r.json();
-    if (!j.ok) throw new Error(j.message || 'no pude leer el CV');
+    if (!j.ok) throw new Error(j.message || T('error.cv'));
     ed.modelo = ModeloCv.mdAModelo(j.md);
     ed.guardado = j.existe ? mdActual() : '';
     ed.cargado = true;
     $('editor-aviso').innerHTML = j.existe && !j.ejemplo ? ''
-      : '<div class="aviso">Este es el <b>CV de ejemplo</b>, no el tuyo. Tocá <b>Importar CV</b> para cargarlo desde un PDF o un Word, o cambiá los datos acá, y guardá. Hasta entonces no se puede adaptar.</div>';
+      : '<div class="aviso">' + TH('editor.ejemplo') + '</div>';
     dibujarEditor();
   } catch (err) {
     $('editor-form').innerHTML = '';
-    mostrarError(`No pude abrir tu CV: ${err.message}. ${AYUDA_ERROR}`, 'mi-cv');
+    mostrarError(T('editor.error_abrir', { motivo: err.message, ayuda: ayudaError() }), 'mi-cv');
   } finally {
     ed.cargando = false;
   }
@@ -1403,35 +1444,35 @@ function escribirRuta(ruta, valor) {
 const campo = (ruta, etiqueta, ph = '', ancho = false) =>
   `<div class="ed-campo${ancho ? ' ancho' : ''}"><label>${esc(etiqueta)}</label><input type="text" data-ruta="${ruta}" value="${esc(leerRuta(ruta))}" placeholder="${esc(ph)}"></div>`;
 const botones = (ruta, conMover = true) =>
-  (conMover ? `<button type="button" class="ed-mini" data-accion="subir" data-ruta="${ruta}" title="Subir">↑</button><button type="button" class="ed-mini" data-accion="bajar" data-ruta="${ruta}" title="Bajar">↓</button>` : '')
-  + `<button type="button" class="ed-mini borrar" data-accion="borrar" data-ruta="${ruta}" title="Borrar">✕</button>`;
+  (conMover ? `<button type="button" class="ed-mini" data-accion="subir" data-ruta="${ruta}" title="${TH('editor.subir')}">↑</button><button type="button" class="ed-mini" data-accion="bajar" data-ruta="${ruta}" title="${TH('editor.bajar')}">↓</button>` : '')
+  + `<button type="button" class="ed-mini borrar" data-accion="borrar" data-ruta="${ruta}" title="${TH('editor.borrar')}">✕</button>`;
 const filaTexto = (ruta, ph, area = false) => `<div class="ed-fila">${area
   ? `<textarea data-ruta="${ruta}" placeholder="${esc(ph)}" rows="2">${esc(leerRuta(ruta))}</textarea>`
   : `<input type="text" data-ruta="${ruta}" value="${esc(leerRuta(ruta))}" placeholder="${esc(ph)}">`}${botones(ruta)}</div>`;
 
 function dibujarVinetas(ruta) {
   const v = leerRuta(ruta) || [];
-  return `<div class="ed-sub">Viñetas (logros y tareas; empezá con un verbo)</div>`
-    + v.map((_, k) => filaTexto(`${ruta}.${k}`, 'Ej: Desarrollé una API REST con ASP.NET Core', true)).join('')
-    + `<button type="button" class="ed-agregar" data-accion="agregar" data-ruta="${ruta}" data-que="vineta">+ Viñeta</button>`;
+  return `<div class="ed-sub">${TH('editor.vinetas')}</div>`
+    + v.map((_, k) => filaTexto(`${ruta}.${k}`, T('editor.vineta_ej'), true)).join('')
+    + `<button type="button" class="ed-agregar" data-accion="agregar" data-ruta="${ruta}" data-que="vineta">${TH('editor.agregar_vineta')}</button>`;
 }
 
 function dibujarItems(s, i) {
   const base = `secciones.${i}.items`;
   const it = s.items || [];
-  if (s.tipo === 'texto') return it.map((_, k) => filaTexto(`${base}.${k}`, 'Escribí un párrafo', true)).join('');
+  if (s.tipo === 'texto') return it.map((_, k) => filaTexto(`${base}.${k}`, T('editor.parrafo_ej'), true)).join('');
   if (s.tipo === 'lista') return it.map((_, k) => `<div class="ed-fila">
-      <input type="text" class="cat" data-ruta="${base}.${k}.categoria" value="${esc(it[k].categoria)}" placeholder="Categoría (opcional)">
-      <input type="text" data-ruta="${base}.${k}.texto" value="${esc(it[k].texto)}" placeholder="Ej: C#, TypeScript, SQL">${botones(`${base}.${k}`)}</div>`).join('');
+      <input type="text" class="cat" data-ruta="${base}.${k}.categoria" value="${esc(it[k].categoria)}" placeholder="${TH('editor.categoria_ej')}">
+      <input type="text" data-ruta="${base}.${k}.texto" value="${esc(it[k].texto)}" placeholder="${TH('editor.lista_ej')}">${botones(`${base}.${k}`)}</div>`).join('');
   return it.map((_, k) => {
     const r = `${base}.${k}`;
     let h = `<div class="ed-entrada"><div class="ed-acciones-entrada">${botones(r)}</div><div class="ed-grilla">`;
-    if (s.tipo === 'experiencia') h += campo(`${r}.empresa`, 'Empresa', 'Ej: Empresa S.A.') + campo(`${r}.puesto`, 'Puesto', 'Ej: Desarrollador Trainee')
-      + campo(`${r}.desde`, 'Desde', 'MM/AAAA') + campo(`${r}.hasta`, 'Hasta', 'MM/AAAA o Actualidad');
-    if (s.tipo === 'proyectos') h += campo(`${r}.nombre`, 'Nombre', 'Ej: Sistema de turnos') + campo(`${r}.contexto`, 'Contexto', 'Ej: Proyecto académico | 2025')
-      + campo(`${r}.tecnologias`, 'Tecnologías', 'Ej: C#, ASP.NET Core, SQL Server', true);
-    if (s.tipo === 'educacion') h += campo(`${r}.institucion`, 'Institución', 'Ej: Universidad X') + campo(`${r}.titulo`, 'Título', 'Ej: Analista en Sistemas')
-      + campo(`${r}.fechas`, 'Fechas', 'Ej: 03/2021 - 12/2025 o En curso', true);
+    if (s.tipo === 'experiencia') h += campo(`${r}.empresa`, T('editor.empresa'), T('editor.empresa_ej')) + campo(`${r}.puesto`, T('editor.puesto'), T('editor.puesto_ej'))
+      + campo(`${r}.desde`, T('editor.desde'), T('editor.fecha_ej')) + campo(`${r}.hasta`, T('editor.hasta'), T('editor.hasta_ej'));
+    if (s.tipo === 'proyectos') h += campo(`${r}.nombre`, T('editor.nombre'), T('editor.nombre_ej')) + campo(`${r}.contexto`, T('editor.contexto'), T('editor.contexto_ej'))
+      + campo(`${r}.tecnologias`, T('editor.tecnologias'), T('editor.tecnologias_ej'), true);
+    if (s.tipo === 'educacion') h += campo(`${r}.institucion`, T('editor.institucion'), T('editor.institucion_ej')) + campo(`${r}.titulo`, T('editor.titulo'), T('editor.titulo_ej'))
+      + campo(`${r}.fechas`, T('editor.fechas'), T('editor.fechas_ej'), true);
     h += '</div>';
     if (s.tipo !== 'educacion') h += dibujarVinetas(`${r}.vinetas`);
     return h + '</div>';
@@ -1440,37 +1481,37 @@ function dibujarItems(s, i) {
 
 function dibujarEditor() {
   const m = ed.modelo;
-  let h = `<div class="ed-sec"><div class="ed-cab"><b>Datos personales</b></div><div class="ed-grilla">
-      ${campo('nombre', 'Nombre completo', 'Ej: Juana Pérez', true)}
-      ${campo('titular', 'Titular', 'Ej: Desarrolladora de Software Jr. | Técnica en Programación', true)}</div>
-      <div class="ed-sub">Contacto (una línea cada uno: ciudad, teléfono, email, LinkedIn, GitHub)</div>
-      ${m.contacto.map((_, k) => filaTexto(`contacto.${k}`, 'Ej: (+54) 11 0000-0000 · tu@email.com · linkedin.com/in/tu-usuario')).join('')}
-      <button type="button" class="ed-agregar" data-accion="agregar" data-ruta="contacto">+ Línea de contacto</button></div>`;
+  let h = `<div class="ed-sec"><div class="ed-cab"><b>${TH('editor.datos')}</b></div><div class="ed-grilla">
+      ${campo('nombre', T('editor.nombre_completo'), T('editor.nombre_completo_ej'), true)}
+      ${campo('titular', T('editor.titular'), T('editor.titular_ej'), true)}</div>
+      <div class="ed-sub">${TH('editor.contacto')}</div>
+      ${m.contacto.map((_, k) => filaTexto(`contacto.${k}`, T('editor.contacto_ej'))).join('')}
+      <button type="button" class="ed-agregar" data-accion="agregar" data-ruta="contacto">${TH('editor.agregar_contacto')}</button></div>`;
   m.secciones.forEach((s, i) => {
     h += `<div class="ed-sec"><div class="ed-cab">
-        <input type="text" data-ruta="secciones.${i}.titulo" value="${esc(s.titulo)}" placeholder="TÍTULO DE LA SECCIÓN">
-        <span class="ed-tipo">${esc(TIPOS[s.tipo].nombre)}</span>${botones(`secciones.${i}`)}</div>`;
+        <input type="text" data-ruta="secciones.${i}.titulo" value="${esc(s.titulo)}" placeholder="${TH('editor.seccion_ej')}">
+        <span class="ed-tipo">${TH(`tipo.${s.tipo}`)}</span>${botones(`secciones.${i}`)}</div>`;
     if (s.tipo === 'libre') {
-      h += `<div class="aviso">Esta sección tiene un formato que el formulario no reconoce: editala como texto (Markdown).</div>
+      h += `<div class="aviso">${TH('editor.libre')}</div>
         <textarea data-ruta="secciones.${i}.md" rows="8" style="font-family:Consolas,monospace">${esc(s.md)}</textarea>`;
     } else {
-      h += dibujarItems(s, i) + `<button type="button" class="ed-agregar" data-accion="agregar" data-ruta="secciones.${i}.items">${TIPOS[s.tipo].agregar}</button>`;
+      h += dibujarItems(s, i) + `<button type="button" class="ed-agregar" data-accion="agregar" data-ruta="secciones.${i}.items">${TH(`tipo.${s.tipo}.agregar`)}</button>`;
     }
     h += '</div>';
   });
-  h += `<div class="ed-nueva"><select id="nueva-seccion">${PLANTILLAS.map(([t], k) => `<option value="${k}">${esc(t)}</option>`).join('')}</select>
-      <button type="button" class="ed-agregar" data-accion="nueva-seccion">+ Agregar sección</button></div>`;
-  if (!ed.version) h += `<div class="ed-sec"><div class="ed-cab"><b>Lo que NO tengo</b></div>
-      <p class="ayuda">No aparece en el CV. Le dice a la IA qué no agregar aunque la oferta lo pida (tecnologías que no usaste, años de experiencia que no tenés).</p>
-      ${m.noTengo.map((_, k) => filaTexto(`noTengo.${k}`, 'Ej: Java, Docker: no figuran en el CV.')).join('')}
-      <button type="button" class="ed-agregar" data-accion="agregar" data-ruta="noTengo">+ Agregar</button></div>`;
+  h += `<div class="ed-nueva"><select id="nueva-seccion">${plantillas().map(([t], k) => `<option value="${k}">${esc(t)}</option>`).join('')}</select>
+      <button type="button" class="ed-agregar" data-accion="nueva-seccion">${TH('editor.agregar_seccion')}</button></div>`;
+  if (!ed.version) h += `<div class="ed-sec"><div class="ed-cab"><b>${TH('editor.no_tengo')}</b></div>
+      <p class="ayuda">${TH('editor.no_tengo_ayuda')}</p>
+      ${m.noTengo.map((_, k) => filaTexto(`noTengo.${k}`, T('editor.no_tengo_ej'))).join('')}
+      <button type="button" class="ed-agregar" data-accion="agregar" data-ruta="noTengo">${TH('editor.agregar')}</button></div>`;
   $('editor-form').innerHTML = h;
   actualizarEstadoEditor();
 }
 
 function actualizarEstadoEditor() {
   const cambios = hayCambios();
-  $('editor-estado').innerHTML = !ed.cargado ? '' : cambios ? `<span class="sin-guardar">${ed.version ? 'Faltan rehacer los archivos' : 'Cambios sin guardar'}</span>` : ed.version ? 'Archivos al día' : 'Todo guardado';
+  $('editor-estado').innerHTML = !ed.cargado ? '' : cambios ? `<span class="sin-guardar">${TH(ed.version ? 'version.faltan' : 'editor.sin_guardar')}</span>` : TH(ed.version ? 'version.al_dia' : 'editor.todo_guardado');
   for (const id of ['editor-guardar', 'editor-pdf', 'editor-importar']) $(id).hidden = !!ed.version;
   $('editor-regenerar').hidden = !ed.version;
   $('editor-regenerar').disabled = !cambios || ed.ocupado;
@@ -1479,7 +1520,7 @@ function actualizarEstadoEditor() {
   $('editor-descartar').disabled = !cambios || ed.ocupado;
   const item = document.querySelector('.item[data-seccion="mi-cv"]');
   item.querySelector('.punto')?.remove();
-  if (cambios) item.firstChild.after(Object.assign(document.createElement('span'), { className: 'punto', title: 'Cambios sin guardar' }));
+  if (cambios) item.firstChild.after(Object.assign(document.createElement('span'), { className: 'punto', title: T('editor.sin_guardar') }));
 }
 
 $('editor-form').addEventListener('input', e => {
@@ -1493,7 +1534,7 @@ $('editor-form').addEventListener('click', e => {
   if (!b) return;
   const accion = b.dataset.accion;
   if (accion === 'nueva-seccion') {
-    const [titulo, tipo] = PLANTILLAS[Number($('nueva-seccion').value)];
+    const [titulo, tipo] = plantillas()[Number($('nueva-seccion').value)];
     ed.modelo.secciones.push({ titulo, tipo, items: [TIPOS[tipo].nuevo()] });
     dibujarEditor();
     $('editor-form').querySelectorAll('.ed-sec')[ed.modelo.secciones.length].scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1508,7 +1549,7 @@ $('editor-form').addEventListener('click', e => {
     const ks = ruta.split('.'); const k = Number(ks.pop()); const arr = leerRuta(ks.join('.'));
     if (accion === 'borrar') {
       const esSeccion = /^secciones\.\d+$/.test(ruta);
-      if (esSeccion && !confirm(`¿Borrar la sección "${arr[k].titulo}" con todo su contenido?`)) return;
+      if (esSeccion && !confirm(T('editor.borrar_seccion', { titulo: arr[k].titulo }))) return;
       arr.splice(k, 1);
     }
     if (accion === 'subir' && k > 0) [arr[k - 1], arr[k]] = [arr[k], arr[k - 1]];
@@ -1533,7 +1574,7 @@ document.querySelectorAll('.pestana').forEach(p => p.addEventListener('click', (
 $('markdown').addEventListener('input', () => { ed.modelo = ModeloCv.mdAModelo($('markdown').value); actualizarEstadoEditor(); });
 
 $('editor-descartar').addEventListener('click', () => {
-  if (!confirm('¿Descartar los cambios que no guardaste?')) return;
+  if (!confirm(T('editor.confirmar_descartar'))) return;
   if (ed.version) { ponerVista('formulario'); ed.modelo = ModeloCv.mdAModelo(ed.version.md); return dibujarVersion(); }
   ed.cargado = false;
   if (ed.vista === 'markdown') document.querySelector('.pestana[data-vista="formulario"]').click();
@@ -1544,29 +1585,29 @@ async function guardarCv(conPdf) {
   if (ed.version) return; // nunca guardar una versión adaptada como CV maestro
   const s = salida('mi-cv');
   s.querySelector('.peligro').hidden = true;
-  const problemas = ModeloCv.problemas(ed.modelo);
-  if (problemas.length) return mostrarError(`Antes de guardar, completá esto: ${problemas.join(' ')}`, 'mi-cv');
+  const problemas = ModeloCv.problemas(ed.modelo, T);
+  if (problemas.length) return mostrarError(T('editor.completa', { problemas: problemas.join(' ') }), 'mi-cv');
   ed.ocupado = true;
   actualizarEstadoEditor();
   try {
     if (hayCambios() || !ed.guardado) {
-      $('editor-estado').textContent = 'Guardando...';
+      $('editor-estado').textContent = T('comun.guardando');
       const datos = new FormData();
       datos.append('md', mdActual());
       const r = await fetch(api('maestro'), { method: 'POST', body: datos });
-      const j = await r.json().catch(() => ({ ok: false, message: `Error ${r.status}` }));
+      const j = await r.json().catch(() => ({ ok: false, message: T('error.http', { n: r.status }) }));
       if (!j.ok) throw new Error(j.message);
       ed.guardado = mdActual();
-      $('editor-aviso').innerHTML = `<div class="bien">Guardado.${j.respaldo ? ` La versión anterior quedó en <b>${esc(j.respaldo)}</b>.` : ''}</div>`;
+      $('editor-aviso').innerHTML = `<div class="bien">${j.respaldo ? TH('editor.guardado_respaldo', { archivo: j.respaldo }) : TH('editor.guardado')}</div>`;
     }
     if (conPdf) {
-      $('editor-estado').textContent = 'Generando el PDF y el DOCX...';
+      $('editor-estado').textContent = T('editor.generando');
       const datos = new FormData();
       datos.append('modo', 'convertir');
       mostrarResultado(await pedir(datos), 'mi-cv');
     }
   } catch (err) {
-    mostrarError(`No pude guardar: ${err.message}. ${AYUDA_ERROR}`, 'mi-cv');
+    mostrarError(T('editor.error_guardar', { motivo: err.message, ayuda: ayudaError() }), 'mi-cv');
   } finally {
     ed.ocupado = false;
     actualizarEstadoEditor();
@@ -1582,7 +1623,7 @@ function cargarEnEditor(md) {
   dibujarEditor();
 }
 $('editor-importar').addEventListener('click', () => {
-  if (hayCambios() && !confirm('Tenés cambios sin guardar. ¿Reemplazarlos por el CV que vas a importar?')) return;
+  if (hayCambios() && !confirm(T('importar.confirmar'))) return;
   $('importar-archivo').click();
 });
 $('importar-archivo').addEventListener('change', async () => {
@@ -1592,19 +1633,19 @@ $('importar-archivo').addEventListener('change', async () => {
   salida('mi-cv').querySelector('.peligro').hidden = true;
   ed.ocupado = true;
   actualizarEstadoEditor();
-  $('editor-estado').textContent = `Leyendo ${archivo.name}...`;
+  $('editor-estado').textContent = T('importar.leyendo', { archivo: archivo.name });
   try {
     const j = await importarArchivo(archivo);
     if (!ed.cargado) { ed.cargado = true; ed.guardado = ''; }
     ed.importado = { nombre: archivo.name, texto: j.texto };
     cargarEnEditor(j.md);
     const conIa = !esMarkdown(archivo);
-    $('editor-aviso').innerHTML = `<div class="aviso"><b>Importé ${esc(archivo.name)}.</b> Todavía no se guardó: revisalo y tocá Guardar.
+    $('editor-aviso').innerHTML = `<div class="aviso">${TH('importar.listo', { archivo: archivo.name })}
       ${j.avisos.length ? lista(j.avisos) : ''}
-      ${conIa ? `<p><button type="button" class="boton sec" id="editor-ordenar">Ordenar con Claude</button>
-      <span class="ayuda">Lo pasa a secciones sin agregar nada (tarda alrededor de un minuto; usa ${motorElegido() === 'api' ? 'la API key' : 'Claude Code'}).</span></p>` : ''}</div>`;
+      ${conIa ? `<p><button type="button" class="boton sec" id="editor-ordenar">${TH('importar.ordenar')}</button>
+      <span class="ayuda">${TH(motorElegido() === 'api' ? 'importar.ordenar_api' : 'importar.ordenar_claude_code')}</span></p>` : ''}</div>`;
   } catch (err) {
-    mostrarError(`No pude importar ${archivo.name}: ${err.message}`, 'mi-cv');
+    mostrarError(T('importar.error', { archivo: archivo.name, motivo: err.message }), 'mi-cv');
   } finally {
     ed.ocupado = false;
     actualizarEstadoEditor();
@@ -1620,14 +1661,14 @@ $('editor-aviso').addEventListener('click', async e => {
   actualizarEstadoEditor();
   e.target.disabled = true;
   const inicio = Date.now();
-  const reloj = setInterval(() => { $('editor-estado').textContent = `Ordenando con Claude... ${Math.round((Date.now() - inicio) / 1000)} s`; }, 500);
+  const reloj = setInterval(() => { $('editor-estado').textContent = `${T('importar.ordenando')} ${Math.round((Date.now() - inicio) / 1000)} s`; }, 500);
   try {
     const j = await pedir(datos);
     cargarEnEditor(j.md);
     mostrarResultado(j, 'mi-cv');
   } catch (err) {
     e.target.disabled = false;
-    mostrarError(`No pude ordenar el CV: ${err.message}. ${AYUDA_ERROR}`, 'mi-cv');
+    mostrarError(T('importar.error_ordenar', { motivo: err.message, ayuda: ayudaError() }), 'mi-cv');
   } finally {
     clearInterval(reloj);
     ed.ocupado = false;

@@ -104,14 +104,12 @@ const { validarCv, terminosAjenos } = (() => {
     ['a1', /\ba1\b/], ['a2', /\ba2\b/], ['b1', /\bb1\b/], ['b2', /\bb2\b/], ['c1', /\bc1\b/], ['c2', /\bc2\b/],
     ['nativo', /\bnativ[oae]\b|\bmother tongue\b|\blengua materna\b/], ['bilingue', /\bbiling(ue|ual)\b/], ['fluido', /\bfluid[oa]\b|\bfluent\b/],
     ['experto', /\bproficient\b|\bproficiency\b|\bprofesional\b|\bprofessional\b/], ['avanzado', /\bavanzad[oa]\b|\badvanced\b/],
-    ['intermedio alto', /\bintermedi[oa][ -]alt[oa]\b|\bupper[ -]intermediate\b/], ['intermedio', /\bintermedi[oa]\b(?![ -]alt)|(?<!upper[ -])\bintermediate\b/],
+    ['intermedio_alto', /\bintermedi[oa][ -]alt[oa]\b|\bupper[ -]intermediate\b/], ['intermedio', /\bintermedi[oa]\b(?![ -]alt)|(?<!upper[ -])\bintermediate\b/],
     ['basico', /\bbasic[oa]?\b|\belementary\b|\bbeginner\b|\binicial\b/], ['tecnico', /\btecnic[oa]\b|\btechnical\b/],
   ];
   // Lo que se puede decir en palabras a partir de un nivel del marco europeo (al revés no: "intermedio" no prueba un B2)
-  const EQUIVALE = { a1: ['basico'], a2: ['basico'], b1: ['intermedio'], b2: ['intermedio', 'intermedio alto'], c1: ['avanzado', 'fluido'], c2: ['avanzado', 'fluido', 'experto'] };
-  const TILDES = { espanol: 'español', ingles: 'inglés', portugues: 'portugués', frances: 'francés', aleman: 'alemán', japones: 'japonés',
-    bilingue: 'bilingüe', basico: 'básico', tecnico: 'técnico' };
-  const mostrar = x => TILDES[x] || (/^[abc][12]$/.test(x) ? x.toUpperCase() : x);
+  const EQUIVALE = { a1: ['basico'], a2: ['basico'], b1: ['intermedio'], b2: ['intermedio', 'intermedio_alto'], c1: ['avanzado', 'fluido'], c2: ['avanzado', 'fluido', 'experto'] };
+  const nivelVisible = (x, T) => (/^[abc][12]$/.test(x) ? x.toUpperCase() : T(`nivel.${x}`));
   function nivelesDe(textos) {
     const out = new Map();
     for (const t of textos) {
@@ -131,26 +129,25 @@ const { validarCv, terminosAjenos } = (() => {
 
   // ---------- Seniority, títulos y verbos de liderazgo ----------
   const SENIORITY = [
-    ['semi senior', /\b(ssr|semi[ -]?senior|mid[ -]?level)\b/, true], ['senior', /(?<!semi[ -]?)\b(senior|sr)\b/, true],
-    ['líder', /\b(lider|lideresa|leader|tech lead|team lead)\b/, true], ['jefe o gerente', /\b(jef[ea]|gerente|manager|head of)\b/, true],
+    ['semi_senior', /\b(ssr|semi[ -]?senior|mid[ -]?level)\b/, true], ['senior', /(?<!semi[ -]?)\b(senior|sr)\b/, true],
+    ['lider', /\b(lider|lideresa|leader|tech lead|team lead)\b/, true], ['jefe', /\b(jef[ea]|gerente|manager|head of)\b/, true],
     ['experto', /\b(expert[oa]?|especialista|specialist)\b/, true], ['arquitecto', /\b(arquitect[oa]|architect)\b/, false],
     ['principal', /\b(principal|staff|lead)\b/, false],
   ]; // el tercer valor dice si también se mira en el perfil: "mi objetivo principal" no es un cargo
   const TITULOS = [
     ['licenciatura', /\blicenciad[oa]\b|\blicenciatura\b|\bbachelor/], ['posgrado', /\bmagister\b|\bmaestria\b|\bmaster'?s\b|\bmba\b|\bposgrado\b|\bpostgraduate\b/],
-    ['doctorado', /\bdoctorado\b|\bphd\b|\bph\.d/], ['ingeniería', /\bingenier[oa] en\b|\bingenieria en\b|\bengineering (degree|student)\b|\bdegree in [a-z ]*engineering\b/],
+    ['doctorado', /\bdoctorado\b|\bphd\b|\bph\.d/], ['ingenieria', /\bingenier[oa] en\b|\bingenieria en\b|\bengineering (degree|student)\b|\bdegree in [a-z ]*engineering\b/],
   ];
   const EN_CURSO = /\ben curso\b|\ben tramite\b|\bestudiante\b|\bactualidad\b|\bpresente\b|\bin progress\b|\bongoing\b|\bpending\b|\bexpected\b|\bstudent\b|\bpresent\b|\bcurrent/;
   const VERBOS = [
     ['liderar', /\blider\w*|\bencabe[zc]\w+|\bdirig\w+|\bled\b|\bleading\b|\bleadership\b|\bheaded\b|\bspearheaded\b/],
-    ['coordinar', /\bcoordin\w+/], ['estar a cargo', /\ba cargo\b|\bresponsable\b|\bresponsible for\b|\bin charge\b|\bowned\b|\bownership\b/],
-    ['capacitar', /\bcapacit\w+|\bmentor\w*|\bcoach\w*|\btrained\b|\bentren[eoa]\w*/], ['arquitecturar o diseñar', /\barquitect\w+|\barchitect\w*|\bdisen\w+|\bdesign\w*/],
+    ['coordinar', /\bcoordin\w+/], ['a_cargo', /\ba cargo\b|\bresponsable\b|\bresponsible for\b|\bin charge\b|\bowned\b|\bownership\b/],
+    ['capacitar', /\bcapacit\w+|\bmentor\w*|\bcoach\w*|\btrained\b|\bentren[eoa]\w*/], ['disenar', /\barquitect\w+|\barchitect\w*|\bdisen\w+|\bdesign\w*/],
   ];
 
   // ---------- Partes del CV ----------
   const TIPOS = new Set(['p', 'kv', 'job', 'proj', 'edu', 'b']);
   const ENTRADA = new Set(['job', 'proj', 'edu']);
-  const NOMBRE_TIPO = { job: 'Trabajo', edu: 'Estudio', proj: 'Proyecto' };
   const esCursos = t => /CURSO|CERTIFIC|COURSE/i.test(t);
   // Cada job/proj/edu con sus viñetas es una entrada; el resto son ítems sueltos
   function partes(cv) {
@@ -218,9 +215,10 @@ const { validarCv, terminosAjenos } = (() => {
   }
 
   // cv: el que devolvió la IA. cvBase y fuenteTexto: el CV fuente. noTengo: lista del bloque NO_TENGO.
+  // T: textos en el idioma de la página (scripts/textos.js).
   // oferta: puesto y empresa del aviso, para distinguir "lo sacó del aviso" de "lo inventó".
   // Devuelve { cv, alertas, corregidos, sacados, omitidos, sospechosos, rojas, amarillas, cambios, mismoIdioma }
-  function validarCv({ cv, cvBase, fuenteTexto, oferta = '', noTengo = [], lang = 'es', langFuente = 'es', modo = 'adaptar', terminosEn, textoDeCv }) {
+  function validarCv({ cv, cvBase, fuenteTexto, oferta = '', noTengo = [], lang = 'es', langFuente = 'es', modo = 'adaptar', terminosEn, textoDeCv, T }) {
     const mismoIdioma = lang === langFuente;
     const completar = it => { const n = { job: 4, edu: 4, proj: 3, kv: 3 }[it[0]] || 2; const r = it.slice(0, n).map(x => String(x == null ? '' : x)); while (r.length < n) r.push(''); return r; };
     const nuevo = { ...cv, headline: String(cv.headline || ''), sections: cv.sections.map(([t, items]) => [String(t),
@@ -238,7 +236,7 @@ const { validarCv, terminosAjenos } = (() => {
     const aSacar = new Set();
     for (const e of N.entradas) {
       if (pares.has(e)) continue;
-      sacados.push({ tipo: NOMBRE_TIPO[e.tipo], texto: textoEntrada(e) });
+      sacados.push({ tipo: T(`entrada.${e.tipo}`), texto: textoEntrada(e) });
       aSacar.add(e.item);
       e.hijos.forEach(h => aSacar.add(h));
     }
@@ -248,7 +246,7 @@ const { validarCv, terminosAjenos } = (() => {
     // 2) Entradas del CV fuente que no quedaron
     for (const f of faltan) {
       const nivel = f.tipo === 'proj' && modo === 'adaptar' ? 'amarillo' : 'rojo';
-      omitidos.push({ nivel, tipo: NOMBRE_TIPO[f.tipo], texto: rotulo(f) });
+      omitidos.push({ nivel, tipo: T(`entrada.${f.tipo}`), texto: rotulo(f) });
     }
 
     // 3) Datos que la IA no puede cambiar: vuelven a los del CV fuente
@@ -258,9 +256,9 @@ const { validarCv, terminosAjenos } = (() => {
       e.item[i] = valor;
       // Pasar "(en curso)" de la fecha al título no cambia nada: solo se avisa si había algo que tu CV no dice en esa entrada
       const propias = new Set(palabras(textoFuente));
-      const igual = campo === 'Fechas' ? (habia.match(/\d+/g) || []).join() === (valor.match(/\d+/g) || []).join() && ACTUAL.test(norm(habia)) === ACTUAL.test(norm(valor))
+      const igual = campo === 'fechas' ? (habia.match(/\d+/g) || []).join() === (valor.match(/\d+/g) || []).join() && ACTUAL.test(norm(habia)) === ACTUAL.test(norm(valor))
         : palabras(habia).every(w => propias.has(w));
-      if (habia && !igual) corregidos.push({ entrada: rotulo(e), campo, habia: habia || '(vacío)', quedo: valor || '(vacío)' });
+      if (habia && !igual) corregidos.push({ entrada: rotulo(e), campo: T(`campo.${campo}`), habia: habia || T('control.vacio'), quedo: valor || T('control.vacio') });
     };
     for (const [e, f] of pares) {
       if (e.tipo === 'proj') {
@@ -269,14 +267,14 @@ const { validarCv, terminosAjenos } = (() => {
           const habia = e.item[1].split(' | ')[0];
           const nombre = f.item[1].split(' | ')[0];
           e.item[1] = [nombre, ...resto].join(' | ');
-          if (palabras(habia).join(' ') !== palabras(nombre).join(' ')) corregidos.push({ entrada: nombre, campo: 'Nombre del proyecto', habia, quedo: nombre });
-          reponer(e, 2, f.item[2], 'Contexto', textoItem(f.item));
+          if (palabras(habia).join(' ') !== palabras(nombre).join(' ')) corregidos.push({ entrada: nombre, campo: T('campo.proyecto'), habia, quedo: nombre });
+          reponer(e, 2, f.item[2], 'contexto', textoItem(f.item));
         }
         continue;
       }
-      if (mismoIdioma) reponer(e, 1, f.item[1], e.tipo === 'job' ? 'Puesto' : 'Título', textoItem(f.item));
-      reponer(e, 2, f.item[2], e.tipo === 'job' ? 'Empresa' : 'Institución', textoItem(f.item));
-      reponer(e, 3, hoy(f.item[3]), 'Fechas', textoItem(f.item));
+      if (mismoIdioma) reponer(e, 1, f.item[1], e.tipo === 'job' ? 'puesto' : 'titulo', textoItem(f.item));
+      reponer(e, 2, f.item[2], e.tipo === 'job' ? 'empresa' : 'institucion', textoItem(f.item));
+      reponer(e, 3, hoy(f.item[3]), 'fechas', textoItem(f.item));
     }
 
     // 4) Lo que hay que mirar a mano: una sola alerta por entrada, con todos los motivos y el texto fuente
@@ -309,42 +307,42 @@ const { validarCv, terminosAjenos } = (() => {
       const suave = x => !x.fuerte && (titular || tienePalabra(ofertaNorm, x.palabra));
       const ajenos = encontrados.filter(x => !suave(x)).map(x => x.palabra);
       const suaves = encontrados.filter(suave).map(x => x.palabra);
-      if (suaves.length) amarillo('del_aviso', `Sale del aviso, no de tu CV: ${suaves.join(', ')}`);
+      if (suaves.length) amarillo('del_aviso', T('control.del_aviso', { palabras: suaves.join(', ') }));
       for (const w of vedadas) if (tienePalabra(n, w) && !ajenos.some(x => norm(x) === norm(w))) ajenos.push(w);
       if (ajenos.length) {
-        rojo('termino', `No está en tu CV: ${ajenos.join(', ')}`);
+        rojo('termino', T('control.no_esta', { palabras: ajenos.join(', ') }));
         for (const w of ajenos) if (!sospechosos.some(x => norm(x) === norm(w))) sospechosos.push(w);
       }
 
       const anios = aniosDe(texto, lang).filter(a => !aniosCv.has(a.valor));
-      if (anios.length) rojo('anios', `Tu CV no dice "${anios.map(a => a.texto).join('", "')}"`);
+      if (anios.length) rojo('anios', T('control.no_dice', { palabras: anios.map(a => a.texto).join('", "') }));
       const nums = numerosDe(texto, lang).filter(x => !numeros.has(x.valor) && !anios.some(a => a.texto.includes(x.texto))
         && !(x.antes && fuenteNorm.includes(`${x.antes} ${x.texto}`))); // ".NET 8" vale si tu CV dice ".NET 8"
       const contados = entrada ? [] : nums.filter(x => cuentas.has(x.valor));
       const sinRespaldo = nums.filter(x => !contados.includes(x));
-      if (sinRespaldo.length) rojo('numero', `Número sin respaldo ${entrada ? 'en esta entrada' : 'en tu CV'}: ${[...new Set(sinRespaldo.map(x => x.texto))].join(', ')}`);
-      if (contados.length) amarillo('cuenta', `Tu CV no dice este número (parece contar tus entradas): ${[...new Set(contados.map(x => x.texto))].join(', ')}`);
+      if (sinRespaldo.length) rojo('numero', T(entrada ? 'control.numero_entrada' : 'control.numero', { numeros: [...new Set(sinRespaldo.map(x => x.texto))].join(', ') }));
+      if (contados.length) amarillo('cuenta', T('control.cuenta', { numeros: [...new Set(contados.map(x => x.texto))].join(', ') }));
 
       for (const [lengua, niveles] of nivelesDe(texto.split('\n'))) {
         const tuyos = nivelesCv.get(lengua);
-        if (!tuyos) { if (niveles.size) rojo('idioma', `Tu CV no nombra este idioma: ${mostrar(lengua)}`); continue; }
+        if (!tuyos) { if (niveles.size) rojo('idioma', T('control.idioma', { idioma: T(`lengua.${lengua}`) })); continue; }
         const vale = new Set([...tuyos, ...[...tuyos].flatMap(x => EQUIVALE[x] || [])]);
         const de = [...niveles].filter(x => !vale.has(x));
-        if (de.length) rojo('idioma', `Nivel de idioma distinto al de tu CV: ${de.map(mostrar).join(', ')} (${[...tuyos].map(mostrar).join(', ') || 'sin nivel'} en el tuyo)`);
+        if (de.length) rojo('idioma', T('control.nivel', { nivel: de.map(x => nivelVisible(x, T)).join(', '), tuyo: [...tuyos].map(x => nivelVisible(x, T)).join(', ') || T('control.sin_nivel') }));
       }
 
       if (titular || perfil) for (const [nombre, re, enPerfil] of SENIORITY) {
-        if ((titular || enPerfil) && re.test(n) && !re.test(norm(visibleFuente))) rojo('seniority', `Tu CV no dice que seas ${nombre}`);
+        if ((titular || enPerfil) && re.test(n) && !re.test(norm(visibleFuente))) rojo('seniority', T('control.seniority', { cargo: T(`seniority.${nombre}`) }));
       }
-      for (const [nombre, re] of TITULOS) if (re.test(n) && !re.test(fuenteNorm)) rojo('titulo', `Tu CV no tiene un título de ${nombre}`);
+      for (const [nombre, re] of TITULOS) if (re.test(n) && !re.test(fuenteNorm)) rojo('titulo', T('control.titulo', { titulo: T(`titulo.${nombre}`) }));
 
       if (entrada) {
         const propios = new Set(terminosEn(fuente).map(t => t.nombre));
         const movidos = terminosEn(texto).filter(t => !propios.has(t.nombre) && deLaFuente.has(t.nombre)).map(t => t.forma);
-        if (movidos.length) amarillo('movido', `Está en tu CV, pero no en esta entrada: ${movidos.join(', ')}`);
+        if (movidos.length) amarillo('movido', T('control.movido', { palabras: movidos.join(', ') }));
       }
       const verbos = VERBOS.filter(([, re]) => re.test(n) && !re.test(entrada ? nf : fuenteNorm)).map(([v]) => v);
-      if (verbos.length) amarillo('liderazgo', `Tu CV no lo dice acá: ${verbos.join(', ')}`);
+      if (verbos.length) amarillo('liderazgo', T('control.verbos', { verbos: verbos.map(v => T(`verbo.${v}`)).join(', ') }));
       return motivos;
     };
     const sumarAlerta = (donde, texto, fuente, motivos) => {
@@ -356,29 +354,28 @@ const { validarCv, terminosAjenos } = (() => {
       const fuente = textoEntrada(f);
       const motivos = revisar(texto, { entrada: true, fuente, numeros: conjuntoNumeros(fuente, langFuente) });
       if (!mismoIdioma) {
-        const que = { job: 'el puesto', edu: 'el título', proj: 'el nombre del proyecto' }[e.tipo];
         if (norm(e.item[1]) !== norm(f.item[1])) {
           const cargo = SENIORITY.filter(([, re]) => re.test(norm(e.item[1])) && !re.test(norm(f.item[1])));
-          if (e.tipo === 'job' && cargo.length) motivos.push({ nivel: 'rojo', tipo: 'seniority', texto: `El puesto dice ${cargo.map(c => c[0]).join(', ')} y el tuyo no` });
-          else motivos.push({ nivel: 'amarillo', tipo: 'traducido', texto: `Confirmá ${que} traducido: "${f.item[1]}" quedó "${e.item[1]}"` });
+          if (e.tipo === 'job' && cargo.length) motivos.push({ nivel: 'rojo', tipo: 'seniority', texto: T('control.puesto_cargo', { cargo: cargo.map(c => T(`seniority.${c[0]}`)).join(', ') }) });
+          else motivos.push({ nivel: 'amarillo', tipo: 'traducido', texto: T(`control.traducido_${e.tipo}`, { antes: f.item[1], ahora: e.item[1] }) });
         }
         if (e.tipo === 'edu' && EN_CURSO.test(norm(textoItem(f.item))) && !EN_CURSO.test(norm(textoItem(e.item))))
-          motivos.push({ nivel: 'rojo', tipo: 'titulo', texto: 'En tu CV figura sin terminar o en trámite, y acá no lo dice' });
+          motivos.push({ nivel: 'rojo', tipo: 'titulo', texto: T('control.sin_terminar') });
       }
       if (mismoIdioma) {
         // Viñeta que casi no comparte palabras con tu CV: puede ser un logro nuevo escrito sin tecnologías ni números
         const base = raices(visibleFuente);
         for (const h of e.hijos) {
           const r = [...raices(textoItem(h))];
-          if (r.length >= 4 && r.filter(x => base.has(x)).length / r.length < 0.4) motivos.push({ nivel: 'amarillo', tipo: 'poco_respaldo', texto: `Casi no usa palabras de tu CV: "${textoItem(h)}"` });
+          if (r.length >= 4 && r.filter(x => base.has(x)).length / r.length < 0.4) motivos.push({ nivel: 'amarillo', tipo: 'poco_respaldo', texto: T('control.poco_respaldo', { texto: textoItem(h) }) });
         }
       }
       if (modo === 'traducir' && e.hijos.length !== f.hijos.length)
-        motivos.push({ nivel: 'amarillo', tipo: 'vinetas', texto: `Tu CV tiene ${f.hijos.length} viñetas acá y la traducción ${e.hijos.length}` });
-      sumarAlerta(`${NOMBRE_TIPO[e.tipo]}: ${rotulo(e)}`, texto, fuente, motivos);
+        motivos.push({ nivel: 'amarillo', tipo: 'vinetas', texto: T('control.vinetas', { tuyas: f.hijos.length, quedaron: e.hijos.length }) });
+      sumarAlerta(`${T(`entrada.${e.tipo}`)}: ${rotulo(e)}`, texto, fuente, motivos);
     }
 
-    if (nuevo.headline) sumarAlerta('Titular', nuevo.headline, cvBase.headline, revisar(nuevo.headline, { fuente: todaFuente, numeros: numerosCv, titular: true }));
+    if (nuevo.headline) sumarAlerta(T('editor.titular'), nuevo.headline, cvBase.headline, revisar(nuevo.headline, { fuente: todaFuente, numeros: numerosCv, titular: true }));
     const cursosFuente = F.sueltos.filter(x => esCursos(x.seccion)).map(x => textoItem(x.item));
     const lineasFuente = cvBase.sections.flatMap(([, its]) => its.map(textoItem));
     let cursos = 0;
@@ -390,11 +387,11 @@ const { validarCv, terminosAjenos } = (() => {
       if (esCursos(seccion)) {
         cursos++;
         const conocido = mismoIdioma ? lineasFuente.some(t => parecido(t, texto) >= 0.6) : cursos <= cursosFuente.length;
-        if (!conocido) motivos.push({ nivel: 'rojo', tipo: 'curso', texto: 'Este curso o certificación no está en tu CV' });
+        if (!conocido) motivos.push({ nivel: 'rojo', tipo: 'curso', texto: T('control.curso') });
       }
       sumarAlerta(seccion, texto, cerca && cerca[0] > 0.2 ? cerca[1] : '', motivos);
     }
-    if (modo === 'traducir' && cursos < cursosFuente.length) omitidos.push({ nivel: 'rojo', tipo: 'Cursos', texto: `Tu CV tiene ${cursosFuente.length} y la traducción ${cursos}` });
+    if (modo === 'traducir' && cursos < cursosFuente.length) omitidos.push({ nivel: 'rojo', tipo: T('entrada.cursos'), texto: T('control.cursos', { tuyos: cursosFuente.length, quedaron: cursos }) });
 
     // 5) Palabras clave (van a los metadatos del PDF y el DOCX): solo las que están en tu CV y en este
     const textoFinal = textoDeCv(nuevo);
@@ -413,7 +410,7 @@ const { validarCv, terminosAjenos } = (() => {
         const texto = textoItem(x);
         const mejor = mismoIdioma ? [...libres].map(y => [igualA(textoItem(y), texto) ? 2 : parecido(textoItem(y), texto), y]).sort((a, b) => b[0] - a[0])[0]
           : fuentes[k] && [1, fuentes[k]];
-        const par = mejor && (mejor[0] >= 0.35 || donde === 'Titular') ? mejor[1] : null; // titular hay uno solo
+        const par = mejor && (mejor[0] >= 0.35 || x[0] === 'titular') ? mejor[1] : null; // titular hay uno solo
         if (par) libres.delete(par);
         const estado = !par ? 'nueva' : igualA(textoItem(par), texto) ? 'igual' : 'reescrita';
         cambios.push({ donde, estado, tipo: x[0], adaptado: texto, fuente: par ? textoItem(par) : '' });
@@ -427,7 +424,7 @@ const { validarCv, terminosAjenos } = (() => {
         if (r.length && r.filter(w => quedo.has(w)).length / r.length < 0.6) cambios.push({ donde, estado: 'omitida', tipo: x[0], adaptado: '', fuente: textoItem(x) });
       }
     };
-    if (nuevo.headline) comparar('Titular', [['p', nuevo.headline]], [['p', cvBase.headline || '']]);
+    if (nuevo.headline) comparar(T('editor.titular'), [['titular', nuevo.headline]], [['p', cvBase.headline || '']]);
     for (const [e, f] of pares) falta(rotulo(e), comparar(rotulo(e), e.hijos, f.hijos));
     // Las habilidades se reagrupan seguido: lo suelto se compara contra todo lo suelto del mismo tipo
     for (const t of ['p', 'kv', 'b']) {
@@ -437,7 +434,7 @@ const { validarCv, terminosAjenos } = (() => {
         const suyas = N.sueltos.filter(x => x.seccion === titulo && x.item[0] === t).map(x => x.item);
         if (suyas.length) restos = comparar(titulo, suyas, restos);
       }
-      falta(t === 'p' ? 'Texto' : t === 'kv' ? 'Habilidades e idiomas' : 'Lista', restos);
+      falta(T(`suelto.${t}`), restos);
     }
 
     alertas.sort((a, b) => (a.nivel === b.nivel ? 0 : a.nivel === 'rojo' ? -1 : 1));
@@ -448,4 +445,4 @@ const { validarCv, terminosAjenos } = (() => {
   return { validarCv, terminosAjenos };
 })();
 
-if (typeof module !== 'undefined') module.exports = { validarCv, terminosAjenos };
+if (typeof module !== 'undefined') module.exports = { validarCv: o => validarCv({ T: require('./textos_node.js').textosDe('es'), ...o }), terminosAjenos };

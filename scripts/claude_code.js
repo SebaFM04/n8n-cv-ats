@@ -1,5 +1,5 @@
 // Llama a Claude Code en modo no interactivo (claude -p) con la sesión de tu suscripción, en vez de la API.
-// Uso: node claude_code.js pedido.json
+// Uso: node claude_code.js pedido.json [--idioma en]
 //   pedido.json = { system, user, schema, model }  (lo escribe el flow y este script lo borra al leerlo)
 // Imprime en stdout un JSON: { ok, texto, costo_usd, duracion_ms } o { ok: false, message }.
 // Siempre sale con código 0: el nodo siguiente decide si es un error, para que la página reciba el motivo.
@@ -7,6 +7,9 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
+const { textosDe, idiomaPedido } = require('./textos_node.js');
+
+const T = textosDe(idiomaPedido());
 
 const salir = obj => { process.stdout.write(JSON.stringify(obj)); process.exit(0); };
 
@@ -15,7 +18,7 @@ let pedido;
 try {
   pedido = JSON.parse(fs.readFileSync(archivo, 'utf8'));
 } catch (e) {
-  salir({ ok: false, message: `No pude leer el pedido para Claude Code: ${e.message}` });
+  salir({ ok: false, message: T('claude.pedido', { motivo: e.message }) });
 } finally {
   try { fs.unlinkSync(archivo); } catch { /* ya no está */ }
 }
@@ -63,18 +66,18 @@ hijo.on('close', codigo => {
   limpiar();
   let r;
   try { r = JSON.parse(out); } catch {
-    salir({ ok: false, message: `Claude Code no devolvió JSON (código ${codigo}). ${(err || out).trim().slice(0, 400)}` });
+    salir({ ok: false, message: T('claude.sin_json', { codigo, motivo: (err || out).trim().slice(0, 400) }) });
   }
   if (r.is_error || r.subtype !== 'success') {
-    const motivo = String(r.result || r.subtype || 'error desconocido');
+    const motivo = String(r.result || r.subtype || T('error.desconocido'));
     if (/authenticat|oauth|log ?in|credential/i.test(motivo))
-      salir({ ok: false, message: `Claude Code no tiene la sesión iniciada (${motivo}). Abrí una terminal, corré "claude auth login" y volvé a intentar.` });
+      salir({ ok: false, message: T('claude.sesion', { motivo }) });
     if (/usage limit|rate limit|limit reached/i.test(motivo))
-      salir({ ok: false, message: `Llegaste al límite de uso de tu plan de Claude: ${motivo}. Probá más tarde o usá la API key.` });
-    salir({ ok: false, message: `Claude Code falló: ${motivo.slice(0, 400)}` });
+      salir({ ok: false, message: T('claude.limite', { motivo }) });
+    salir({ ok: false, message: T('claude.fallo', { motivo: motivo.slice(0, 400) }) });
   }
   const texto = r.structured_output ? JSON.stringify(r.structured_output) : String(r.result || '');
-  if (!texto) salir({ ok: false, message: 'Claude Code terminó sin respuesta.' });
+  if (!texto) salir({ ok: false, message: T('claude.vacio') });
   salir({ ok: true, texto, costo_usd: r.total_cost_usd, duracion_ms: Date.now() - inicio });
 });
 hijo.stdin.end(pedido.user, 'utf8');
@@ -102,6 +105,6 @@ function buscarClaude() {
 function limpiar() { try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* no importa */ } }
 function noEncontrado(e) {
   return e && e.code === 'ENOENT'
-    ? 'No encontré Claude Code. Instalalo desde https://code.claude.com, iniciá sesión con "claude auth login", o elegí la API key en la página.'
-    : `No pude ejecutar Claude Code: ${e && e.message}`;
+    ? T('claude.no_esta')
+    : T('claude.no_corre', { motivo: e && e.message });
 }

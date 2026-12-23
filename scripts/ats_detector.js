@@ -6,127 +6,82 @@
 // marcadores en el HTML (código que solo pone ese ATS) y parámetros de URL que lo delatan.
 const ATS_LISTA = [
   { nombre: 'Avature', perfil: 'literal', dominios: ['avature.net', 'avacdn.net'], marcadores: ['avature.portal'],
-    tips: 'El CV se parsea para crear tu perfil. Revisá a mano experiencia y educación autocompletadas. A veces la descripción se carga aparte: si sale incompleta, guardá la página con el detalle visible.' },
+    tips: 'tips.avature' },
   { nombre: 'Teamtailor', perfil: 'reclutador', dominios: ['teamtailor.com', 'teamtailor-cdn.com'],
-    tips: 'El CV queda en tu perfil de candidato y el reclutador busca por palabras. Usá las mismas palabras que el aviso. Si hay campo de carta, completalo.' },
+    tips: 'tips.teamtailor' },
   { nombre: 'Eightfold AI', perfil: 'semantico', dominios: ['eightfold.ai'],
-    tips: 'Arma un perfil de habilidades a partir del CV y lo compara con el puesto. Nombrá tecnologías y habilidades con las mismas palabras del aviso, en el perfil y en la sección de habilidades.' },
+    tips: 'tips.eightfold_ai' },
   { nombre: 'Workday', perfil: 'literal', dominios: ['myworkdayjobs.com', 'myworkdaysite.com', 'myworkday.com'],
-    tips: 'Autocompleta experiencia y educación desde el CV: revisá cada campo antes de enviar. Preferí DOCX o PDF de texto simple.' },
+    tips: 'tips.workday' },
   { nombre: 'SAP SuccessFactors', perfil: 'literal', dominios: ['successfactors.com', 'successfactors.eu', 'sapsf.com', 'sapsf.eu'],
-    tips: 'Es sensible a fuentes sin Unicode y a formatos raros. Usá el PDF de texto o el DOCX y revisá los campos autocompletados.' },
+    tips: 'tips.sap_successfactors' },
   { nombre: 'Greenhouse', perfil: 'reclutador', dominios: ['greenhouse.io', 'grnh.se'], marcadores: ['grnhse_app', 'grnhse_iframe'], parametros: ['gh_jid', 'gh_src'],
-    tips: 'Los reclutadores filtran por palabras clave y preguntas del formulario. Respondé las preguntas de forma coherente con el CV.' },
+    tips: 'tips.greenhouse' },
   { nombre: 'Lever', perfil: 'reclutador', dominios: ['lever.co'], parametros: ['lever-source', 'lever-origin'],
-    tips: 'Parsea el CV para completar el perfil. Las palabras del aviso en el CV ayudan en las búsquedas del reclutador.' },
+    tips: 'tips.lever' },
   { nombre: 'SmartRecruiters', perfil: 'reclutador', dominios: ['smartrecruiters.com'],
-    tips: 'Autocompleta desde el CV. Revisá fechas y puestos.' },
+    tips: 'tips.smartrecruiters' },
   { nombre: 'iCIMS', perfil: 'literal', dominios: ['icims.com'],
-    tips: 'Parsea el CV para el perfil. Mantené secciones con títulos estándar.' },
+    tips: 'tips.icims' },
   { nombre: 'Oracle Taleo', perfil: 'literal', dominios: ['taleo.net'],
-    tips: 'Parser antiguo: formato muy simple, una columna, sin tablas. El DOCX suele andar mejor.' },
+    tips: 'tips.oracle_taleo' },
   { nombre: 'Oracle Recruiting Cloud', perfil: 'literal', rutas: ['oraclecloud.com/hcmui/candidateexperience'],
-    tips: 'Autocompleta desde el CV. Revisá cada campo.' },
+    tips: 'tips.oracle_recruiting_cloud' },
   { nombre: 'Workable', perfil: 'reclutador', dominios: ['workable.com'],
-    tips: 'Parsea el CV y lo muestra con resumen. Palabras clave del aviso en perfil y habilidades.' },
-  { nombre: 'Recruitee', perfil: 'reclutador', dominios: ['recruitee.com'], tips: 'Parsea el CV para el perfil del candidato.' },
-  { nombre: 'BambooHR', perfil: 'reclutador', dominios: ['bamboohr.com'], tips: 'Formulario simple. El reclutador lee el CV directamente.' },
-  { nombre: 'Ashby', perfil: 'reclutador', dominios: ['ashbyhq.com', 'ashbyprd.com'], tips: 'Parsea el CV y permite búsqueda por palabras clave.' },
-  { nombre: 'Breezy HR', perfil: 'reclutador', dominios: ['breezy.hr'], tips: 'Parsea el CV para el perfil.' },
-  { nombre: 'JazzHR', perfil: 'reclutador', dominios: ['applytojob.com', 'jazzhr.com'], tips: 'Parsea el CV para el perfil.' },
-  { nombre: 'Personio', perfil: 'reclutador', dominios: ['personio.de', 'personio.com'], tips: 'Formulario con adjunto. El reclutador revisa el documento.' },
-  { nombre: 'Pinpoint', perfil: 'reclutador', dominios: ['pinpointhq.com'], tips: 'Parsea el CV para el perfil.' },
-  { nombre: 'Kenexa BrassRing (IBM)', perfil: 'literal', dominios: ['brassring.com'], tips: 'Parser antiguo: formato muy simple.' },
-  { nombre: 'Jobvite', perfil: 'literal', dominios: ['jobvite.com'], tips: 'Parsea el CV para el perfil.' },
-  { nombre: 'Rippling', perfil: 'reclutador', rutas: ['ats.rippling.com'], tips: 'Parsea el CV para el perfil.' },
-  { nombre: 'Comeet', perfil: 'reclutador', dominios: ['comeet.com', 'comeet.co'], tips: 'Parsea el CV para el perfil.' },
-  { nombre: 'Zoho Recruit', perfil: 'reclutador', dominios: ['zohorecruit.com', 'zohorecruit.eu'], tips: 'Parsea el CV para el perfil.' },
-  { nombre: 'UKG (UltiPro)', perfil: 'literal', rutas: ['recruiting.ultipro.com', 'recruiting2.ultipro.com'], tips: 'Autocompleta desde el CV. Revisá cada campo.' },
-  { nombre: 'Gupy', perfil: 'semantico', dominios: ['gupy.io'], tips: 'Muy usado en LATAM. Completá todos los campos del perfil además del CV.' },
-  { nombre: 'HiringRoom', perfil: 'reclutador', dominios: ['hiringroom.com'], tips: 'Muy usado en Argentina. Completá los campos del formulario coherentes con el CV.' },
-  { nombre: 'Factorial', perfil: 'reclutador', dominios: ['factorialhr.com', 'factorialhr.es'], tips: 'Formulario con adjunto.' },
-  { nombre: 'Manatal', perfil: 'semantico', dominios: ['manatal.com', 'careers-page.com'], tips: 'Parsea el CV y hace matching por palabras clave.' },
+    tips: 'tips.workable' },
+  { nombre: 'Recruitee', perfil: 'reclutador', dominios: ['recruitee.com'], tips: 'tips.recruitee' },
+  { nombre: 'BambooHR', perfil: 'reclutador', dominios: ['bamboohr.com'], tips: 'tips.bamboohr' },
+  { nombre: 'Ashby', perfil: 'reclutador', dominios: ['ashbyhq.com', 'ashbyprd.com'], tips: 'tips.ashby' },
+  { nombre: 'Breezy HR', perfil: 'reclutador', dominios: ['breezy.hr'], tips: 'tips.parsea' },
+  { nombre: 'JazzHR', perfil: 'reclutador', dominios: ['applytojob.com', 'jazzhr.com'], tips: 'tips.parsea' },
+  { nombre: 'Personio', perfil: 'reclutador', dominios: ['personio.de', 'personio.com'], tips: 'tips.personio' },
+  { nombre: 'Pinpoint', perfil: 'reclutador', dominios: ['pinpointhq.com'], tips: 'tips.parsea' },
+  { nombre: 'Kenexa BrassRing (IBM)', perfil: 'literal', dominios: ['brassring.com'], tips: 'tips.kenexa_brassring_ibm' },
+  { nombre: 'Jobvite', perfil: 'literal', dominios: ['jobvite.com'], tips: 'tips.parsea' },
+  { nombre: 'Rippling', perfil: 'reclutador', rutas: ['ats.rippling.com'], tips: 'tips.parsea' },
+  { nombre: 'Comeet', perfil: 'reclutador', dominios: ['comeet.com', 'comeet.co'], tips: 'tips.parsea' },
+  { nombre: 'Zoho Recruit', perfil: 'reclutador', dominios: ['zohorecruit.com', 'zohorecruit.eu'], tips: 'tips.parsea' },
+  { nombre: 'UKG (UltiPro)', perfil: 'literal', rutas: ['recruiting.ultipro.com', 'recruiting2.ultipro.com'], tips: 'tips.oracle_recruiting_cloud' },
+  { nombre: 'Gupy', perfil: 'semantico', dominios: ['gupy.io'], tips: 'tips.gupy' },
+  { nombre: 'HiringRoom', perfil: 'reclutador', dominios: ['hiringroom.com'], tips: 'tips.hiringroom' },
+  { nombre: 'Factorial', perfil: 'reclutador', dominios: ['factorialhr.com', 'factorialhr.es'], tips: 'tips.factorial' },
+  { nombre: 'Manatal', perfil: 'semantico', dominios: ['manatal.com', 'careers-page.com'], tips: 'tips.manatal' },
   { nombre: 'Orbio AI', perfil: 'semantico', dominios: ['orbioai.co'],
-    tips: 'Portal de postulación con IA. La oferta se carga con JavaScript: el flujo la abre con el navegador. Usá en el CV las mismas palabras del aviso y completá el formulario de forma coherente con el CV.' },
+    tips: 'tips.orbio_ai' },
 ];
 
 // Portales de empleo: solo cuentan si la oferta ESTÁ en el portal (URL de la página), no por un enlace de "compartir".
 const PORTALES = [
   { nombre: 'LinkedIn', perfil: 'portal', dominios: ['linkedin.com'],
-    tips: 'Si es Solicitud sencilla (Easy Apply), también pesa tu perfil de LinkedIn: alinealo con el CV.' },
-  { nombre: 'Computrabajo', perfil: 'portal', dominios: ['computrabajo.com'], tips: 'Usa el perfil de la plataforma: actualizalo con las mismas palabras del CV.' },
-  { nombre: 'Bumeran', perfil: 'portal', dominios: ['bumeran.com.ar', 'bumeran.com'], tips: 'Usa el perfil de la plataforma además del CV adjunto.' },
-  { nombre: 'ZonaJobs', perfil: 'portal', dominios: ['zonajobs.com.ar'], tips: 'Usa el perfil de la plataforma además del CV adjunto.' },
-  { nombre: 'Get on Board', perfil: 'portal', dominios: ['getonbrd.com', 'getonboard.com'], tips: 'Usa tu perfil de la plataforma además del CV.' },
-  { nombre: 'Indeed', perfil: 'portal', dominios: ['indeed.com'], tips: 'Si la postulación es dentro de Indeed, pesa tu perfil de Indeed además del CV.' },
+    tips: 'tips.linkedin' },
+  { nombre: 'Computrabajo', perfil: 'portal', dominios: ['computrabajo.com'], tips: 'tips.computrabajo' },
+  { nombre: 'Bumeran', perfil: 'portal', dominios: ['bumeran.com.ar', 'bumeran.com'], tips: 'tips.perfil_y_cv' },
+  { nombre: 'ZonaJobs', perfil: 'portal', dominios: ['zonajobs.com.ar'], tips: 'tips.perfil_y_cv' },
+  { nombre: 'Get on Board', perfil: 'portal', dominios: ['getonbrd.com', 'getonboard.com'], tips: 'tips.get_on_board' },
+  { nombre: 'Indeed', perfil: 'portal', dominios: ['indeed.com'], tips: 'tips.indeed' },
   { nombre: 'Universia', perfil: 'portal', dominios: ['universia.net', 'universia.es'],
-    tips: 'La postulación es dentro de Universia: además del CV, pesa tu perfil de Universia. Completalo con las mismas palabras.' },
-  { nombre: 'Glassdoor', perfil: 'portal', dominios: ['glassdoor.com', 'glassdoor.com.ar'], tips: 'Suele redirigir al sitio de la empresa: pegá esa URL para detectar el ATS real.' },
+    tips: 'tips.universia' },
+  { nombre: 'Glassdoor', perfil: 'portal', dominios: ['glassdoor.com', 'glassdoor.com.ar'], tips: 'tips.glassdoor' },
 ];
 
 // Perfiles: cómo conviene escribir el CV según cómo trabaja cada tipo de sistema.
-// "reglas" van al pedido a Claude (siempre por debajo de las reglas innegociables); "formato" es el archivo a subir.
+// Las reglas van al pedido a Claude (siempre por debajo de las reglas innegociables); "formato" es el archivo a subir.
 const PERFILES = {
-  literal: {
-    nombre: 'Parser clásico y búsqueda por palabras exactas',
-    resumen: 'Pasa el CV a campos (experiencia, educación) y el reclutador filtra buscando palabras tal cual aparecen en el aviso.',
-    formato: 'docx', aviso_formato: 'Si el formulario acepta DOCX, subí el DOCX: los parsers viejos lo leen mejor que el PDF.',
-    reglas: [
-      'Usá las palabras del aviso con la misma forma exacta (singular o plural, siglas, mayúsculas): el sistema busca coincidencias literales.',
-      'Para siglas, escribí la forma larga y la sigla la primera vez, por ejemplo "Integración Continua (CI/CD)" o "Programación Orientada a Objetos (POO)", solo si el candidato lo tiene.',
-      'Cada palabra clave que el candidato tiene va en HABILIDADES TÉCNICAS y, si el CV fuente lo respalda, también en al menos una viñeta de experiencia o proyectos.',
-      'Formato lo más simple posible: títulos de sección estándar, viñetas cortas, sin símbolos decorativos ni abreviaturas en puestos y títulos.',
-    ],
-  },
-  semantico: {
-    nombre: 'Matching por habilidades con IA',
-    resumen: 'Arma un perfil de habilidades con el CV y lo compara con el puesto por significado, no solo por palabra exacta.',
-    formato: 'pdf', aviso_formato: 'Sirve el PDF o el DOCX.',
-    reglas: [
-      'El sistema compara habilidades por significado: en las viñetas, mostrá cada habilidad junto con lo que el candidato hizo con ella (habilidad, acción y contexto), solo con hechos del CV fuente.',
-      'Igual nombrá cada habilidad que el candidato tiene con el término que usa el aviso, en el PERFIL PROFESIONAL y en HABILIDADES TÉCNICAS.',
-      'El PERFIL PROFESIONAL resume en 2 o 3 frases cómo encaja el candidato con el puesto.',
-      'Agrupá HABILIDADES TÉCNICAS en categorías claras (Lenguajes, Frameworks, Bases de datos, Testing, Herramientas).',
-    ],
-  },
-  reclutador: {
-    nombre: 'Base de candidatos que el reclutador busca y lee',
-    resumen: 'Guarda el CV en tu perfil de candidato: el reclutador busca por palabras y después lo lee una persona.',
-    formato: 'pdf', aviso_formato: 'Subí el PDF: lo lee una persona y se ve igual en cualquier lado.',
-    reglas: [
-      'Una persona busca por palabras y después lee: poné las palabras clave más importantes del aviso en el titular y en el PERFIL PROFESIONAL, en el primer tercio de la hoja.',
-      'Viñetas cortas y concretas que empiecen con un verbo. Solo números y resultados que estén en el CV fuente.',
-      'Si el CV fuente lo permite sin perder lo importante, que entre en una página.',
-    ],
-  },
-  portal: {
-    nombre: 'Portal de empleo',
-    resumen: 'La oferta está en un portal: además del CV pesa tu perfil en la plataforma.',
-    formato: 'pdf', aviso_formato: 'Subí el PDF. Si el botón "Postularme" te lleva a otro sitio, pegá esa URL: ahí está el ATS real.',
-    reglas: [
-      'La plataforma muestra el perfil junto al CV: el titular tiene que nombrar el puesto del aviso (con "Jr." o "Trainee" si corresponde) y el stack real del candidato.',
-      'Poné las palabras clave del aviso que el candidato tiene en el titular, el PERFIL PROFESIONAL y HABILIDADES TÉCNICAS.',
-    ],
-  },
-  estandar: {
-    nombre: 'Formato estándar',
-    resumen: 'No sé cómo trabaja este sistema: uso un formato que sirve para la mayoría.',
-    formato: 'pdf', aviso_formato: 'Sirve el PDF o el DOCX.',
-    reglas: [
-      'Como no se sabe qué sistema es, cubrí todos los casos: palabras del aviso con la misma forma, siglas con su forma larga la primera vez, palabras clave en el PERFIL PROFESIONAL y en HABILIDADES TÉCNICAS, y viñetas simples.',
-    ],
-  },
+  literal: { formato: 'docx', reglas: 4 },
+  semantico: { formato: 'pdf', reglas: 4 },
+  reclutador: { formato: 'pdf', reglas: 3 },
+  portal: { formato: 'pdf', reglas: 2 },
+  estandar: { formato: 'pdf', reglas: 1 },
 };
-const perfilDe = id => ({ id: PERFILES[id] ? id : 'estandar', ...(PERFILES[id] || PERFILES.estandar) });
+// Los textos están en idiomas/: perfil.<id>.nombre, .resumen, .archivo y .regla1, .regla2...
+function perfilDe(id, T) {
+  const p = PERFILES[id] ? id : 'estandar';
+  return { id: p, nombre: T(`perfil.${p}.nombre`), resumen: T(`perfil.${p}.resumen`), formato: PERFILES[p].formato, aviso_formato: T(`perfil.${p}.archivo`),
+    reglas: Array.from({ length: PERFILES[p].reglas }, (_, i) => T(`perfil.${p}.regla${i + 1}`)) };
+}
 
 // Peso de cada tipo de señal
 const PESO = { url: 10, postulacion: 10, embebido: 6, recurso: 4, marcador: 4, referencia: 2, texto: 1 };
-const DESCRIPCION = {
-  url: 'URL de la oferta', postulacion: 'enlace o formulario de postulación', embebido: 'script o iframe del ATS',
-  recurso: 'recurso cargado desde el ATS', marcador: 'código propio del ATS', referencia: 'URL del ATS dentro del código',
-  texto: 'mención en el texto',
-};
-
 const decodificarHtml = s => String(s || '')
   .replace(/&amp;/g, '&').replace(/&#x2F;/gi, '/').replace(/&#47;/g, '/').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 
@@ -175,22 +130,23 @@ function buscarEnLista(lista, partes) {
 }
 
 // URL de la página: la que pegó el usuario, o la que el HTML guardado dice que tiene.
-function urlsDeLaPagina(url, html) {
+function urlsDeLaPagina(url, html, T) {
   const out = [];
-  if (url) out.push({ url, origen: 'URL pegada' });
+  if (url) out.push({ url, origen: T('senal.url_pegada') });
   const canon = html.match(/<link[^>]+rel=["']canonical["'][^>]*href=["']([^"']+)["']/i) || html.match(/<link[^>]+href=["']([^"']+)["'][^>]*rel=["']canonical["']/i);
-  if (canon) out.push({ url: canon[1], origen: 'link canonical' });
+  if (canon) out.push({ url: canon[1], origen: T('senal.canonical') });
   const og = html.match(/<meta[^>]+property=["']og:url["'][^>]*content=["']([^"']+)["']/i);
   if (og) out.push({ url: og[1], origen: 'og:url' });
   const guardada = html.match(/<!--\s*saved from url=\(\d+\)(\S+?)\s*-->/i);
-  if (guardada) out.push({ url: guardada[1], origen: 'página guardada desde' });
+  if (guardada) out.push({ url: guardada[1], origen: T('senal.guardada') });
   return out.filter(x => partirUrl(x.url));
 }
 
 // Texto del botón o enlace, para saber si es "Postularme" / "Apply"
 const PALABRAS_POSTULAR = /postul|aplic|apply|candidat|inscrib/i;
 
-function detectarAts({ url = '', html = '', propios = [] } = {}) {
+// T: textos en el idioma de la página (scripts/textos.js)
+function detectarAts({ url = '', html = '', propios = [], T }) {
   html = String(html || '');
   const lista = [...ATS_LISTA, ...normalizarPropios(propios)];
   const low = html.toLowerCase();
@@ -200,7 +156,7 @@ function detectarAts({ url = '', html = '', propios = [] } = {}) {
   };
 
   // 1) URL de la página
-  const paginas = urlsDeLaPagina(url, html);
+  const paginas = urlsDeLaPagina(url, html, T);
   const hostsPagina = new Set();
   let portal = null;
   for (const p of paginas) {
@@ -209,7 +165,7 @@ function detectarAts({ url = '', html = '', propios = [] } = {}) {
     const a = buscarEnLista(lista, partes);
     if (a) agregar(a, 'url', `${p.origen}: ${partes.host}${partes.ruta.slice(0, 40)}`);
     for (const ats of lista) for (const q of ats.parametros || []) {
-      if (new RegExp(`[?&]${q}=`).test(partes.query)) agregar(ats, 'url', `${p.origen}: parámetro ${q}`);
+      if (new RegExp(`[?&]${q}=`).test(partes.query)) agregar(ats, 'url', `${p.origen}: ${T('senal.parametro', { nombre: q })}`);
     }
     portal = portal || buscarEnLista(PORTALES, partes);
   }
@@ -252,7 +208,7 @@ function detectarAts({ url = '', html = '', propios = [] } = {}) {
   const visible = html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ');
   for (const a of lista) {
     const nombreCorto = a.nombre.split(/[ (]/)[0];
-    if (nombreCorto.length > 3 && new RegExp(`\\b${nombreCorto}\\b`, 'i').test(visible)) agregar(a, 'texto', `"${nombreCorto}" en el texto`);
+    if (nombreCorto.length > 3 && new RegExp(`\\b${nombreCorto}\\b`, 'i').test(visible)) agregar(a, 'texto', T('senal.en_texto', { nombre: nombreCorto }));
   }
 
   // Puntaje por ATS: suma de la señal más fuerte de cada tipo
@@ -265,7 +221,7 @@ function detectarAts({ url = '', html = '', propios = [] } = {}) {
   // Una línea de evidencia por tipo de señal, de la más fuerte a la más débil
   for (const x of Object.values(porAts)) {
     x.evidencia = Object.keys(x.tipos).sort((a, b) => PESO[b] - PESO[a])
-      .map(t => `${DESCRIPCION[t]}: ${x.tipos[t][0]}${x.tipos[t].length > 1 ? ` (y ${x.tipos[t].length - 1} más)` : ''}`);
+      .map(t => `${T(`senal.${t}`)}: ${x.tipos[t][0]}${x.tipos[t].length > 1 ? ` ${T('senal.mas', { n: x.tipos[t].length - 1 })}` : ''}`);
   }
   const ranking = Object.values(porAts).sort((a, b) => b.puntaje - a.puntaje);
   const mejor = ranking[0];
@@ -274,21 +230,21 @@ function detectarAts({ url = '', html = '', propios = [] } = {}) {
   const avisos = [];
   if (portal && portal.nombre === 'LinkedIn') {
     if (/apply-link-offsite|offsite-apply/i.test(html))
-      avisos.push('La postulación es fuera de LinkedIn y LinkedIn no muestra ese enlace sin iniciar sesión. Para detectar el ATS real, pegá la URL a la que te lleva el botón "Postularme".');
+      avisos.push(T('detectar.linkedin_afuera'));
     else if (/apply-link-onsite|easy-apply|jobs-apply-button--top-card/i.test(html))
-      avisos.push('Parece Solicitud sencilla (Easy Apply): la postulación queda dentro de LinkedIn.');
+      avisos.push(T('detectar.linkedin_adentro'));
     if (/authwall|login-form|sign-in-form/i.test(html) && !/jobs-guest|top-card-layout__title/i.test(html))
-      avisos.push('LinkedIn devolvió una página de inicio de sesión: guardá la oferta como HTML desde el navegador y subila.');
+      avisos.push(T('detectar.linkedin_login'));
   }
-  if (mejor && confianza === 'baja')
-    avisos.push(`Solo encontré menciones de ${mejor.nombre} en el texto: puede no ser el ATS de esta oferta.`);
+  const soloMenciones = mejor && confianza === 'baja' ? T('detectar.solo_menciones', { nombre: mejor.nombre }) : '';
+  if (soloMenciones) avisos.push(soloMenciones);
 
-  let nombre, tips, tipo;
+  let nombre, tips, tipo, claveTips = '';
   let propio = false, perfil = 'estandar';
   if (mejor && confianza !== 'baja') { nombre = mejor.nombre; tipo = 'ats'; const a = lista.find(x => x.nombre === nombre); propio = !!a.propio;
-    perfil = a.perfil || 'estandar'; tips = a.tips || 'Lo agregaste a tu lista. Usá en el CV las mismas palabras del aviso.'; }
-  else if (portal) { nombre = portal.nombre; tipo = 'portal'; tips = portal.tips; perfil = 'portal'; }
-  else { nombre = 'No identificado'; tipo = 'ninguno'; tips = 'No reconocí el ATS. Uso formato estándar compatible con la mayoría.'; }
+    perfil = a.perfil || 'estandar'; claveTips = a.propio ? (a.tips ? '' : 'tips.propio') : a.tips; tips = claveTips ? T(claveTips) : a.tips; }
+  else if (portal) { nombre = portal.nombre; tipo = 'portal'; claveTips = portal.tips; tips = T(claveTips); perfil = 'portal'; }
+  else { nombre = T('detectar.no_identificado'); tipo = 'ninguno'; claveTips = 'tips.ninguno'; tips = T(claveTips); }
 
   return {
     nombre, tipo, confianza: tipo === 'ats' ? confianza : 'ninguna',
@@ -296,24 +252,24 @@ function detectarAts({ url = '', html = '', propios = [] } = {}) {
     evidencia: mejor && tipo === 'ats' ? mejor.evidencia : [],
     portal: portal ? portal.nombre : '',
     otros: ranking.filter(r => r !== mejor || tipo !== 'ats').map(r => ({ nombre: r.nombre, puntaje: r.puntaje })),
-    tips, avisos, propio, perfil: perfilDe(perfil),
+    tips, claveTips, avisos, soloMenciones, propio, perfil: perfilDe(perfil, T),
     enlacePostulacion: buscarEnlacePostulacion(html, hostsPagina),
-    candidatos: tipo === 'ats' ? [] : buscarCandidatos(paginas, html, hostsPagina),
+    candidatos: tipo === 'ats' ? [] : buscarCandidatos(paginas, html, hostsPagina, T),
   };
 }
 
 // Dominios que podrían ser el ATS cuando no se reconoce ninguno, para que el usuario lo agregue a su lista
-function buscarCandidatos(paginas, html, hostsPagina) {
+function buscarCandidatos(paginas, html, hostsPagina, T) {
   const out = [];
   const sumar = (host, donde) => {
     if (!host || ignorado(host) || buscarEnLista(PORTALES, { host, ruta: '', query: '' })) return;
     const dominio = dominioBase(host);
     if (!out.some(c => c.dominio === dominio)) out.push({ dominio, donde });
   };
-  for (const p of paginas) sumar(partirUrl(p.url).host, 'URL de la oferta');
+  for (const p of paginas) sumar(partirUrl(p.url).host, T('oferta.url'));
   const enlace = partirUrl(buscarEnlacePostulacion(html, hostsPagina));
-  if (enlace) sumar(enlace.host, 'botón de postulación');
-  const DONDE = { form: 'formulario de postulación', iframe: 'iframe', script: 'script' };
+  if (enlace) sumar(enlace.host, T('senal.boton'));
+  const DONDE = { form: T('senal.formulario'), iframe: 'iframe', script: 'script' };
   for (const m of String(html).matchAll(/<(form|iframe|script)\b([^>]*)>/gi)) {
     const u = (m[2].match(/\b(?:src|action|data-src)\s*=\s*["']([^"']+)["']/i) || [])[1];
     const partes = u && partirUrl(u);
@@ -345,31 +301,31 @@ function esSitioPublico(url) {
 
 // Si la oferta está en un portal o el sitio de la empresa y hay un botón "Postularme" a otro sitio,
 // lo sigue una vez (descargar: async url => html) y detecta el ATS ahí.
-async function detectarSiguiendoEnlace({ url = '', html = '', propios = [] }, descargar) {
-  const r = detectarAts({ url, html, propios });
+async function detectarSiguiendoEnlace({ url = '', html = '', propios = [], T }, descargar) {
+  const r = detectarAts({ url, html, propios, T });
   if (r.confianza === 'alta' || !r.enlacePostulacion || !descargar) return r;
   const destino = r.enlacePostulacion;
   const directo = buscarEnLista([...ATS_LISTA, ...normalizarPropios(propios)], partirUrl(destino));
   if (!directo && !esSitioPublico(destino)) {
-    r.avisos.push('El botón de postulación de la oferta apunta a una dirección que no es un sitio público: no la abrí.');
+    r.avisos.push(T('detectar.no_publico'));
     return r;
   }
   let r2;
   try {
-    r2 = directo ? detectarAts({ url: destino, html: '', propios }) : detectarAts({ url: destino, html: await descargar(destino), propios });
+    r2 = directo ? detectarAts({ url: destino, html: '', propios, T }) : detectarAts({ url: destino, html: await descargar(destino), propios, T });
   } catch (e) {
-    r.avisos.push(`No pude abrir el enlace de postulación (${destino}): ${String(e.message || e).slice(0, 120)}`);
+    r.avisos.push(T('detectar.error_enlace', { enlace: destino, motivo: String(e.message || e).slice(0, 120) }));
     return r;
   }
   if (r2.tipo !== 'ats' || r2.confianza === 'baja') return r;
   return {
     ...r2,
     portal: r.portal || r2.portal,
-    evidencia: [`enlace de postulación de la oferta: ${destino.slice(0, 80)}`, ...r2.evidencia],
+    evidencia: [`${T('senal.enlace')}: ${destino.slice(0, 80)}`, ...r2.evidencia],
     otros: r.otros.filter(o => o.nombre !== r2.nombre),
-    avisos: [...r.avisos.filter(a => !/Solo encontré menciones/.test(a)), ...r2.avisos],
+    avisos: [...r.avisos.filter(a => a !== r.soloMenciones), ...r2.avisos],
     enlacePostulacion: destino,
   };
 }
 
-if (typeof module !== 'undefined') module.exports = { detectarAts, detectarSiguiendoEnlace, esSitioPublico, partirUrl, buscarEnLista, dominioBase, perfilDe, ATS_LISTA, PORTALES, PERFILES };
+if (typeof module !== 'undefined') { const T = require('./textos_node.js').textosDe('es'); module.exports = { detectarAts: (o = {}) => detectarAts({ T, ...o }), detectarSiguiendoEnlace: (o, d) => detectarSiguiendoEnlace({ T, ...o }, d), esSitioPublico, partirUrl, buscarEnLista, dominioBase, perfilDe: (id, t = T) => perfilDe(id, t), ATS_LISTA, PORTALES, PERFILES }; }

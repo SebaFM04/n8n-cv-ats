@@ -14,7 +14,7 @@ $ascii = New-Object Text.ASCIIEncoding
 # Copia lo que usa el actualizador
 function Copiar-Proyecto($destino) {
     New-Item -ItemType Directory -Force $destino | Out-Null
-    foreach ($d in 'fuente_workflow', 'scripts', 'web') { Copy-Item "$Raiz\$d" "$destino\$d" -Recurse }
+    foreach ($d in 'fuente_workflow', 'scripts', 'web', 'idiomas') { Copy-Item "$Raiz\$d" "$destino\$d" -Recurse }
     foreach ($a in 'actualizar.ps1', 'package.json', 'requirements.txt', 'cv_ejemplo.md') { Copy-Item "$Raiz\$a" "$destino\$a" }
 }
 
@@ -48,11 +48,12 @@ exit /b 0
     return $c
 }
 
-function Correr($c) {
-    $antes = $env:PATH
+function Correr($c, $idioma = 'es') {
+    $env:CV_IDIOMA = $idioma
+    $antes = $env:PATH; $script:dicho = ''
     $env:PATH = "$c\bin;$antes"; $env:CV_ACTUALIZAR_ZIP = "$T\paquete.zip"; $env:CV_ACTUALIZAR_VERSION = 'v9.9.9'
-    try { & powershell -NoProfile -ExecutionPolicy Bypass -File "$c\inst\actualizar.ps1" | ForEach-Object { Write-Host "        $_" }; return $LASTEXITCODE }
-    finally { $env:PATH = $antes; $env:CV_ACTUALIZAR_ZIP = $null; $env:CV_ACTUALIZAR_VERSION = $null }
+    try { & powershell -NoProfile -ExecutionPolicy Bypass -File "$c\inst\actualizar.ps1" | ForEach-Object { Write-Host "        $_"; $script:dicho += "$_`n" }; return $LASTEXITCODE }
+    finally { $env:PATH = $antes; $env:CV_ACTUALIZAR_ZIP = $null; $env:CV_ACTUALIZAR_VERSION = $null; $env:CV_IDIOMA = $null }
 }
 function Leer($a) { if (Test-Path $a) { (Get-Content $a -Raw).Trim() } else { '' } }
 
@@ -77,6 +78,19 @@ try {
     Remove-Item "$c\llamadas.txt"
     $cod = Correr $c
     Ver 'si ya está al día no hace nada' ($cod -eq 0 -and -not (Test-Path "$c\llamadas.txt"))
+
+    # En inglés, y con un idioma a medio traducir: lo que falta sale en inglés
+    $c = Nuevo-Caso 'ingles'
+    $cod = Correr $c 'en'
+    Ver 'en inglés: actualiza y avisa en inglés' ($cod -eq 10 -and $script:dicho -match 'There is a new version: v9\.9\.9 \(you have v1\.0\.0\)' -and $script:dicho -match 'Done: you now have version v9\.9\.9' -and $script:dicho -notmatch '[áéíóúñ¿]|actualizar\.')
+    '{ "_idioma": "x", "actualizar.al_dia": "Em dia: {version}" }' | Set-Content "$c\inst\idiomas\pt.json"
+    '{ "idioma": "pt" }' | Set-Content "$c\inst\preferencias.json"
+    $cod = Correr $c ''
+    Ver 'usa el idioma elegido en la página' ($cod -eq 0 -and $script:dicho -match 'Em dia: v9\.9\.9')
+    # Quedó a medias una actualización y faltan los textos: el actualizador anda igual
+    $c = Nuevo-Caso 'sin_textos'
+    Remove-Item "$c\inst\idiomas", "$c\inst\scripts\textos.ps1" -Recurse
+    Ver 'sin los textos también actualiza' ((Correr $c) -eq 10)
 
     foreach ($paso in 'import', 'publish') {
         $c = Nuevo-Caso "falla_$paso"
