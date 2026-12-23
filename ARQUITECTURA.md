@@ -48,7 +48,7 @@ El panel de la extensión carga adentro la misma página que sirve n8n. La exten
 
 También es la opción más segura: la clave local queda en la página, así que la extensión no la conoce, y adaptar es siempre un clic en la página, así que la extensión no puede gastar tu plan de Claude.
 
-**El costo:** la extensión no hace nada sin n8n prendido. Por eso puede abrirlo: el navegador llama a `scripts\navegador\abrir_programa.js`, que solo sabe abrir `iniciar_n8n.bat` y no recibe rutas ni comandos.
+**El costo:** la extensión no hace nada sin n8n prendido. Por eso puede abrirlo: el navegador llama a `scripts\navegador\abrir_programa.js`, que solo sabe abrir `iniciar_n8n.bat` y no recibe rutas ni comandos. El navegador tampoco le deja ver carpetas, así que para indicarle dónde está el programa baja `conectar.bat`, que lo pregunta con una ventana de Windows.
 
 ### 5. La extensión se actualiza sin pasar por las tiendas
 

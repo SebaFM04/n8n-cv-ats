@@ -43,7 +43,9 @@ function armar(respuesta) {
 }
 
 module.exports = { atender, leer, armar };
-if (require.main === module) {
+// conectar.bat lo llama con "abrir"; el navegador le pasa otros argumentos y manda el pedido por la entrada
+if (require.main === module && process.argv[2] === 'abrir') atender({ accion: 'abrir' }).then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1));
+else if (require.main === module) {
   let datos = Buffer.alloc(0);
   const recibir = async d => {
     datos = Buffer.concat([datos, d]);

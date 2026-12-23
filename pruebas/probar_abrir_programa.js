@@ -2,6 +2,7 @@
 // No abre nada. El recorrido completo está en pruebas/navegadores/abrir_programa.js.
 // Uso: node pruebas/probar_abrir_programa.js
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { createHash } = require('crypto');
@@ -38,6 +39,22 @@ const json = f => JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8'));
   const [exe, args] = process.platform === 'win32' ? ['cmd.exe', ['/d', '/c', path.join(DIR, c.path)]] : [process.execPath, [path.join(DIR, 'abrir_programa.js')]];
   const r = spawnSync(exe, args, { input: armar({ accion: 'otra' }), timeout: 15000 });
   ver('como lo llama el navegador: contesta solo la respuesta', r.stdout.equals(armar({ ok: false })), r.stdout + r.stderr);
+
+  // conectar.bat: lo baja el panel, suelto, de la última release
+  const html = fs.readFileSync(path.join(RAIZ, 'extension', 'panel.html'), 'utf8');
+  const bajar = [...html.matchAll(/releases\/latest\/download\/([\w.-]+)"/g)].map(x => x[1]).sort().join();
+  const ci = path.join(RAIZ, '.github', 'workflows', 'ci.yml');
+  ver('el panel baja archivos que la release tiene', bajar === 'conectar.bat,n8n-cv-ats.zip' && (!fs.existsSync(ci) || /gh release create "\$VERSION" n8n-cv-ats\.zip n8n-cv-ats\/scripts\/navegador\/conectar\.bat /.test(fs.readFileSync(ci, 'utf8'))), bajar);
+  if (process.platform === 'win32') {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cv añ (x) & '));
+    const conectar = () => { const s = spawnSync(`"${path.join(DIR, 'conectar.bat')}" "${tmp}"`, { shell: true, input: '', encoding: 'utf8', timeout: 20000 }); return `${s.status} ${s.stdout}`; };
+    let s = conectar();
+    ver('conectar: en esa carpeta no está', /^1 [^]*no está el programa/.test(s), s);
+    fs.writeFileSync(path.join(tmp, 'iniciar_n8n.bat'), '');
+    s = conectar();
+    ver('conectar: descargado sin instalar', /^1 [^]*falta instalarlo/.test(s) && s.includes(tmp), s);
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
   console.log(fallas ? `${fallas} falla(s)` : 'Todo OK');
   process.exit(fallas ? 1 : 0);
 })();

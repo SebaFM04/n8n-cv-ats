@@ -199,7 +199,8 @@ jobs:
           ANTERIOR: ${{ steps.version.outputs.anterior }}
         run: |
           node .github/notas_release.js "$VERSION" "$TIPO" "$ANTERIOR" > notas.md
-          gh release create "$VERSION" n8n-cv-ats.zip \
+          # conectar.bat va suelto porque lo baja el panel de la extensión
+          gh release create "$VERSION" n8n-cv-ats.zip n8n-cv-ats/scripts/navegador/conectar.bat \
             --title "n8n-ats-Passthrough $VERSION" --notes-file notas.md --target "$GITHUB_SHA"
 
   # Aparte de la release del programa: si Mozilla tarda o falla, el programa se publica igual.

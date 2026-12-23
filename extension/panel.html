@@ -10,8 +10,12 @@
 <!-- La página del programa, que corre en esta PC. Muestra el formulario, el resultado y las descargas -->
 <div id="mensaje" role="status" hidden><p id="texto"></p>
 <button type="button" id="abrir" hidden>Abrir el programa</button>
+<a id="carpeta" class="boton" href="https://github.com/SebaFM04/n8n-cv-ats/releases/latest/download/conectar.bat" target="_blank" rel="noopener" hidden>Indicar la carpeta</a>
 <button type="button" id="reintentar" class="otro" hidden>Reintentar</button>
-<p id="instalar" hidden>¿Todavía no lo instalaste? <a href="https://github.com/SebaFM04/n8n-cv-ats#instalación" target="_blank" rel="noopener">Mirá cómo se instala</a>. La extensión sola no alcanza.</p></div>
+<div id="instalar" hidden><p>¿Todavía no lo tenés? La extensión sola no alcanza:</p>
+<ol><li><a href="https://github.com/SebaFM04/n8n-cv-ats/releases/latest/download/n8n-cv-ats.zip" target="_blank" rel="noopener">Descargalo de GitHub</a> y descomprimilo.</li>
+<li>Abrí <b>instalar.bat</b> y después <b>iniciar_n8n.bat</b>.</li></ol>
+<p><a href="https://github.com/SebaFM04/n8n-cv-ats#instalación" target="_blank" rel="noopener">Ver la guía completa</a></p></div></div>
 <iframe id="pagina" class="oculta" title="CV para postulaciones" allow="loopback-network; local-network-access" src="http://localhost:5678/webhook/cv#adaptar"></iframe>
 <script src="panel.js"></script>
 </body>

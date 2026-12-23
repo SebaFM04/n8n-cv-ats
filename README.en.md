@@ -161,7 +161,7 @@ While you look at a posting, click the icon and a side panel opens with the role
 
 - **If the page lists several postings**, it does not guess: it asks you to select the text of the one you want and click the icon again. You can also select it, right-click and choose **Usar este texto para mi CV** (use this text for my CV).
 - **On LinkedIn** it only uses the text you select and the page address. LinkedIn's rules forbid extensions that copy its content: picking the text yourself lowers the risk for your account, but does not remove it.
-- **It needs the program [installed](#installation) on the same PC.** The extension alone is not enough. If the program is closed, click **Abrir el programa** (open the program) in the panel: the first time, the browser asks for permission to communicate with programs on your PC. For the button to work, open `iniciar_n8n.bat` at least once first.
+- **It needs the program [installed](#installation) on the same PC.** The extension alone is not enough. If the program is closed, click **Abrir el programa** (open the program) in the panel: the first time, the browser asks for permission to communicate with programs on your PC. If it can't find it, the panel lets you download it from GitHub or, if you already have it, click **Indicar la carpeta** (choose the folder): it downloads `conectar.bat`, which asks where the program is and connects it. You only do this once, and you don't need it if you have already opened `iniciar_n8n.bat`. Windows may warn that the file is unknown because it is unsigned; opening `iniciar_n8n.bat` in the program's folder does the same.
 - That permission is optional and is only used to open `iniciar_n8n.bat`: the extension can't choose another program. If you'd rather not grant it, open it yourself.
 
 **Install it in Chrome, Edge, Brave or Opera (136 or newer):**
@@ -366,7 +366,7 @@ How the pieces fit together, and why, is in [ARQUITECTURA.md](ARQUITECTURA.md) (
 | `requirements.txt`, `scripts\dependencias.py` | Python libraries with their tested versions, and the check that they are installed |
 | `.github\` | Tests, releases and version calculation |
 | `extension\` | The browser extension. Chrome and the other Chromium browsers load this folder |
-| `scripts\navegador\` | What lets the extension open the program |
+| `scripts\navegador\` | What lets the extension find and open the program |
 | `scripts\empaquetar_extension.js` | Builds the Firefox extension, ready to be signed |
 | `demo\` | The web demo; `demo\armar.js` builds it with the real scripts |
 | `cv_ejemplo.md` | Sample CV with made-up data |

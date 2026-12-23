@@ -17,19 +17,19 @@ let saludos;
 const PROGRAMA = 'com.cv_postulaciones.programa'; // scripts\navegador, lo registra iniciar_n8n.bat
 const WINDOWS = /Windows/.test(navigator.userAgent);
 
-// botones: "abrir", "reintentar" y "instalar" (el enlace para quien solo bajó la extensión)
+// botones: "abrir", "carpeta" (baja conectar.bat, que pregunta dónde está el programa), "reintentar" e "instalar" (para quien solo bajó la extensión)
 function avisar(texto, ...botones) {
   document.getElementById('mensaje').hidden = !texto;
   document.getElementById('texto').textContent = texto || '';
-  for (const b of ['abrir', 'reintentar', 'instalar']) document.getElementById(b).hidden = !botones.includes(b) || (b === 'abrir' && !WINDOWS);
+  for (const b of ['abrir', 'carpeta', 'reintentar', 'instalar']) document.getElementById(b).hidden = !botones.includes(b) || (/abrir|carpeta/.test(b) && !WINDOWS);
 }
 
 const recargar = () => { pagina.src = 'about:blank'; setTimeout(() => { pagina.src = DIRECCION; }, 50); };
 // Saluda a la página hasta que conteste. Sin respuesta, n8n está apagado o es una versión anterior a la extensión
-function conectar({ texto = 'Conectando con el programa...', espera = 8000, insistir = 0, alFallar = SIN_PROGRAMA } = {}) {
+function conectar({ texto = 'Conectando con el programa...', espera = 8000, insistir = 0, botones = [], alFallar = SIN_PROGRAMA } = {}) {
   lista = false;
   pagina.classList.add('oculta');
-  avisar(texto);
+  avisar(texto, ...botones);
   clearInterval(saludos);
   const inicio = Date.now();
   let recarga = inicio;
@@ -89,11 +89,16 @@ async function abrirYa() {
   avisar('Abriendo el programa...');
   let r;
   try { r = await api.runtime.sendNativeMessage(PROGRAMA, { accion: 'abrir' }); } catch { /* no está registrado: no está instalado o es de una versión anterior */ }
-  if (!r || !r.ok) return avisar('No encontré el programa en esta PC.\nSi ya lo instalaste, abrí iniciar_n8n.bat y tocá Reintentar. La próxima vez ya vas a poder abrirlo desde acá.', 'reintentar', 'instalar');
+  if (!r || !r.ok) return avisar('No encontré el programa en esta PC.\nSi ya lo tenés, indicame en qué carpeta está. Es una sola vez.', 'carpeta', 'reintentar', 'instalar');
   recargar();
   if (r.estado === 'abierto') return conectar({ espera: 20000, insistir: 5000, alFallar: ['El programa está abierto, pero no contesta.\nCerrá su ventana y volvé a abrirlo para que se actualice.', 'abrir', 'reintentar'] });
   conectar({ texto: 'Abriendo el programa...\nPuede tardar un minuto, o más si se está actualizando. Queda en una ventana minimizada: no la cierres.', espera: 240000, insistir: 5000,
     alFallar: ['El programa no terminó de abrir.\nMirá qué dice su ventana en la barra de tareas.', 'abrir', 'reintentar'] });
 }
 document.getElementById('abrir').addEventListener('click', abrirPrograma);
+// El navegador no deja que una extensión vea carpetas ni abra archivos: lo hace conectar.bat, y el panel espera a que el programa conteste
+document.getElementById('carpeta').addEventListener('click', () => {
+  conectar({ texto: '1. Abrí conectar.bat desde las descargas del navegador.\n2. Elegí iniciar_n8n.bat en la carpeta del programa.\nDespués me conecto sola.\n\nSi Windows avisa que no lo conoce, tocá "Más información" y "Ejecutar de todas formas".',
+    botones: ['carpeta', 'reintentar'], espera: 600000, insistir: 5000 });
+});
 if (location.hash === '#abrir') { history.replaceState(null, '', location.pathname); abrirYa(); } else conectar();

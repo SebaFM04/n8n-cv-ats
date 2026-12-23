@@ -62,7 +62,7 @@ async function firefox(dir, tmp) {
   if (bat.split('call n8n start').length !== 2) throw new Error('iniciar_n8n.bat ya no dice "call n8n start"');
   fs.writeFileSync(path.join(programa, 'iniciar_n8n.bat'), bat.replace('call n8n start', 'node "%PROJ%\\falso.js"'));
   fs.copyFileSync(path.join(RAIZ, 'actualizar.ps1'), path.join(programa, 'actualizar.ps1'));
-  fs.writeFileSync(path.join(programa, 'no_actualizar.txt'), '');
+  for (const f of ['no_actualizar.txt', 'workflow_cv_ats.json']) fs.writeFileSync(path.join(programa, f), '');
   // Chromium no deja aceptar el permiso sin una persona: acá va como permiso fijo. El cartel se prueba a mano
   const ext = path.join(tmp, 'extension');
   fs.cpSync(path.join(RAIZ, 'extension'), ext, { recursive: true });
@@ -72,16 +72,29 @@ async function firefox(dir, tmp) {
   try {
     for (const k of CLAVES) reg('delete', k, '/f');
     nav = await (cual === 'firefox' ? firefox : chromium)(ext, tmp);
-    const estado = () => nav.panel(() => ({ texto: document.getElementById('mensaje').hidden ? '' : document.getElementById('texto').textContent, botones: ['abrir', 'reintentar', 'instalar'].filter(b => !document.getElementById(b).hidden).join() }));
+    const estado = () => nav.panel(() => ({ texto: document.getElementById('mensaje').hidden ? '' : document.getElementById('texto').textContent, botones: ['abrir', 'carpeta', 'reintentar', 'instalar'].filter(b => !document.getElementById(b).hidden).join() }));
     const clic = b => (nav.clic ? nav.clic(b) : nav.panel(new Function(`document.getElementById('${b}').click()`)));
     const dice = (re, ms) => hasta(async () => re.test((await estado()).texto), ms);
     ver('apagado: ofrece abrirlo o ver cómo se instala', await dice(/no está abierto/) && (await estado()).botones === 'abrir,reintentar,instalar', JSON.stringify(await estado()));
     await clic('abrir');
-    ver('sin instalar: lo dice y muestra cómo instalarlo', await dice(/No encontré el programa/) && (await estado()).botones === 'reintentar,instalar', JSON.stringify(await estado()));
+    ver('sin registrar: pide la carpeta y muestra de dónde bajarlo', await dice(/No encontré el programa/) && (await estado()).botones === 'carpeta,reintentar,instalar', JSON.stringify(await estado()));
+
+    // Indicar la carpeta: sin el enlace, para no bajar nada. conectar.bat recibe la carpeta en vez de preguntarla
+    await nav.panel(() => { document.getElementById('carpeta').removeAttribute('href'); });
+    await clic('carpeta');
+    ver('indicar la carpeta: explica qué hacer', await dice(/Abrí conectar\.bat/) && (await estado()).botones === 'carpeta,reintentar', JSON.stringify(await estado()));
+    const c = spawnSync(`"${path.join(programa, 'scripts', 'navegador', 'conectar.bat')}" "${programa}"`, { shell: true, input: '', encoding: 'utf8' });
+    ver('conectar.bat registra y abre el programa', c.status === 0 && valor(CLAVES[0]) === path.join(programa, 'scripts', 'navegador', 'chromium.json') && await hasta(() => abiertos().length === 1), c.stdout + c.stderr);
+    ver('y el panel se conecta solo', await dice(/Abrí una oferta y tocá el ícono/, 25000), JSON.stringify(await estado()));
+    for (const [pid] of abiertos()) spawnSync('taskkill.exe', ['/PID', pid, '/T', '/F']);
+    fs.rmSync(pids);
+    await hasta(async () => !(await escucha()));
+    await dormir(1000);
 
     spawnSync('cmd.exe', ['/c', path.join(programa, 'scripts', 'navegador', 'registrar.bat')]);
     ver('queda registrado', valor(CLAVES[0]) === path.join(programa, 'scripts', 'navegador', 'chromium.json') && /firefox\.json$/.test(valor(CLAVES[1])), valor(CLAVES[0]));
-    await clic('reintentar');
+    await nav.panel(() => { setTimeout(() => location.reload(), 50); });
+    await dormir(500);
     await dice(/no está abierto/);
     await clic('abrir');
     ver('instalado: avisa que lo está abriendo', await dice(/Puede tardar un minuto/), JSON.stringify(await estado()));
