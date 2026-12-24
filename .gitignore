@@ -19,6 +19,7 @@ cred_*.json
 
 # Se generan en cada PC
 token_local.txt
+acceso_n8n.txt
 node_modules/
 python_path.txt
 workflow_cv_ats.json

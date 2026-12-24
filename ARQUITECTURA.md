@@ -26,7 +26,7 @@ Los workflows de n8n son un JSON enorme con el código metido en strings: imposi
 
 Gracias a eso, el mismo `validador.js` corre en n8n, en las pruebas con Node y en el navegador de la [demo](https://sebafm04.github.io/n8n-cv-ats/), y los nodos se prueban en memoria, sin levantar n8n ([`correr_nodo.js`](pruebas/correr_nodo.js)).
 
-**El costo:** no se puede editar desde la interfaz de n8n. Un cambio hecho ahí se pierde al reimportar.
+**El costo:** no se puede editar desde la interfaz de n8n. Un cambio hecho ahí se pierde al reimportar, que pasa solo cuando cambia el código: `assemble.py` le pone al flujo una huella y al arrancar se compara con la del que tiene n8n.
 
 ### 2. `cv.json` es el contrato
 
@@ -59,6 +59,7 @@ Chrome y los demás Chromium solo actualizan solos lo que viene de una tienda. A
 ## Seguridad
 
 - n8n escucha solo en `127.0.0.1`, y cada webhook pide una clave local que solo tiene la página. Sin eso, cualquier web abierta en el navegador podría pedirle el CV a `localhost`.
+- n8n deja que cualquiera cree su cuenta de administrador mientras no exista, y alcanza con un formulario mandado por otra web. Quien entra al editor puede correr comandos en la PC, así que `iniciar_n8n.bat` la crea antes de que n8n escuche ([`estado_n8n.js`](scripts/estado_n8n.js)), con una clave al azar que queda en `acceso_n8n.txt`. Nunca pisa una cuenta que ya existe.
 - El texto de la oferta es de un tercero: va delimitado en el pedido, como dato y no como instrucciones, y sin los signos con los que podría cerrar ese bloque. Claude Code corre sin herramientas, así que aunque el aviso intentara algo, no puede leer archivos ni ejecutar nada.
 - El botón "Postularme" y las redirecciones de una oferta solo se siguen si llevan a un sitio público: nunca a esta PC ni a la red local (un router, por ejemplo).
 - La extensión usa `activeTab`: puede leer solo la pestaña donde tocaste el ícono. No pide acceso a los sitios que visitás ni deja código en ellos. Con la sesión abierta, una página puede traer datos tuyos o de otras personas, así que manda el texto de la oferta y las direcciones que delatan el ATS, nunca la página entera.

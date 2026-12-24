@@ -23,8 +23,9 @@ async function respuestaAdaptar(puesto, empresa) {
 }
 
 // idioma: el que se eligió en la página. demora: cuánto tarda "Claude". pedidos: los modos que llegaron, en orden
-async function levantar({ puerto = 0, demora = 1500, idioma = 'es' } = {}) {
-  const web = armarPagina({ idioma, token: TOKEN });
+// flowViejo: como queda la página si n8n tiene cargado un flow de antes de las traducciones, que no le pone los textos
+async function levantar({ puerto = 0, demora = 1500, idioma = 'es', flowViejo = false } = {}) {
+  const web = flowViejo ? fs.readFileSync(path.join(RAIZ, 'web', 'index.html'), 'utf8').replace('__TEMA__', 'auto').replace('__TOKEN__', TOKEN) : armarPagina({ idioma, token: TOKEN });
   const pedidos = [];
   const servidor = http.createServer(async (q, r) => {
     const u = new URL(q.url, 'http://x');

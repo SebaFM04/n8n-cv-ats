@@ -5,6 +5,7 @@ $ErrorActionPreference = 'Stop'
 $Raiz = Split-Path $PSScriptRoot
 $T = Join-Path $env:TEMP ('probar-act-' + [Guid]::NewGuid().ToString())
 $script:fallas = 0
+$carpetaN8n = $env:N8N_USER_FOLDER
 function Ver($nombre, $ok) { if ($ok) { Write-Host "OK    $nombre" } else { Write-Host "FALLA $nombre"; $script:fallas++ } }
 
 $pyReal = 'python'
@@ -51,9 +52,16 @@ exit /b 0
 function Correr($c, $idioma = 'es') {
     $env:CV_IDIOMA = $idioma
     $antes = $env:PATH; $script:dicho = ''
-    $env:PATH = "$c\bin;$antes"; $env:CV_ACTUALIZAR_ZIP = "$T\paquete.zip"; $env:CV_ACTUALIZAR_VERSION = 'v9.9.9'
+    $env:PATH = "$c\bin;$antes"; $env:CV_ACTUALIZAR_ZIP = "$T\paquete.zip"; $env:CV_ACTUALIZAR_VERSION = 'v9.9.9'; $env:N8N_USER_FOLDER = "$c\datos"
     try { & powershell -NoProfile -ExecutionPolicy Bypass -File "$c\inst\actualizar.ps1" | ForEach-Object { Write-Host "        $_"; $script:dicho += "$_`n" }; return $LASTEXITCODE }
-    finally { $env:PATH = $antes; $env:CV_ACTUALIZAR_ZIP = $null; $env:CV_ACTUALIZAR_VERSION = $null; $env:CV_IDIOMA = $null }
+    finally { $env:PATH = $antes; $env:N8N_USER_FOLDER = $carpetaN8n; $env:CV_ACTUALIZAR_ZIP = $null; $env:CV_ACTUALIZAR_VERSION = $null; $env:CV_IDIOMA = $null }
+}
+# Base de n8n de mentira con el flow que se indique en meta
+function Poner-Base($c, $meta) {
+    New-Item -ItemType Directory -Force "$c\datos\.n8n" | Out-Null
+    $env:CV_BASE = "$c\datos\.n8n\database.sqlite"; $env:CV_META = $meta
+    & node -e 'const {DatabaseSync}=require(`node:sqlite`);const b=new DatabaseSync(process.env.CV_BASE);b.exec(`create table if not exists workflow_entity (id text, active int, meta text); delete from workflow_entity`);b.prepare(`insert into workflow_entity values (?,1,?)`).run(`cvAtsWorkflow001`,process.env.CV_META)' 2>$null
+    $env:CV_BASE = $null; $env:CV_META = $null
 }
 function Leer($a) { if (Test-Path $a) { (Get-Content $a -Raw).Trim() } else { '' } }
 
@@ -77,7 +85,26 @@ try {
     Ver 'no toca el CV ni la lista de ATS' ((Leer "$c\inst\cv_maestro.md") -eq 'mi cv' -and (Leer "$c\inst\ats_propios.json") -eq '[]')
     Remove-Item "$c\llamadas.txt"
     $cod = Correr $c
-    Ver 'si ya está al día no hace nada' ($cod -eq 0 -and -not (Test-Path "$c\llamadas.txt"))
+    Ver 'si ya está al día no baja ni instala nada' ($cod -eq 0 -and (Leer "$c\llamadas.txt") -notmatch 'n8n |npm |-m pip')
+
+    # La carpeta cambió sin pasar por el actualizador (git pull, un zip encima): hay que volver a cargar el flow
+    foreach ($caso in 'git', 'no_actualizar', 'al_dia') {
+        $c = Nuevo-Caso "flow_$caso"; $inst = "$c\inst"
+        if ($caso -eq 'git') { New-Item -ItemType Directory "$inst\.git" | Out-Null }
+        if ($caso -eq 'no_actualizar') { 'x' | Set-Content "$inst\no_actualizar.txt" }
+        if ($caso -eq 'al_dia') { 'v9.9.9' | Set-Content "$inst\VERSION" }
+        Poner-Base $c '{"huella":"vieja"}'
+        $cod = Correr $c; $ll = Leer "$c\llamadas.txt"
+        Ver "${caso}: si el flow cambió, lo carga y lo publica" ($cod -eq 0 -and $ll -match 'n8n import:workflow' -and $ll -match 'n8n publish:workflow' -and $script:dicho -match 'Cargando en n8n')
+        Poner-Base $c (ConvertTo-Json -Compress (Get-Content "$inst\workflow_cv_ats.json" -Raw -Encoding UTF8 | ConvertFrom-Json).meta)
+        Remove-Item "$c\llamadas.txt"
+        $cod = Correr $c; $ll = Leer "$c\llamadas.txt"
+        Ver "${caso}: si es el mismo, no lo toca" ($cod -eq 0 -and $ll -notmatch 'n8n ')
+    }
+    'x' | Set-Content "$c\falla_import.txt"
+    Poner-Base $c '{"huella":"vieja"}'
+    $cod = Correr $c
+    Ver 'si no lo puede cargar, avisa y n8n arranca igual' ($cod -eq 0 -and $script:dicho -match 'No pude cargar los cambios en n8n')
 
     # En inglés, y con un idioma a medio traducir: lo que falta sale en inglés
     $c = Nuevo-Caso 'ingles'

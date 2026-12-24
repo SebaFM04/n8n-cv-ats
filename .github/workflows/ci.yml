@@ -51,7 +51,7 @@ jobs:
 
       - name: Nada privado en el repo
         run: |
-          prohibidos=$(git ls-files | grep -E '^(cv_maestro\.md|CLAUDE\.md|python_path\.txt|workflow_cv_ats\.json|pruebas/respuesta_claude_local\.json)$|^salidas/.+|^historial_cv/|^importados/|^ats_propios\.json$|^token_local\.txt$|^preferencias\.json$' | grep -v '^salidas/\.gitkeep$' || true)
+          prohibidos=$(git ls-files | grep -E '^(cv_maestro\.md|CLAUDE\.md|python_path\.txt|workflow_cv_ats\.json|pruebas/respuesta_claude_local\.json)$|^salidas/.+|^historial_cv/|^importados/|^ats_propios\.json$|^token_local\.txt$|^acceso_n8n\.txt$|^preferencias\.json$' | grep -v '^salidas/\.gitkeep$' || true)
           if [ -n "$prohibidos" ]; then echo "Archivos que no deberían estar en git:"; echo "$prohibidos"; exit 1; fi
           if git grep -nE 'sk-ant-[A-Za-z0-9_-]{20,}'; then echo "Hay algo que parece una API key"; exit 1; fi
 
@@ -87,6 +87,9 @@ jobs:
 
       - name: Abrir el programa desde la extensión
         run: node pruebas/probar_abrir_programa.js
+
+      - name: Arranque (cuenta de n8n y carga del flow)
+        run: node pruebas/probar_estado_n8n.js
 
       - name: Mis postulaciones
         run: node pruebas/probar_postulaciones.js

@@ -9,31 +9,6 @@ $Repo = 'SebaFM04/n8n-cv-ats'   # si usás un fork, poné el tuyo
 # Los textos se leen antes de tocar ningún archivo. Si una actualización anterior quedó a medias y no están, sigue igual sin ellos
 if (Test-Path "$Proj\scripts\textos.ps1") { . "$Proj\scripts\textos.ps1" } else { function T($clave) { $clave } }
 
-if (Test-Path "$Proj\.git") { Write-Host (T 'actualizar.git'); exit 0 }
-if (Test-Path "$Proj\no_actualizar.txt") { exit 0 }
-
-$actual = ''
-if (Test-Path "$Proj\VERSION") { $actual = (Get-Content "$Proj\VERSION" -Raw).Trim() }
-
-$zipLocal = $env:CV_ACTUALIZAR_ZIP   # solo para pruebas\probar_actualizador.ps1: usa este zip en vez de GitHub
-if ($zipLocal) {
-    $nueva = [string]$env:CV_ACTUALIZAR_VERSION
-} else {
-    try {
-        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        $rel = Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/latest" -Headers @{ 'User-Agent' = 'n8n-cv-ats' } -TimeoutSec 15
-    } catch {
-        Write-Host (T 'actualizar.sin_internet')
-        exit 0
-    }
-    $nueva = [string]$rel.tag_name
-}
-if (-not $Forzar -and $nueva -eq $actual) { Write-Host (T 'actualizar.al_dia' @{ version = $actual }); exit 0 }
-if (-not $zipLocal) {
-    $zip = $rel.assets | Where-Object { $_.name -eq 'n8n-cv-ats.zip' } | Select-Object -First 1
-    if (-not $zip) { exit 0 }
-}
-
 $py = 'python'
 if (Test-Path "$Proj\python_path.txt") { $py = (Get-Content "$Proj\python_path.txt" -Raw).Trim().Trim('"') }
 
@@ -49,6 +24,46 @@ function Cargar-Flow {
     if ($LASTEXITCODE -ne 0) { throw (T 'actualizar.error_importar') }
     & n8n.cmd publish:workflow --id=cvAtsWorkflow001 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw (T 'actualizar.error_publicar') }
+}
+
+# Cuando no hay nada que actualizar: si la carpeta cambió por otro lado (git pull, un zip descomprimido encima), n8n sigue con el flow
+# anterior y la página nueva no anda con él. Acá se vuelve a cargar. Si algo falla, avisa y n8n arranca igual
+function Revisar-Flow {
+    if (-not (Test-Path "$Proj\scripts\estado_n8n.js") -or -not (Test-Path "$Proj\fuente_workflow\assemble.py")) { return }
+    try {
+        & $py "$Proj\fuente_workflow\assemble.py" "$Proj\workflow_cv_ats.json" | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw (T 'actualizar.error_armar') }
+        & node "$Proj\scripts\estado_n8n.js" flow "$Proj\workflow_cv_ats.json" | Out-Null
+        if ($LASTEXITCODE -ne 3) { return }   # 0: es el mismo. 1: no se pudo saber
+        Write-Host (T 'actualizar.cargando_flow')
+        Cargar-Flow
+    } catch { Write-Host (T 'actualizar.flow_viejo' @{ motivo = $_.Exception.Message }) -ForegroundColor Yellow }
+}
+
+if (Test-Path "$Proj\.git") { Write-Host (T 'actualizar.git'); Revisar-Flow; exit 0 }
+if (Test-Path "$Proj\no_actualizar.txt") { Revisar-Flow; exit 0 }
+
+$actual = ''
+if (Test-Path "$Proj\VERSION") { $actual = (Get-Content "$Proj\VERSION" -Raw).Trim() }
+
+$zipLocal = $env:CV_ACTUALIZAR_ZIP   # solo para pruebas\probar_actualizador.ps1: usa este zip en vez de GitHub
+if ($zipLocal) {
+    $nueva = [string]$env:CV_ACTUALIZAR_VERSION
+} else {
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        $rel = Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/latest" -Headers @{ 'User-Agent' = 'n8n-cv-ats' } -TimeoutSec 15
+    } catch {
+        Write-Host (T 'actualizar.sin_internet')
+        Revisar-Flow
+        exit 0
+    }
+    $nueva = [string]$rel.tag_name
+}
+if (-not $Forzar -and $nueva -eq $actual) { Write-Host (T 'actualizar.al_dia' @{ version = $actual }); Revisar-Flow; exit 0 }
+if (-not $zipLocal) {
+    $zip = $rel.assets | Where-Object { $_.name -eq 'n8n-cv-ats.zip' } | Select-Object -First 1
+    if (-not $zip) { exit 0 }
 }
 
 # Rutas relativas de todos los archivos de una carpeta, armadas con los nombres. No se cortan a partir de FullName:
@@ -81,7 +96,7 @@ try {
 
     $antesPkg = if (Test-Path "$Proj\package.json") { (Get-FileHash "$Proj\package.json").Hash } else { '' }
     # Lo tuyo no se pisa nunca
-    $propios = @('cv_maestro.md', 'python_path.txt', 'workflow_cv_ats.json', 'salidas', 'no_actualizar.txt', 'VERSION', 'node_modules', 'historial_cv', 'ats_propios.json', 'importados', 'token_local.txt', 'preferencias.json')
+    $propios = @('cv_maestro.md', 'python_path.txt', 'workflow_cv_ats.json', 'salidas', 'no_actualizar.txt', 'VERSION', 'node_modules', 'historial_cv', 'ats_propios.json', 'importados', 'token_local.txt', 'preferencias.json', 'acceso_n8n.txt')
     foreach ($relativo in Listar-Relativos $src) {
         if ($propios -contains $relativo.Split('\')[0]) { continue }
         if ($relativo -eq 'pruebas\respuesta_claude_local.json') { continue }

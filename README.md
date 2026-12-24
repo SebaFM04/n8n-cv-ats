@@ -280,16 +280,18 @@ Cada vez que abrís `iniciar_n8n.bat`, se fija si hay una versión nueva en [Rel
 - **No toca** tu `cv_maestro.md`, la carpeta `salidas\` ni tu API key (que vive dentro de n8n).
 - **Si algo falla**, vuelve sola a la versión que tenías y prueba de nuevo la próxima vez.
 - **Para desactivarlo**, creá un archivo vacío llamado `no_actualizar.txt` en la carpeta del proyecto.
-- **Si clonaste con git** no se actualiza solo: usá `git pull`.
+- **Si clonaste con git** no se actualiza solo: con el programa cerrado, usá `git pull`. Al abrirlo, carga en n8n lo que cambió.
 - Si cambiaste a mano algún archivo del proyecto que no sea tu CV, la actualización lo pisa.
 
 ## Cargar o cambiar la API key
 
-1. Abrí `http://localhost:5678`.
+1. Con el programa abierto, entrá a `http://localhost:5678`. El mail y la clave están en `acceso_n8n.txt`, en la carpeta del programa.
 2. Entrá a **Overview > Credentials > Anthropic API**.
 3. En **Value** pegá tu key (el campo **Name** tiene que decir `x-api-key`) y guardá.
 
 La key queda cifrada dentro de n8n, nunca en la carpeta del proyecto. Si volvés a correr `instalar.bat`, apretá Enter cuando la pida y queda la que ya tenías.
+
+**Qué es `acceso_n8n.txt`.** n8n, el motor del programa, tiene un editor con su propia cuenta de administrador, y mientras no exista deja que la cree cualquiera. Por eso el programa la crea solo la primera vez que lo abrís, con una clave al azar distinta en cada PC. Para usar la página no la necesitás. No compartas ese archivo. Si ya tenías una cuenta en n8n, no se toca y seguís entrando con la tuya.
 
 ## Cambiar el modelo
 
@@ -327,6 +329,7 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 
 - **Detección de ATS**: `node pruebas\probar_ats.js` (con `-v` muestra la evidencia). Usa páginas reales de ofertas que no se suben al repo; bajalas con `node pruebas\descargar_ats.js`. Las ofertas vencen: si alguna da 404, cambiá la URL en `pruebas\ats\urls.tsv`.
 - **Flujo completo sin gastar API**: `python pruebas\mock_claude.py` levanta una API de Claude simulada en `127.0.0.1:9999`. Armá una copia del workflow que apunte ahí con `python fuente_workflow\assemble.py pruebas\workflow_prueba.json http://127.0.0.1:9999/v1/messages` e importala. La respuesta simulada trae "Go" y "MCP" inventados a propósito: el informe tiene que marcarlos. Con la protección de red de `iniciar_n8n.bat`, para esa prueba agregá `N8N_SSRF_ALLOWED_IP_RANGES=127.0.0.1/32`, y `CV_PERMITIR_LOCAL=127.0.0.1:9999` si vas a dar una oferta de ese servidor por URL.
+- **Arranque**: `node pruebas\probar_estado_n8n.js` prueba, con bases de mentira, cuándo se crea la cuenta de n8n y cuándo hay que volver a cargar el flujo.
 - **Traducciones**: `node scripts\idiomas.js revisar` dice qué falta en cada idioma. `node pruebas\probar_traducciones.js` revisa que el código no use textos que no existen, que un archivo mal hecho se rechace y que cada parte conteste en el idioma pedido. En `pruebas\navegadores`, `node traducciones.js` recorre la página con un idioma falso y avisa si quedó algo sin traducir.
 - **Idioma del CV**: `node pruebas\probar_idioma.js` prueba la detección del idioma con textos cortos, mezclados y páginas de ofertas reales si están bajadas.
 - **Cobertura**: `node pruebas\probar_cobertura.js` prueba el diccionario de palabras clave, sinónimos y palabras comunes que no son tecnologías ("the rest of the team" no es REST).
@@ -401,6 +404,9 @@ Cómo encajan las piezas y por qué, en [ARQUITECTURA.md](ARQUITECTURA.md).
 - **"Claude Code no tiene la sesión iniciada"**: corré `claude auth login` en una terminal. Si dice que no lo encuentra, instalalo o indicá la ruta del ejecutable en la variable de entorno `CV_CLAUDE_BIN`.
 - **"Llegaste al límite de uso de tu plan"**: es el límite de tu suscripción de Claude. Esperá a que se renueve o elegí la API key.
 - **"Access to the file is not allowed"**: n8n solo puede escribir dentro de la carpeta del proyecto. Si la moviste, corré `instalar.bat` de nuevo.
+- **"El programa se actualizó y falta reiniciarlo"**: cerrá la ventana del programa y volvé a abrirlo. Si sigue, corré `instalar.bat`.
+- **n8n pide crear una cuenta ("Set up owner account")**: cerrá la ventana del programa y volvé a abrirlo con `iniciar_n8n.bat`: la crea solo y deja los datos en `acceso_n8n.txt`.
+- **n8n pide mail y clave ("Sign in")**: están en `acceso_n8n.txt`. Si perdiste el archivo, cerrá el programa, corré `n8n user-management:reset` en una terminal y volvé a abrirlo. Borra solo la cuenta, no tu CV ni el flujo.
 - **La página no abre o dice "webhook not registered"**: en el editor (`http://localhost:5678`), entrá al workflow "CV adaptado a ATS" y fijate que esté publicado.
 - **"El sitio bloquea las descargas automáticas" o "pide iniciar sesión"**: abrí la oferta en tu navegador, copiá el texto y pegalo en la página (o guardala con Ctrl+S y subí el `.html`).
 - **"No encontré Edge ni Chrome"**: instalá uno o indicá la ruta del navegador en la variable de entorno `CV_NAVEGADOR`. También podés subir la página guardada.

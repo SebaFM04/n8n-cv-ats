@@ -2,6 +2,8 @@
 Uso: python assemble.py salida.json [url_api_anthropic]
 La ruta del proyecto (__CARPETA_PROYECTO__) se completa con la carpeta donde está este repo.
 """
+import hashlib
+import itertools
 import json
 import re
 import secrets
@@ -13,6 +15,14 @@ B = Path(__file__).parent
 out = sys.argv[1]
 anthropic_url = sys.argv[2] if len(sys.argv) > 2 else "https://api.anthropic.com/v1/messages"
 proyecto = B.parent.resolve().as_posix()
+# Los ids salen siempre iguales: así el mismo código arma el mismo flow, y se nota cuándo cambió (ver "huella")
+numeros = itertools.count()
+
+
+def nuevo_id():
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"n8n-cv-ats/{next(numeros)}"))
+
+
 
 parser = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "md_parser.js").read_text(encoding="utf-8"))
 texto = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "cv_a_texto.js").read_text(encoding="utf-8"))
@@ -67,7 +77,7 @@ x = iter(range(0, 100000, 240))
 
 
 def node(name, type_, version, params, y=0, **extra):
-    n = {"parameters": params, "id": str(uuid.uuid4()), "name": name, "type": type_,
+    n = {"parameters": params, "id": nuevo_id(), "name": name, "type": type_,
          "typeVersion": version, "position": [next(x), y]}
     n.update(extra)
     return n
@@ -80,7 +90,7 @@ def code_node(name, f, y=0):
 
 def webhook(name, method, path, y=0, options=None):
     return node(name, "n8n-nodes-base.webhook", 2, {
-        "httpMethod": method, "path": path, "responseMode": "responseNode", "options": options or {}}, y, webhookId=str(uuid.uuid4()))
+        "httpMethod": method, "path": path, "responseMode": "responseNode", "options": options or {}}, y, webhookId=nuevo_id())
 
 
 def responder_json(name, expr, y=0):
@@ -187,7 +197,7 @@ entradas = code_node("Obtener entradas", "01_entradas.js")
 hay_descarga = node("¿Descargar la oferta?", "n8n-nodes-base.if", 2.2, {
     "conditions": {
         "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 2},
-        "conditions": [{"id": str(uuid.uuid4()), "leftValue": "={{ $json.comandoDescarga }}", "rightValue": "",
+        "conditions": [{"id": nuevo_id(), "leftValue": "={{ $json.comandoDescarga }}", "rightValue": "",
                         "operator": {"type": "string", "operation": "notEquals"}}],
         "combinator": "and"},
     "options": {}})
@@ -200,14 +210,14 @@ fuente = code_node("Preparar CV fuente", "02_fuente.js")
 traducir = node("¿Sin oferta con Claude?", "n8n-nodes-base.if", 2.2, {
     "conditions": {
         "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 2},
-        "conditions": [{"id": str(uuid.uuid4()), "leftValue": "={{ ['traducir', 'ordenar'].includes($('Obtener entradas').first().json.modo) ? 'si' : 'no' }}",
+        "conditions": [{"id": nuevo_id(), "leftValue": "={{ ['traducir', 'ordenar'].includes($('Obtener entradas').first().json.modo) ? 'si' : 'no' }}",
                         "rightValue": "si", "operator": {"type": "string", "operation": "equals"}}],
         "combinator": "and"},
     "options": {}})
 si = node("¿Hay oferta?", "n8n-nodes-base.if", 2.2, {
     "conditions": {
         "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 2},
-        "conditions": [{"id": str(uuid.uuid4()), "leftValue": "={{ ['convertir', 'regenerar'].includes($('Obtener entradas').first().json.modo) ? 'no' : 'si' }}", "rightValue": "si",
+        "conditions": [{"id": nuevo_id(), "leftValue": "={{ ['convertir', 'regenerar'].includes($('Obtener entradas').first().json.modo) ? 'no' : 'si' }}", "rightValue": "si",
                         "operator": {"type": "string", "operation": "equals"}}],
         "combinator": "and"},
     "options": {}})
@@ -218,7 +228,7 @@ ats = code_node("Detectar ATS y extraer oferta", "03_ats.js", -120)
 solo = node("¿Solo detectar?", "n8n-nodes-base.if", 2.2, {
     "conditions": {
         "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 2},
-        "conditions": [{"id": str(uuid.uuid4()), "leftValue": "={{ $('Obtener entradas').first().json.modo }}", "rightValue": "detectar",
+        "conditions": [{"id": nuevo_id(), "leftValue": "={{ $('Obtener entradas').first().json.modo }}", "rightValue": "detectar",
                         "operator": {"type": "string", "operation": "equals"}}],
         "combinator": "and"},
     "options": {}}, -120)
@@ -238,7 +248,7 @@ claude = node("Claude API", "n8n-nodes-base.httpRequest", 4.2, {
 con_cc = node("¿Con Claude Code?", "n8n-nodes-base.if", 2.2, {
     "conditions": {
         "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 2},
-        "conditions": [{"id": str(uuid.uuid4()), "leftValue": "={{ $json.motor }}", "rightValue": "claude_code",
+        "conditions": [{"id": nuevo_id(), "leftValue": "={{ $json.motor }}", "rightValue": "claude_code",
                         "operator": {"type": "string", "operation": "equals"}}],
         "combinator": "and"},
     "options": {}}, -120)
@@ -319,5 +329,7 @@ for n in con_error:
 
 wf = {"id": "cvAtsWorkflow001", "name": "CV adaptado a ATS", "nodes": nodes, "connections": conn,
       "settings": {"executionOrder": "v1"}, "pinData": {}}
+# scripts/estado_n8n.js compara esta huella con la del flow que tiene cargado n8n
+wf["meta"] = {"huella": hashlib.sha256(json.dumps(wf, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()}
 Path(out).write_text(json.dumps(wf, ensure_ascii=False, indent=2), encoding="utf-8")
 print("ok", out, len(nodes), "nodos")

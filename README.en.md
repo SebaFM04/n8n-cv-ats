@@ -280,16 +280,18 @@ Every time you open `iniciar_n8n.bat`, it checks [Releases](https://github.com/S
 - **It does not touch** your `cv_maestro.md`, the `salidas\` folder or your API key (which lives inside n8n).
 - **If something fails**, it goes back to the version you had and tries again next time.
 - **To turn it off**, create an empty file named `no_actualizar.txt` in the project folder.
-- **If you cloned with git**, it does not update itself: use `git pull`.
+- **If you cloned with git**, it does not update itself: with the program closed, use `git pull`. When you open it, it loads what changed into n8n.
 - If you edited any project file other than your resume, the update overwrites it.
 
 ## Add or change the API key
 
-1. Open `http://localhost:5678`.
+1. With the program open, go to `http://localhost:5678`. The email and password are in `acceso_n8n.txt`, in the program folder.
 2. Go to **Overview > Credentials > Anthropic API**.
 3. Paste your key in **Value** (the **Name** field must say `x-api-key`) and save.
 
 The key is stored encrypted inside n8n, never in the project folder. If you run `instalar.bat` again, press Enter when it asks and the one you already had stays.
+
+**What `acceso_n8n.txt` is.** n8n, the engine behind the program, has an editor with its own admin account, and until that account exists it lets anyone create it. So the program creates it the first time you open it, with a random password that is different on each PC. You don't need it to use the page. Don't share that file. If you already had an n8n account, it is not touched and you keep signing in with yours.
 
 ## Change the model
 
@@ -327,6 +329,7 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 
 - **ATS detection**: `node pruebas\probar_ats.js` (`-v` shows the evidence). It uses real posting pages that are not committed; download them with `node pruebas\descargar_ats.js`. Postings expire: if one returns 404, change its URL in `pruebas\ats\urls.tsv`.
 - **Full workflow without spending on the API**: `python pruebas\mock_claude.py` starts a fake Claude API on `127.0.0.1:9999`. Build a copy of the workflow that points there with `python fuente_workflow\assemble.py pruebas\workflow_prueba.json http://127.0.0.1:9999/v1/messages` and import it. The fake response includes "Go" and "MCP" on purpose: the report must flag them. With the network protection set by `iniciar_n8n.bat`, add `N8N_SSRF_ALLOWED_IP_RANGES=127.0.0.1/32` for that test, plus `CV_PERMITIR_LOCAL=127.0.0.1:9999` if you want to load a posting from that server by URL.
+- **Startup**: `node pruebas\probar_estado_n8n.js` tests, with made-up databases, when the n8n account is created and when the workflow has to be loaded again.
 - **Translations**: `node scripts\idiomas.js revisar` tells you what is missing in each language. `node pruebas\probar_traducciones.js` checks that the code uses no texts that don't exist, that a broken file is rejected and that every part answers in the requested language. In `pruebas\navegadores`, `node traducciones.js` walks through the page with a fake language and reports anything left untranslated.
 - **Resume language**: `node pruebas\probar_idioma.js` tests language detection with short and mixed texts, and with real posting pages if they are downloaded.
 - **Coverage**: `node pruebas\probar_cobertura.js` tests the keyword dictionary, synonyms and common words that are not technologies ("the rest of the team" is not REST).
@@ -401,6 +404,9 @@ How the pieces fit together, and why, is in [ARQUITECTURA.md](ARQUITECTURA.md) (
 - **"Claude Code is not signed in"**: run `claude auth login` in a terminal. If it says it cannot find it, install it or set the path to its executable in the `CV_CLAUDE_BIN` environment variable.
 - **"You reached the usage limit of your Claude plan"**: it is your Claude subscription's limit. Wait for it to reset or choose the API key.
 - **"Access to the file is not allowed"**: n8n can only write inside the project folder. If you moved it, run `instalar.bat` again.
+- **"The program was updated and needs a restart"**: close the program's window and open it again. If it still appears, run `instalar.bat`.
+- **n8n asks you to create an account ("Set up owner account")**: close the program's window and open it again with `iniciar_n8n.bat`: it creates the account and leaves the details in `acceso_n8n.txt`.
+- **n8n asks for an email and password ("Sign in")**: they are in `acceso_n8n.txt`. If you lost the file, close the program, run `n8n user-management:reset` in a terminal and open it again. It only removes the account, not your resume or the workflow.
 - **The page does not open or says "webhook not registered"**: in the editor (`http://localhost:5678`), open the workflow "CV adaptado a ATS" and make sure it is published.
 - **"The site blocks automatic downloads" or "asks you to sign in"**: open the posting in your browser, copy its text and paste it in the page (or save it with Ctrl+S and upload the `.html`).
 - **"I didn't find Edge or Chrome"**: install one or set the browser path in the `CV_NAVEGADOR` environment variable. You can also upload the saved page.
