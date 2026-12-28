@@ -55,6 +55,18 @@ async function chromium() {
     enOferta: js => oferta.evaluate(js),
     panel: async js => (await elPanel()).evaluate(js),
     marco: async js => { const p = await elPanel(); const f = p.frames().find(x => x !== p.mainFrame() && /webhook/.test(x.url())); return f.evaluate(js); },
+    // Un clic de verdad: sin eso el navegador no deja abrir pestañas. Devuelve lo que diga js en la pestaña nueva, y la cierra
+    clicPestana: async (id, js) => {
+      const p = await elPanel();
+      const f = p.frames().find(x => x !== p.mainFrame() && /webhook/.test(x.url()));
+      const nueva = b.waitForTarget(t => t.type() === 'page' && /^http.*\/webhook\/cv$/.test(t.url()), { timeout: 10000 });
+      await (await f.$(`#${id}`)).click();
+      const t = await (await nueva).page();
+      await t.waitForFunction(() => document.getElementById('titulo') && document.getElementById('titulo').textContent);
+      const r = await t.evaluate(js);
+      await t.close();
+      return r;
+    },
     marcoAjeno: js => oferta.frames().find(x => /webhook/.test(x.url())).evaluate(js),
     esPanelLateral: async () => !(await b.pages()).some(p => /panel\.html/.test(p.url()) && p === oferta),
     cerrar: () => b.close(),
@@ -89,6 +101,19 @@ async function firefox() {
     enOferta: async js => { await d.switchTo().window(vOferta); await d.switchTo().defaultContent(); return ev(js); },
     panel: async js => { await enPanel(); return ev(js); },
     marco: async js => { await enPanel(); await d.switchTo().frame(await d.findElement(By.id('pagina'))); return ev(js); },
+    clicPestana: async (idBoton, js) => {
+      await enPanel();
+      const antes = await d.getAllWindowHandles();
+      await d.switchTo().frame(await d.findElement(By.id('pagina')));
+      await d.findElement(By.id(idBoton)).click();
+      const nueva = await hasta(async () => (await d.getAllWindowHandles()).find(x => !antes.includes(x)), 10000);
+      await d.switchTo().window(nueva);
+      await hasta(() => ev(() => document.getElementById('titulo').textContent));
+      const r = await ev(js);
+      await d.close();
+      await d.switchTo().window(vOferta);
+      return r;
+    },
     marcoAjeno: async js => { await d.switchTo().window(vOferta); await d.switchTo().defaultContent(); await d.switchTo().frame(await d.findElement(By.id('f'))); return ev(js); },
     esPanelLateral: () => chrome('return window.SidebarController.isOpen && /sidebar-action/.test(window.SidebarController.currentID)'),
     cerrar: () => d.quit(),
@@ -129,6 +154,10 @@ async function firefox() {
     ver('carga la oferta que esperaba', await hasta(async () => (await valor('puesto')) === 'Analista Java') && await nav.marco(() => document.querySelector('.salida[data-modo=adaptar] .resultado').hidden));
     await nav.marco(() => { irA('postulaciones'); });
     ver('desde otra sección se puede volver', await nav.marco(() => { const b = document.getElementById('panel-volver'); const se = !b.hidden; b.click(); return se && !document.getElementById('form').hidden && b.hidden; }));
+
+    const pestana = await nav.clicPestana('panel-pestana', () => ({ menu: getComputedStyle(document.querySelector('.menu')).display !== 'none', boton: getComputedStyle(document.getElementById('panel-pestana')).display, secciones: document.querySelectorAll('.menu button, .menu a').length }));
+    ver('"Abrir en una pestaña" muestra la página completa, con el menú y sin ese botón', pestana.menu && pestana.boton === 'none' && pestana.secciones > 5, JSON.stringify(pestana));
+    ver('y el panel queda como estaba', (await valor('puesto')) === 'Analista Java', await valor('puesto'));
 
     await nav.abrir(`${s.url}/lista`);
     await nav.icono();

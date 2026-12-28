@@ -41,6 +41,7 @@
   "tema.error": "No pude guardarlo ({motivo}). La próxima vez vuelve al anterior.",
 
   "panel.volver": "Volver a la oferta",
+  "panel.pestana": "Abrir en una pestaña",
   "panel.version_firefox": "Hay una versión nueva de la extensión. Firefox la instala solo en el día. Para tenerla ahora: about:addons, el engranaje y \"Buscar actualizaciones\".",
   "panel.version": "Hay una versión nueva de la extensión: se actualiza sola cuando cierres este panel. Si sigue apareciendo este aviso, entrá a las extensiones de tu navegador y tocá \"Recargar\" en CV para postulaciones.",
   "panel.espera": "Leí otra oferta. Te la dejo lista para cuando termine con esta.",

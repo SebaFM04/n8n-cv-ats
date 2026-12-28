@@ -196,6 +196,7 @@ if (window.parent !== window) document.documentElement.classList.add('en-marco')
   .panel #aviso { min-height: 170px; }
   .panel h2 { font-size: 15px; margin-bottom: 8px; }
   .panel #panel-volver { margin-bottom: 12px; }
+  .panel #panel-pestana { float: right; margin: 0 0 8px 10px; padding: 5px 10px; font-size: 13px; }
 
   /* Lista de ATS */
   .recuadro-ats { border: 1px dashed var(--acento); border-radius: 8px; padding: 14px; margin-top: 14px; background: var(--acento-suave); }
@@ -236,6 +237,7 @@ if (window.parent !== window) document.documentElement.classList.add('en-marco')
   </nav>
 
   <main>
+    <a class="boton sec solo-panel" id="panel-pestana" href="/webhook/cv" target="_blank" rel="noopener" data-t="panel.pestana"></a>
     <h1 id="titulo"></h1>
     <p class="sub" id="subtitulo"></p>
     <button type="button" class="boton sec" id="panel-volver" hidden data-t="panel.volver"></button>

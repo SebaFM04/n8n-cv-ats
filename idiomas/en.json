@@ -41,6 +41,7 @@
   "tema.error": "I couldn't save it ({motivo}). It will go back to the previous one next time.",
 
   "panel.volver": "Back to the job posting",
+  "panel.pestana": "Open in a tab",
   "panel.version_firefox": "There is a new version of the extension. Firefox installs it on its own within a day. To get it now: about:addons, the gear icon and \"Check for Updates\".",
   "panel.version": "There is a new version of the extension: it updates on its own when you close this panel. If you keep seeing this notice, go to your browser extensions and click \"Reload\" on Resume for job applications.",
   "panel.espera": "I read another posting. I'll have it ready for when this one is done.",

@@ -102,7 +102,7 @@ Phone · email · [linkedin.com/in/user](https://www.linkedin.com/in/user/)
 ## Usage
 
 1. Double-click **`iniciar_n8n.bat`** and leave that window open.
-2. After a few seconds the page **`http://localhost:5678/webhook/cv`** opens.
+2. After a few seconds the page **`http://localhost:5678/webhook/cv`** opens. You can bookmark it: it works whenever the program is open.
 3. Choose what you want to do in the menu on the left (each section keeps its last result while the page is open):
    - **Detect ATS**: paste the posting URL or its text. It tells you which ATS it uses, with what confidence and why. Free: it does not use AI.
    - **Tailor my resume**: the same, plus your tailored resume as PDF and DOCX. It uses Claude: you choose Claude Code (your subscription) or the API key, and the resume language.
@@ -157,7 +157,8 @@ You can also upload the saved page (Ctrl+S), which carries more data to detect t
 
 While you look at a posting, click the icon and a side panel opens with the role, the company and the text already filled in, plus the ATS it uses. Review them, click **Tailor my resume**, and the check, "What changed" and the downloads show up in the same panel. It also works for postings that require signing in.
 
-- **If the page lists several postings**, it does not guess: it asks you to select the text of the one you want and click the icon again. You can also select it, right-click and choose **Usar este texto para mi resume** (use this text for my resume).
+- **If the page lists several postings**, it does not guess: it asks you to select the text of the one you want and click the icon again. You can also select it, right-click and choose **Use this text for my resume**.
+- **Open in a tab**, at the top of the panel, takes you to the full page, with the menu: My applications, Edit my resume and the rest.
 - **On LinkedIn** it only uses the text you select and the page address. LinkedIn's rules forbid extensions that copy its content: picking the text yourself lowers the risk for your account, but does not remove it.
 - **It needs the program [installed](#installation) on the same PC.** The extension alone is not enough. If the program is closed, click **Open the program** in the panel: the first time, the browser asks for permission to communicate with programs on your PC. If it can't find it, the panel lets you download it from GitHub or, if you already have it, click **Show me the folder**: it downloads `conectar.bat`, which asks where the program is and connects it. You only do this once, and you don't need it if you have already opened `iniciar_n8n.bat`. Windows may warn that the file is unknown because it is unsigned; opening `iniciar_n8n.bat` in the program's folder does the same.
 - That permission is optional and is only used to open `iniciar_n8n.bat`: the extension can't choose another program. If you'd rather not grant it, open it yourself.

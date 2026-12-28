@@ -102,7 +102,7 @@ Teléfono · email · [linkedin.com/in/usuario](https://www.linkedin.com/in/usua
 ## Uso
 
 1. Doble clic en **`iniciar_n8n.bat`** y dejá esa ventana abierta.
-2. En unos segundos se abre la página **`http://localhost:5678/webhook/cv`**.
+2. En unos segundos se abre la página **`http://localhost:5678/webhook/cv`**. Podés guardarla en favoritos: anda siempre que el programa esté abierto.
 3. Elegí qué querés hacer en el menú de la izquierda (cada sección guarda su último resultado mientras la página esté abierta):
    - **Detectar ATS**: pegá la URL de la oferta o el texto del aviso. Te dice qué ATS usa, con qué confianza y en qué se basó. Es gratis: no usa IA.
    - **Adaptar mi CV**: lo mismo, más tu CV adaptado en PDF y DOCX. Usa Claude: elegís si con Claude Code (tu suscripción) o con la API key, y en qué idioma sale el CV.
@@ -158,6 +158,7 @@ También podés subir la página guardada (Ctrl+S), que trae más datos para det
 Estás viendo una oferta, tocás el ícono y se abre un panel al costado con el puesto, la empresa y el texto ya cargados, y con el ATS que usa. Los revisás, tocás **Adaptar mi CV** y en el mismo panel aparecen el control, "Qué cambió" y las descargas. Sirve también para las ofertas que piden iniciar sesión.
 
 - **Si la página tiene varias ofertas**, no adivina: te pide que selecciones el texto de la que querés y toques el ícono de nuevo. También podés seleccionar, hacer clic derecho y elegir **Usar este texto para mi CV**.
+- **Abrir en una pestaña**, arriba en el panel, te lleva a la página completa, con el menú: Mis postulaciones, Editar mi CV y lo demás.
 - **En LinkedIn** usa solo el texto que selecciones y la dirección de la página. Sus reglas no permiten extensiones que copien su contenido: que lo elijas vos baja el riesgo para tu cuenta, pero no lo elimina.
 - **Necesita el programa [instalado](#instalación) en la misma PC.** La extensión sola no alcanza. Si está cerrado, tocá **Abrir el programa** en el panel: la primera vez el navegador te pide permiso para comunicarse con programas de tu PC. Si no lo encuentra, el panel te deja descargarlo de GitHub o, si ya lo tenés, **Indicar la carpeta**: baja `conectar.bat`, que al abrirlo te pregunta dónde está el programa y lo deja conectado. Es una sola vez, y no hace falta si ya abriste `iniciar_n8n.bat`.
 - Ese permiso es opcional y se usa solo para abrir `iniciar_n8n.bat`: la extensión no puede elegir otro programa. Si preferís no darlo, abrilo vos.
