@@ -7,7 +7,9 @@ name: CI y release
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'LICENSE', 'docs/**', 'demo/**', '.github/workflows/demo.yml']
+    # Todo menos la documentación y la demo. El CV de ejemplo y pruebas/esperado son .md, pero cambian el resultado de las pruebas:
+    # vuelven a entrar, y por eso van después de '!**.md'
+    paths: ['**', '!**.md', 'cv_ejemplo.md', 'pruebas/**', '!LICENSE', '!docs/**', '!demo/**', '!.github/workflows/demo.yml']
   pull_request:
   workflow_dispatch:
     inputs:
