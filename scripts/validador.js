@@ -491,55 +491,28 @@ const { validarCv, terminosAjenos } = (() => {
     return corregidos;
   }
 
-  // cv: el que devolvió la IA. cvBase y fuenteTexto: el CV fuente. noTengo: lista del bloque NO_TENGO.
-  // T: textos en el idioma de la página (scripts/textos.js).
-  // oferta: puesto y empresa del aviso, para distinguir "lo sacó del aviso" de "lo inventó".
-  // avisoConOrdenes: el aviso traía frases para una IA (texto_oferta.js). Lo dudoso pasa a ser rojo.
-  // Devuelve { cv, alertas, corregidos, sacados, omitidos, sospechosos, rojas, amarillas, cambios, mismoIdioma }
-  function validarCv({
-    cv,
-    cvBase,
-    fuenteTexto,
-    oferta = '',
-    noTengo = [],
-    lang = 'es',
-    langFuente = 'es',
-    modo = 'adaptar',
-    avisoConOrdenes = false,
-    terminosEn,
-    textoDeCv,
-    T,
-  }) {
-    const mismoIdioma = lang === langFuente;
-    const nuevo = conForma(cv);
-    const F = partes(cvBase);
-    let N = partes(nuevo);
-    const { pares, faltan } = emparejar(F.entradas, N.entradas, mismoIdioma, terminosEn);
-    const alertas = [];
-    const omitidos = [];
-
-    const sacados = sacarInventadas({ nuevo, entradas: N.entradas, pares, T });
-    N = { entradas: N.entradas.filter(e => pares.has(e)), sueltos: N.sueltos };
-
-    // 2) Entradas del CV fuente que no quedaron
-    for (const f of faltan) {
-      const nivel = f.tipo === 'proj' && modo === 'adaptar' ? 'amarillo' : 'rojo';
-      omitidos.push({ nivel, tipo: T(`entrada.${f.tipo}`), texto: rotulo(f) });
-    }
-
-    const corregidos = reponerDatos({ pares, mismoIdioma, lang, T });
-
-    // 4) Lo que hay que mirar a mano: una sola alerta por entrada, con todos los motivos y el texto fuente
+  // Lo que dice el CV fuente, ya preparado para comparar
+  function leerFuente({ cvBase, fuenteTexto, langFuente, terminosEn }) {
     const visibleFuente = [cvBase.headline, ...cvBase.sections.flatMap(([t, items]) => [t, ...items.map(textoItem)])].join('\n');
     // Todo lo que dice el CV fuente, con el contacto y el nombre: para no marcar "LinkedIn" o la ciudad
     const todaFuente = [fuenteTexto, visibleFuente, cvBase.name, ...(cvBase.contact || [])].join('\n');
-    const fuenteNorm = norm(todaFuente);
+    return {
+      visible: visibleFuente,
+      toda: todaFuente,
+      norm: norm(todaFuente),
+      terminos: new Set(terminosEn(todaFuente).map(t => t.nombre)),
+      numeros: conjuntoNumeros(visibleFuente, langFuente),
+    };
+  }
+
+  // 4) Lo que hay que mirar a mano. Devuelve:
+  //    revisar(texto, {...}): los motivos para mirar un texto. respaldo(frase): si la frase no sale del CV. sospechosos: se llena al revisar
+  function crearRevisor({ F, fuente: suCv, oferta, noTengo, lang, langFuente, mismoIdioma, avisoConOrdenes, terminosEn, T }) {
+    const { visible: visibleFuente, toda: todaFuente, norm: fuenteNorm, terminos: deLaFuente } = suCv;
     const ofertaNorm = norm(oferta);
     // "Dos proyectos": contar lo que hay en tu CV no es inventar, pero conviene mirarlo
     const n = t => F.entradas.filter(e => e.tipo === t).length;
     const cuentas = new Set([n('job'), n('edu'), n('proj'), n('job') + n('proj')].filter(x => x > 1).map(String));
-    const deLaFuente = new Set(terminosEn(todaFuente).map(t => t.nombre));
-    const numerosCv = conjuntoNumeros(visibleFuente, langFuente);
     const aniosCv = new Set(aniosDe(visibleFuente, langFuente).map(a => a.valor));
     const nivelesCv = nivelesDe(visibleFuente.split('\n'));
     const sospechosos = [];
@@ -651,6 +624,61 @@ const { validarCv, terminosAjenos } = (() => {
       if (verbos.length) amarillo('liderazgo', T('control.verbos', { verbos: verbos.map(v => T(`verbo.${v}`)).join(', ') }));
       return motivos;
     };
+    return { revisar, respaldo, sospechosos };
+  }
+
+  // cv: el que devolvió la IA. cvBase y fuenteTexto: el CV fuente. noTengo: lista del bloque NO_TENGO.
+  // T: textos en el idioma de la página (scripts/textos.js).
+  // oferta: puesto y empresa del aviso, para distinguir "lo sacó del aviso" de "lo inventó".
+  // avisoConOrdenes: el aviso traía frases para una IA (texto_oferta.js). Lo dudoso pasa a ser rojo.
+  // Devuelve { cv, alertas, corregidos, sacados, omitidos, sospechosos, rojas, amarillas, cambios, mismoIdioma }
+  function validarCv({
+    cv,
+    cvBase,
+    fuenteTexto,
+    oferta = '',
+    noTengo = [],
+    lang = 'es',
+    langFuente = 'es',
+    modo = 'adaptar',
+    avisoConOrdenes = false,
+    terminosEn,
+    textoDeCv,
+    T,
+  }) {
+    const mismoIdioma = lang === langFuente;
+    const nuevo = conForma(cv);
+    const F = partes(cvBase);
+    let N = partes(nuevo);
+    const { pares, faltan } = emparejar(F.entradas, N.entradas, mismoIdioma, terminosEn);
+    const alertas = [];
+    const omitidos = [];
+
+    const sacados = sacarInventadas({ nuevo, entradas: N.entradas, pares, T });
+    N = { entradas: N.entradas.filter(e => pares.has(e)), sueltos: N.sueltos };
+
+    // 2) Entradas del CV fuente que no quedaron
+    for (const f of faltan) {
+      const nivel = f.tipo === 'proj' && modo === 'adaptar' ? 'amarillo' : 'rojo';
+      omitidos.push({ nivel, tipo: T(`entrada.${f.tipo}`), texto: rotulo(f) });
+    }
+
+    const corregidos = reponerDatos({ pares, mismoIdioma, lang, T });
+
+    const suCv = leerFuente({ cvBase, fuenteTexto, langFuente, terminosEn });
+    const { revisar, respaldo, sospechosos } = crearRevisor({
+      F,
+      fuente: suCv,
+      oferta,
+      noTengo,
+      lang,
+      langFuente,
+      mismoIdioma,
+      avisoConOrdenes,
+      terminosEn,
+      T,
+    });
+    // Una sola alerta por entrada, con todos los motivos y el texto fuente
     const sumarAlerta = (donde, texto, fuente, motivos) => {
       if (motivos.length)
         alertas.push({ nivel: motivos.some(m => m.nivel === 'rojo') ? 'rojo' : 'amarillo', donde, texto, fuente, motivos });
@@ -694,7 +722,7 @@ const { validarCv, terminosAjenos } = (() => {
         T('editor.titular'),
         nuevo.headline,
         cvBase.headline,
-        revisar(nuevo.headline, { fuente: todaFuente, numeros: numerosCv, titular: true }),
+        revisar(nuevo.headline, { fuente: suCv.toda, numeros: suCv.numeros, titular: true }),
       );
     const cursosFuente = F.sueltos.filter(x => esCursos(x.seccion)).map(x => textoItem(x.item));
     const lineasFuente = cvBase.sections.flatMap(([, its]) => its.map(textoItem));
@@ -704,7 +732,7 @@ const { validarCv, terminosAjenos } = (() => {
       const texto = textoItem(item);
       const deSeccion = F.sueltos.filter(x => x.item[0] === item[0]).map(x => textoItem(x.item));
       const cerca = deSeccion.map(t => [parecido(t, texto), t]).sort((a, b) => b[0] - a[0])[0];
-      const motivos = revisar(texto, { fuente: todaFuente, numeros: numerosCv, perfil: true });
+      const motivos = revisar(texto, { fuente: suCv.toda, numeros: suCv.numeros, perfil: true });
       if (esCursos(seccion)) {
         cursos++;
         const conocido = mismoIdioma ? lineasFuente.some(t => parecido(t, texto) >= 0.6) : cursos <= cursosFuente.length;
@@ -743,10 +771,10 @@ const { validarCv, terminosAjenos } = (() => {
         k =>
           k &&
           tienePalabra(finalNorm, k) &&
-          (tienePalabra(fuenteNorm, k) || terminosEn(k).some(t => deLaFuente.has(t.nombre))) &&
-          !terminosEn(k).some(t => !deLaFuente.has(t.nombre)),
+          (tienePalabra(suCv.norm, k) || terminosEn(k).some(t => suCv.terminos.has(t.nombre))) &&
+          !terminosEn(k).some(t => !suCv.terminos.has(t.nombre)),
       );
-    for (const t of terminosEn(textoFinal)) if (deLaFuente.has(t.nombre)) claves.push(t.forma);
+    for (const t of terminosEn(textoFinal)) if (suCv.terminos.has(t.nombre)) claves.push(t.forma);
     nuevo.keywords = claves.filter((k, i) => claves.findIndex(x => norm(x) === norm(k)) === i).join(', ');
 
     // 6) Qué cambió, línea por línea: cada una con la más parecida de tu CV
