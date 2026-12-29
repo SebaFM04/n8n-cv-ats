@@ -414,33 +414,15 @@ const { validarCv, terminosAjenos } = (() => {
     return { pares, faltan: fuente.filter(f => !usadas.has(f)) };
   }
 
-  // cv: el que devolvió la IA. cvBase y fuenteTexto: el CV fuente. noTengo: lista del bloque NO_TENGO.
-  // T: textos en el idioma de la página (scripts/textos.js).
-  // oferta: puesto y empresa del aviso, para distinguir "lo sacó del aviso" de "lo inventó".
-  // avisoConOrdenes: el aviso traía frases para una IA (texto_oferta.js). Lo dudoso pasa a ser rojo.
-  // Devuelve { cv, alertas, corregidos, sacados, omitidos, sospechosos, rojas, amarillas, cambios, mismoIdioma }
-  function validarCv({
-    cv,
-    cvBase,
-    fuenteTexto,
-    oferta = '',
-    noTengo = [],
-    lang = 'es',
-    langFuente = 'es',
-    modo = 'adaptar',
-    avisoConOrdenes = false,
-    terminosEn,
-    textoDeCv,
-    T,
-  }) {
-    const mismoIdioma = lang === langFuente;
+  // Copia del CV que devolvió la IA con todos los ítems completos: cada tipo con sus campos, y lo que no se reconoce, como párrafo
+  function conForma(cv) {
     const completar = it => {
       const n = { job: 4, edu: 4, proj: 3, kv: 3 }[it[0]] || 2;
       const r = it.slice(0, n).map(x => String(x == null ? '' : x));
       while (r.length < n) r.push('');
       return r;
     };
-    const nuevo = {
+    return {
       ...cv,
       headline: String(cv.headline || ''),
       sections: cv.sections.map(([t, items]) => [
@@ -450,33 +432,25 @@ const { validarCv, terminosAjenos } = (() => {
           .map(it => completar(TIPOS.has(it[0]) ? it : ['p', it.slice(1).join(' | ')])),
       ]),
     };
+  }
 
-    const F = partes(cvBase);
-    let N = partes(nuevo);
-    const { pares, faltan } = emparejar(F.entradas, N.entradas, mismoIdioma, terminosEn);
-    const alertas = [];
-    const corregidos = [];
+  // 1) Entradas que no salen de ninguna del CV fuente: se sacan de nuevo.sections con sus viñetas. Devuelve lo que sacó
+  function sacarInventadas({ nuevo, entradas, pares, T }) {
     const sacados = [];
-    const omitidos = [];
-
-    // 1) Entradas que no salen de ninguna del CV fuente: se sacan con sus viñetas
     const aSacar = new Set();
-    for (const e of N.entradas) {
+    for (const e of entradas) {
       if (pares.has(e)) continue;
       sacados.push({ tipo: T(`entrada.${e.tipo}`), texto: textoEntrada(e) });
       aSacar.add(e.item);
       e.hijos.forEach(h => aSacar.add(h));
     }
     nuevo.sections = nuevo.sections.map(([t, items]) => [t, items.filter(it => !aSacar.has(it))]).filter(([, items]) => items.length);
-    N = { entradas: N.entradas.filter(e => pares.has(e)), sueltos: N.sueltos };
+    return sacados;
+  }
 
-    // 2) Entradas del CV fuente que no quedaron
-    for (const f of faltan) {
-      const nivel = f.tipo === 'proj' && modo === 'adaptar' ? 'amarillo' : 'rojo';
-      omitidos.push({ nivel, tipo: T(`entrada.${f.tipo}`), texto: rotulo(f) });
-    }
-
-    // 3) Datos que la IA no puede cambiar: vuelven a los del CV fuente
+  // 3) Datos que la IA no puede cambiar: vuelven a los del CV fuente, sobre los mismos ítems. Devuelve lo que corrigió
+  function reponerDatos({ pares, mismoIdioma, lang, T }) {
+    const corregidos = [];
     const hoy = s =>
       lang === 'en' ? s.replace(/actualidad|presente|en curso/i, 'Present') : s.replace(/\bpresent\b|\bcurrent\b/i, 'Actualidad');
     const reponer = (e, i, valor, campo, textoFuente) => {
@@ -514,6 +488,46 @@ const { validarCv, terminosAjenos } = (() => {
       reponer(e, 2, f.item[2], e.tipo === 'job' ? 'empresa' : 'institucion', textoItem(f.item));
       reponer(e, 3, hoy(f.item[3]), 'fechas', textoItem(f.item));
     }
+    return corregidos;
+  }
+
+  // cv: el que devolvió la IA. cvBase y fuenteTexto: el CV fuente. noTengo: lista del bloque NO_TENGO.
+  // T: textos en el idioma de la página (scripts/textos.js).
+  // oferta: puesto y empresa del aviso, para distinguir "lo sacó del aviso" de "lo inventó".
+  // avisoConOrdenes: el aviso traía frases para una IA (texto_oferta.js). Lo dudoso pasa a ser rojo.
+  // Devuelve { cv, alertas, corregidos, sacados, omitidos, sospechosos, rojas, amarillas, cambios, mismoIdioma }
+  function validarCv({
+    cv,
+    cvBase,
+    fuenteTexto,
+    oferta = '',
+    noTengo = [],
+    lang = 'es',
+    langFuente = 'es',
+    modo = 'adaptar',
+    avisoConOrdenes = false,
+    terminosEn,
+    textoDeCv,
+    T,
+  }) {
+    const mismoIdioma = lang === langFuente;
+    const nuevo = conForma(cv);
+    const F = partes(cvBase);
+    let N = partes(nuevo);
+    const { pares, faltan } = emparejar(F.entradas, N.entradas, mismoIdioma, terminosEn);
+    const alertas = [];
+    const omitidos = [];
+
+    const sacados = sacarInventadas({ nuevo, entradas: N.entradas, pares, T });
+    N = { entradas: N.entradas.filter(e => pares.has(e)), sueltos: N.sueltos };
+
+    // 2) Entradas del CV fuente que no quedaron
+    for (const f of faltan) {
+      const nivel = f.tipo === 'proj' && modo === 'adaptar' ? 'amarillo' : 'rojo';
+      omitidos.push({ nivel, tipo: T(`entrada.${f.tipo}`), texto: rotulo(f) });
+    }
+
+    const corregidos = reponerDatos({ pares, mismoIdioma, lang, T });
 
     // 4) Lo que hay que mirar a mano: una sola alerta por entrada, con todos los motivos y el texto fuente
     const visibleFuente = [cvBase.headline, ...cvBase.sections.flatMap(([t, items]) => [t, ...items.map(textoItem)])].join('\n');
