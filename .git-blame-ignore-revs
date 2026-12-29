@@ -1,0 +1,5 @@
+# Commits que solo cambian el formato: GitHub los saltea al mostrar quién escribió cada línea.
+# En tu PC: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Formateo masivo con Prettier y Ruff
+b688011e366227766b19aea661e15afdff98516f

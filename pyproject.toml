@@ -4,7 +4,7 @@
 # instalar.ps1 instala Python 3.12: no usar nada más nuevo
 target-version = "py312"
 line-length = 140
-extend-exclude = ["salidas", "_obsoleto", "node_modules"]
+extend-exclude = ["salidas", "_obsoleto", "node_modules", "*.md"]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "B", "UP"]

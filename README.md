@@ -330,6 +330,19 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 
 ### Pruebas
 
+`npm run check` corre todo junto: linter (ESLint y Ruff), formato (Prettier y Ruff), tipos (TypeScript y mypy) y las pruebas que no necesitan navegadores ni n8n. La primera vez:
+
+```
+npm install
+python -m pip install --user -r requirements-dev.txt
+```
+
+- `npm run check:estatico` saltea las pruebas y tarda unos segundos. `npm run format` acomoda el formato.
+- Los errores que había al sumar estas herramientas están anotados en `eslint-suppressions.json`, `.tsc-baseline.json`, `mypy-baseline.txt` y comentarios `# noqa`: solo frenan los nuevos. No anotes errores nuevos ahí para que pase el control.
+- Si arreglás alguno de los viejos, sacalo de la lista: `npx eslint . --prune-suppressions`, `npx tsc -p . --pretty false | npx tsc-baseline save` o `python -m mypy | python -m mypy_baseline sync`.
+
+Cada prueba también se puede correr sola:
+
 - **Detección de ATS**: `node pruebas\probar_ats.js` (con `-v` muestra la evidencia). Usa páginas reales de ofertas que no se suben al repo; bajalas con `node pruebas\descargar_ats.js`. Las ofertas vencen: si alguna da 404, cambiá la URL en `pruebas\ats\urls.tsv`.
 - **Flujo completo sin gastar API**: `python pruebas\mock_claude.py` levanta una API de Claude simulada en `127.0.0.1:9999`. Armá una copia del workflow que apunte ahí con `python fuente_workflow\assemble.py pruebas\workflow_prueba.json http://127.0.0.1:9999/v1/messages` e importala. La respuesta simulada trae "Go" y "MCP" inventados a propósito: el informe tiene que marcarlos. Con la protección de red de `iniciar_n8n.bat`, para esa prueba agregá `N8N_SSRF_ALLOWED_IP_RANGES=127.0.0.1/32`, y `CV_PERMITIR_LOCAL=127.0.0.1:9999` si vas a dar una oferta de ese servidor por URL.
 - **Arranque**: `node pruebas\probar_estado_n8n.js` prueba, con bases de mentira, cuándo se crea la cuenta de n8n y cuándo hay que volver a cargar el flujo.

@@ -330,6 +330,19 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 
 ### Tests
 
+`npm run check` runs everything at once: linter (ESLint and Ruff), formatting (Prettier and Ruff), types (TypeScript and mypy) and the tests that don't need browsers or n8n. The first time:
+
+```
+npm install
+python -m pip install --user -r requirements-dev.txt
+```
+
+- `npm run check:estatico` skips the tests and takes a few seconds. `npm run format` fixes the formatting.
+- Errors that existed when these tools were added are recorded in `eslint-suppressions.json`, `.tsc-baseline.json`, `mypy-baseline.txt` and `# noqa` comments: only new ones fail. Don't record new errors there to get the check to pass.
+- If you fix an old one, remove it from the list: `npx eslint . --prune-suppressions`, `npx tsc -p . --pretty false | npx tsc-baseline save` or `python -m mypy | python -m mypy_baseline sync`.
+
+Each test can also run on its own:
+
 - **ATS detection**: `node pruebas\probar_ats.js` (`-v` shows the evidence). It uses real posting pages that are not committed; download them with `node pruebas\descargar_ats.js`. Postings expire: if one returns 404, change its URL in `pruebas\ats\urls.tsv`.
 - **Full workflow without spending on the API**: `python pruebas\mock_claude.py` starts a fake Claude API on `127.0.0.1:9999`. Build a copy of the workflow that points there with `python fuente_workflow\assemble.py pruebas\workflow_prueba.json http://127.0.0.1:9999/v1/messages` and import it. The fake response includes "Go" and "MCP" on purpose: the report must flag them. With the network protection set by `iniciar_n8n.bat`, add `N8N_SSRF_ALLOWED_IP_RANGES=127.0.0.1/32` for that test, plus `CV_PERMITIR_LOCAL=127.0.0.1:9999` if you want to load a posting from that server by URL.
 - **Startup**: `node pruebas\probar_estado_n8n.js` tests, with made-up databases, when the n8n account is created and when the workflow has to be loaded again.

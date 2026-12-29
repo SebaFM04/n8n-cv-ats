@@ -137,6 +137,30 @@ jobs:
           if not exist prueba_salida\cv2.docx exit /b 1
           if not exist prueba_salida\cv2_p1.png exit /b 1
 
+  # Lo mismo que se corre en la PC. Las pruebas nuevas (pruebas/probar_*.js) entran solas
+  calidad:
+    name: Linter, formato, tipos y pruebas (npm run check)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Instalar dependencias
+        run: |
+          npm ci
+          python -m pip install --quiet -r requirements-dev.txt
+          sudo apt-get install -y -qq fonts-liberation
+
+      - run: npm run check
+
   extension:
     name: Extensión (${{ matrix.navegador }})
     runs-on: ubuntu-latest
@@ -184,7 +208,7 @@ jobs:
 
   release:
     name: Publicar versión
-    needs: [pruebas, extension]
+    needs: [pruebas, calidad, extension]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -227,7 +251,7 @@ jobs:
   # Las claves están en el entorno "mozilla", que solo se puede usar desde main.
   firefox:
     name: Firmar la extensión para Firefox
-    needs: [pruebas, extension]
+    needs: [pruebas, calidad, extension]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
