@@ -24,6 +24,7 @@ const PEGADOS = [
   'esItalica',
   'fechasDe',
   'fechasDeEstudio',
+  'ES_CONTACTO',
   'esContacto',
   'ESTADOS_POSTULACION', // COMUNES
   'mdACv', // PARSER

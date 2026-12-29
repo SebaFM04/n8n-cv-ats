@@ -5,8 +5,7 @@
 // - aTexto: texto plano para pegar en los formularios de los portales. importar_cv.py lo vuelve a leer.
 // - aTex: LaTeX de una columna, apto para ATS. Usa macros \cvjob, \cvproj, \cvedu y \cvkv para que se pueda volver a importar.
 
-// Un mail, un teléfono o un enlace. La misma regla que esContacto en md_parser.js
-const ES_CONTACTO = /[^\s@]+@[^\s@]+\.[a-z]{2,}|https?:\/\/|www\.|(linkedin|github|gitlab)\.com|\+\s*\d[\d\s().-]{6,}|(\d[\s().-]*){10,}/i;
+const { ES_CONTACTO } = require('./comunes.js');
 
 function aMarkdown(cv) {
   const l = [`# ${cv.name || ''}`, ''];

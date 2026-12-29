@@ -31,7 +31,8 @@ const textoDePagina = (bytes, tipo = '') => {
   return (juego && leer(juego)) || leer('windows-1252') || '';
 };
 
-// Qué es una fecha, una negrita o un dato de contacto en el Markdown de un CV. Lo usa md_parser.js.
+// Qué es una fecha, una negrita o un dato de contacto en el Markdown de un CV. Lo usan md_parser.js, que lo lee, y cv_a_texto.js,
+// que lo escribe: si no dicen lo mismo, un dato cambia de lugar al corregir el CV.
 const esFecha = s => /\d{4}|actualidad|presente|en curso|present|current/i.test(s);
 const esNegrita = s => /^\*\*[^*]+\*\*:?$/.test(s.trim());
 const esItalica = s => /^\*[^*]+\*$|^_[^_]+_$/.test(s.trim());
@@ -51,13 +52,12 @@ const fechasDe = (partes, esTrabajo) => {
 // En un estudio, solo las claras: "título en trámite" o "Plan 2015" son parte del título
 const fechasDeEstudio = partes => partes.filter(p => !esNegrita(p) && fechaClara(p));
 // Un mail, un teléfono o un enlace: es contacto, no titular
-const esContacto = s =>
-  !esNegrita(s) &&
-  /[^\s@]+@[^\s@]+\.[a-z]{2,}|https?:\/\/|www\.|(linkedin|github|gitlab)\.com|\+\s*\d[\d\s().-]{6,}|(\d[\s().-]*){10,}/i.test(s);
+const ES_CONTACTO = /[^\s@]+@[^\s@]+\.[a-z]{2,}|https?:\/\/|www\.|(linkedin|github|gitlab)\.com|\+\s*\d[\d\s().-]{6,}|(\d[\s().-]*){10,}/i;
+const esContacto = s => !esNegrita(s) && ES_CONTACTO.test(s);
 
 // Estados de "Mis postulaciones", en orden. La página los recibe con la lista
 const ESTADOS_POSTULACION = ['generada', 'enviada', 'entrevista', 'oferta', 'rechazo'];
 
 // assemble.py busca esta línea entera para sacarla al pegar el archivo en los nodos
 // prettier-ignore
-if (typeof module !== 'undefined') module.exports = { sinAcentos, rutaWindows, fechaLocal, selloLocal, textoDePagina, esFecha, esNegrita, esItalica, fechasDe, fechasDeEstudio, esContacto, ESTADOS_POSTULACION };
+if (typeof module !== 'undefined') module.exports = { sinAcentos, rutaWindows, fechaLocal, selloLocal, textoDePagina, esFecha, esNegrita, esItalica, fechasDe, fechasDeEstudio, ES_CONTACTO, esContacto, ESTADOS_POSTULACION };
