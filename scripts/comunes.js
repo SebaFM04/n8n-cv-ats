@@ -32,8 +32,8 @@ const textoDePagina = (bytes, tipo = '') => {
   return (juego && leer(juego)) || leer('windows-1252') || '';
 };
 
-// Qué es una fecha, una negrita o un dato de contacto en el Markdown de un CV. Lo usan md_parser.js, que lo lee, y cv_a_texto.js,
-// que lo escribe: si no dicen lo mismo, un dato cambia de lugar al corregir el CV.
+// Qué es una fecha, una negrita o un dato de contacto en el Markdown de un CV. Lo usan md_parser.js y el editor
+// de la página (ModeloCv en web/index.html), que lo leen, y cv_a_texto.js, que lo escribe: si no dicen lo mismo, un dato cambia de lugar al corregir el CV.
 const esFecha = s => /\d{4}|actualidad|presente|en curso|present|current/i.test(s);
 const esNegrita = s => /^\*\*[^*]+\*\*:?$/.test(s.trim());
 const esItalica = s => /^\*[^*]+\*$|^_[^_]+_$/.test(s.trim());

@@ -5,16 +5,10 @@
 const fs = require('fs');
 const path = require('path');
 const { mdACv } = require('../scripts/md_parser.js');
+const { ModeloCv } = require('./modelo_cv.js');
 const T = require('../scripts/textos_node.js').textosDe('es');
 
 const raiz = path.join(__dirname, '..');
-const html = fs.readFileSync(path.join(raiz, 'web', 'index.html'), 'utf8');
-const codigo = (html.match(/<script id="modelo-cv">([\s\S]*?)<\/script>/) || [])[1];
-if (!codigo) {
-  console.log('FALLA no encontré <script id="modelo-cv"> en web/index.html');
-  process.exit(1);
-}
-const ModeloCv = new Function(`${codigo}\nreturn ModeloCv;`)();
 
 let fallas = 0;
 const chequear = (nombre, ok, detalle = '') => {

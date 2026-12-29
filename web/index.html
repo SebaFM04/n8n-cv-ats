@@ -387,7 +387,7 @@ if (typeof Textos === 'undefined' || typeof esContacto === 'undefined') {
 </script>
 <script id="modelo-cv">
 // Modelo del editor "Mi CV": pasa el CV en Markdown a datos para el formulario y de vuelta.
-// Usa las mismas reglas que scripts/md_parser.js para reconocer entradas, fechas y categorías.
+// Qué es fecha, negrita o contacto sale de scripts/comunes.js, igual que en md_parser.js. Las entradas y las categorías se reconocen igual que ahí.
 // Si una sección tiene algo que su tipo no entiende, queda como texto libre para no perder nada.
 const ModeloCv = (() => {
   const RE_TIPO = [
@@ -396,9 +396,6 @@ const ModeloCv = (() => {
     ['proyectos', /PROYECT|PROJECT/i],
     ['texto', /PERFIL|RESUMEN|SUMMARY|PROFILE|SOBRE M[IÍ]|OBJETIVO|ACERCA/i],
   ];
-  const esFecha = s => /\d{4}|actualidad|presente|en curso|present|current/i.test(s);
-  const esNegrita = s => /^\*\*[^*]+\*\*:?$/.test(s.trim());
-  const esItalica = s => /^\*[^*]+\*$|^_[^_]+_$/.test(s.trim());
   const sinNegrita = s => s.trim().replace(/^\*\*([^*]+)\*\*:?$/, '$1').trim();
   const sinItalica = s => s.trim().replace(/^\*([^*]+)\*$/, '$1').replace(/^_([^_]+)_$/, '$1').trim();
   const partir = s => s.split(/\s+\|\s+/);
@@ -430,17 +427,6 @@ const ModeloCv = (() => {
     }
     return items;
   }
-  // Las mismas reglas que fechasDe y esContacto en scripts/md_parser.js
-  const EMPIEZA_CON_MES = /^(ene(ro)?|feb(rero)?|mar(zo)?|abr(il)?|mayo?|jun(io)?|jul(io)?|ago(sto)?|sep(t|tiembre)?|set(iembre)?|oct(ubre)?|nov(iembre)?|dic(iembre)?|january|february|march|apr(il)?|june?|july?|aug(ust)?|september|october|november|dec(ember)?)\.?\s/i;
-  const SIGUE_HASTA_HOY = /\d{4}\s*([-–—]|\s(a|hasta|to|until)\s)\s*(la\s+)?(actual(idad)?|presente?|hoy|en curso|current|now|today)\s*$/i;
-  const fechasDe = (partes, esTrabajo) => {
-    const conAnio = partes.filter(p => /\d{4}\s*$/.test(p));
-    const claras = partes.filter(p => (esFecha(p) && (esItalica(p) || /^\s*[\d(]/.test(p))) || ((conAnio.includes(p) || SIGUE_HASTA_HOY.test(p)) && EMPIEZA_CON_MES.test(p.trim())));
-    if (claras.length) return claras;
-    return esTrabajo && !partes.some(p => !esNegrita(p) && !conAnio.includes(p)) ? [] : conAnio;
-  };
-  const esContacto = s => !esNegrita(s) && /[^\s@]+@[^\s@]+\.[a-z]{2,}|https?:\/\/|www\.|(linkedin|github|gitlab)\.com|\+\s*\d[\d\s().-]{6,}|(\d[\s().-]*){10,}/i.test(s);
-
   function armarTrabajo(t) {
     const partes = partir(t);
     const fechas = fechasDe(partes, true);
@@ -480,7 +466,7 @@ const ModeloCv = (() => {
       if (v === null || !v.includes(' | ')) return null;
       const partes = partir(v);
       const inst = partes.filter(esNegrita);
-      const fechas = partes.filter(p => !esNegrita(p) && esFecha(p) && (esItalica(p) || /^\s*[\d(]/.test(p)));
+      const fechas = fechasDeEstudio(partes);
       if (inst.length !== 1 || fechas.length > 1) return null;   // la institución puede ir antes o después del título
       items.push({
         institucion: sinNegrita(inst[0]),

@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { mdACv } = require('../scripts/md_parser.js');
+const { ModeloCv } = require('./modelo_cv.js');
 
 const RAIZ = path.join(__dirname, '..');
 let fallas = 0;
@@ -38,10 +39,6 @@ const NO_FECHAS = ['título en trámite', 'Buenos Aires'];
 const CONOCIDAS = new Set(['EMPLOYMENT', 'EMPLOYMENT HISTORY', 'ANTECEDENTES LABORALES', 'FORMACIÓN', 'ESTUDIOS', 'in progress']);
 
 // ---------- Qué dice cada uno
-const html = fs.readFileSync(path.join(RAIZ, 'web', 'index.html'), 'utf8');
-const codigo = (html.match(/<script id="modelo-cv">([\s\S]*?)<\/script>/) || [])[1];
-if (!codigo) throw new Error('No encontré <script id="modelo-cv"> en web/index.html');
-const ModeloCv = new Function(`${codigo}\nreturn ModeloCv;`)();
 
 const archivoPy = path.join(RAIZ, 'python_path.txt');
 const PY = fs.existsSync(archivoPy)
