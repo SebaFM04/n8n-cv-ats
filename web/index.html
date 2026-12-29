@@ -855,6 +855,14 @@ function mostrarError(msg, m = modo) {
   s.querySelector('.resultado').hidden = true;
 }
 
+// Frases del aviso para una IA, o que piden escribir algo puntual (scripts/texto_oferta.js). Un flow viejo no las manda
+function bloqueOrdenes(ordenes) {
+  return ['orden', 'palabra'].map(tipo => {
+    const de = (ordenes || []).filter(x => x.tipo === tipo);
+    return de.length ? `<div class="${tipo === 'orden' ? 'peligro' : 'aviso'}">${TH(`ordenes.${tipo}`)}${lista(de.map(x => `"${x.texto}"${x.oculto ? ` (${T('ordenes.escondida')})` : ''}`))}</div>` : '';
+  }).join('');
+}
+
 function bloqueAts(a, oferta, avisos) {
   const tipo = a.tipo === 'portal' ? T('ats.portal') : a.tipo === 'ats' ? 'ATS' : '';
   const conf = a.tipo === 'ats' ? `<span class="pill ${esc(a.confianza)}">${TH(`ats.confianza.${a.confianza}`)}</span>` : '';
@@ -1212,7 +1220,7 @@ function mostrarResultado(j, m = modo) {
   let h = '';
   if (j.control && j.md) ultimo = j;
   if (j.modo === 'detectar') {
-    h = bloqueAts(j.ats, j.oferta, j.avisos) + bloqueIdioma(j.idioma) + bloqueCobertura(j.cobertura);
+    h = bloqueOrdenes(j.ordenes) + bloqueAts(j.ats, j.oferta, j.avisos) + bloqueIdioma(j.idioma) + bloqueCobertura(j.cobertura);
   } else if (j.modo === 'traducir') {
     h += `<section class="tarjeta"><h3>${TH('res.traducido')}</h3><p>${TH('res.traducido_a', { idioma: T(`idioma_cv.${j.idioma.cv}`) })}</p>`;
     h += bloqueControl(j);
@@ -1233,7 +1241,7 @@ function mostrarResultado(j, m = modo) {
     if (j.consejos.length) h += `<h3>${TH('res.consejos')}</h3>${lista(j.consejos)}`;
     h += '</section>' + bloqueArchivos(j);
   } else if (j.modo === 'adaptar') {
-    h += `<section class="tarjeta"><h3>${TH('res.revisar')}</h3>${j.idioma ? `<p>${TH(j.idioma.elegido === 'auto' ? 'res.idioma_aviso' : 'res.idioma', { idioma: T(`idioma_cv.${j.idioma.cv}`) })}</p>` : ''}` + bloqueControl(j);
+    h += `<section class="tarjeta"><h3>${TH('res.revisar')}</h3>${j.idioma ? `<p>${TH(j.idioma.elegido === 'auto' ? 'res.idioma_aviso' : 'res.idioma', { idioma: T(`idioma_cv.${j.idioma.cv}`) })}</p>` : ''}` + bloqueOrdenes(j.ordenes) + bloqueControl(j);
     if (j.cubiertas.length) h += `<h3>${TH('res.cubiertas')}</h3><div class="chips">${j.cubiertas.map(c => `<span class="chip si">${esc(c)}</span>`).join('')}</div>`;
     if (j.faltantes.length) h += `<h3>${TH('res.faltantes')}</h3><div class="chips">${j.faltantes.map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div>`;
     if (j.consejos.length) h += `<h3>${TH('res.consejos')}</h3>${lista(j.consejos)}`;
@@ -1316,14 +1324,19 @@ async function cargarOferta(o) {
   // Qué ATS usa y cuántas palabras del aviso tenés: no usa Claude
   const n = ++lectura;
   panelAviso('ats', T('panel.detectando'));
+  panelAviso('ordenes');
   const datos = new FormData();
   for (const [k, v] of Object.entries({ modo: 'detectar', url: o.url, aviso: o.texto, puesto: o.puesto, empresa: o.empresa, desde: 'extension', senales: JSON.stringify(o.senales) })) datos.append(k, v);
   let texto = '';
+  let ordenes = '';
   try {
     const j = await pedir(datos);
+    if ((j.ordenes || []).some(x => x.tipo === 'orden')) ordenes = T('panel.ordenes');
     texto = [T(`panel.ats_${j.ats.tipo}`, { nombre: j.ats.nombre }), j.cobertura && j.cobertura.total ? T('panel.cobertura', { a: j.cobertura.tenes, b: j.cobertura.total }) : ''].filter(Boolean).join(' ');
   } catch (err) { texto = T('panel.error_ats', { motivo: err.message }); }
-  if (n === lectura) panelAviso('ats', texto);
+  if (n !== lectura) return;
+  panelAviso('ats', texto);
+  panelAviso('ordenes', ordenes);
 }
 
 // ===================== Editor del CV maestro =====================

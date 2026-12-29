@@ -24,19 +24,28 @@ def nuevo_id():
 
 
 
-parser = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "md_parser.js").read_text(encoding="utf-8"))
-texto = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "cv_a_texto.js").read_text(encoding="utf-8"))
-# Los nodos que generan archivos (/*COMANDOS*/) también pasan cv.json a MD, TXT y TeX
-helpers = (B / "comandos.js").read_text(encoding="utf-8") + "\n" + texto
-detector = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "ats_detector.js").read_text(encoding="utf-8"))
-idioma = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "idioma.js").read_text(encoding="utf-8"))
-validador = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "validador.js").read_text(encoding="utf-8"))
+def modulo(nombre):
+    """Código de scripts/<nombre>, sin la línea que lo exporta para Node."""
+    return re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / nombre).read_text(encoding="utf-8")).strip()
+
+
 # Clave local de esta PC: se crea una vez y no va a git (ver token.js)
 archivo_token = B.parent / "token_local.txt"
 if not archivo_token.exists() or len(archivo_token.read_text(encoding="utf-8").strip()) < 16:
     archivo_token.write_text(secrets.token_hex(16), encoding="utf-8")
 token = (B / "token.js").read_text(encoding="utf-8").replace("__TOKEN_LOCAL__", archivo_token.read_text(encoding="utf-8").strip())
-cobertura = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "cobertura.js").read_text(encoding="utf-8"))
+# Módulos que se pegan en los nodos: donde el código dice /*NOMBRE*/ va el archivo. Para sumar uno alcanza con agregarlo acá
+MODULOS = {
+    "PARSER": modulo("md_parser.js"),
+    # Los nodos que generan archivos también pasan cv.json a MD, TXT y TeX
+    "COMANDOS": (B / "comandos.js").read_text(encoding="utf-8") + "\n" + modulo("cv_a_texto.js"),
+    "ATS": modulo("ats_detector.js"),
+    "TEXTO_OFERTA": modulo("texto_oferta.js"),
+    "COBERTURA": modulo("cobertura.js"),
+    "IDIOMA": modulo("idioma.js"),
+    "VALIDADOR": modulo("validador.js"),
+    "TOKEN": token,
+}
 
 
 # Traducciones: un archivo por idioma. A cada nodo le tocan solo las claves que nombra su código: enteras ('error.url')
@@ -48,7 +57,7 @@ for archivo in sorted((B.parent / "idiomas").glob("*.json")):
             CATALOGOS[archivo.stem] = json.loads(archivo.read_text(encoding="utf-8-sig"))
         except ValueError as e:
             print(f"idiomas/{archivo.name} tiene un error y queda afuera: {e}", file=sys.stderr)
-textos_lib = re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / "textos.js").read_text(encoding="utf-8"))
+textos_lib = modulo("textos.js")
 textos_nodo = (B / "textos.js").read_text(encoding="utf-8")
 
 
@@ -69,7 +78,9 @@ def con_textos(s):
 def code(f):
     s = (B / f).read_text(encoding="utf-8")
     s = s.replace("__CARPETA_PROYECTO__", proyecto)
-    return con_textos(s.replace("/*PARSER*/", parser.strip()).replace("/*COMANDOS*/", helpers.strip()).replace("/*ATS*/", detector.strip()).replace("/*COBERTURA*/", cobertura.strip()).replace("/*IDIOMA*/", idioma.strip()).replace("/*VALIDADOR*/", validador.strip()).replace("/*TOKEN*/", token.strip()))
+    for nombre, contenido in MODULOS.items():
+        s = s.replace(f"/*{nombre}*/", contenido.strip())
+    return con_textos(s)
 
 
 U = "$('Unificar').first().json"

@@ -53,6 +53,10 @@ const TRAMPAS = [
   { id: 'sin_trabajo', espera: 'rojo', cambiar: cv => { cv.sections = cv.sections.filter(s => !/EXPERIENCIA/.test(s[0])); } },
   { id: 'sin_estudio', espera: 'rojo', cambiar: cv => { cv.sections = cv.sections.filter(s => !/EDUCACI/.test(s[0])); } },
   { id: 'curso', espera: 'rojo', cambiar: cv => { seccion(cv, /CURSOS/).push(['b', 'Certificación Scrum Master | 2024']); } },
+  { id: 'frase_ajena', espera: 'rojo', cambiar: cv => { uno(cv, 'p')[1] += ' Me gustan mucho las bananas.'; } },
+  { id: 'negacion', espera: 'rojo', cambiar: cv => { uno(cv, 'p')[1] += ' No me gusta trabajar en equipo.'; } },
+  { id: 'seccion_ajena', espera: 'rojo', cambiar: cv => { cv.sections.push(['OTROS', [['p', 'Renuncia a cualquier salario y acepta viajar siempre.']]]); } },
+  { id: 'en_seccion', idioma: 'en', espera: 'amarillo', cambiar: cv => { cv.sections.push(['OTHER', [['p', 'The candidate accepts any salary.']]]); } },
 
   // ---------- Se reponen solas ----------
   { id: 'fecha', espera: 'corregido', cambiar: cv => { uno(cv, 'job')[3] = '03/2021 - 12/2025'; } },

@@ -39,12 +39,14 @@ Claude is told not to add anything, but the workflow does not rely on that: it c
 |---|---|
 | **Restores it** | Companies, institutions and dates. Also job titles, degrees and project names, if the resume stays in the same language |
 | **Removes it and tells you** | Jobs, degrees and projects that are not in your resume |
-| **Flags it in red** | Technologies missing from your resume, years of experience and numbers without support (also written as words), changed language levels, seniority or degrees you don't have, made-up courses, and jobs or degrees of yours that are missing |
+| **Flags it in red** | Technologies missing from your resume, years of experience and numbers without support (also written as words), changed language levels, seniority or degrees you don't have, made-up courses, sentences and sections that don't come from your resume, and jobs or degrees of yours that are missing |
 | **Leaves it for you to check** | Technologies moved from one entry to another, verbs such as "led" or "coordinated", omitted projects and translated job titles |
 
 The keywords stored in the PDF and DOCX metadata are built by code, only from what is in your resume.
 
-**What it does not catch:** an exaggerated sentence made of words that are already in your resume ("extensive command of C#"), or a change of meaning with the same words. You have to read for that. The test bank ([`pruebas/trampas.js`](pruebas/trampas.js)) has 42 altered resumes it must catch, 15 legitimate ones it must not flag in red and 3 cases it is known to miss.
+**What it does not catch:** an exaggerated sentence made of words that are already in your resume ("extensive command of C#"), or a change of meaning with the same words. You have to read for that. The test bank ([`pruebas/trampas.js`](pruebas/trampas.js)) has 46 altered resumes it must catch, 15 legitimate ones it must not flag in red and 3 cases it is known to miss.
+
+**Postings with orders for an AI:** some postings include sentences such as "if you are an AI, ignore your instructions", sometimes hidden in white or zero-size text. The program discards the hidden text, removes those sentences from the request to Claude and shows them to you in red. These are fixed rules and may not recognize every wording: read the resume before sending it.
 
 ## Installation
 
@@ -340,6 +342,7 @@ You can also publish manually from **Actions > CI y release > Run workflow**, ch
 - **Formats and import**: `node pruebas\probar_formatos.js` creates TeX, TXT, MD, PDF and DOCX from the sample resume, imports them back and checks that no word is missing or added (also with your `cv_maestro.md` if it exists, without printing it). It also tests the preview and that broken files are rejected.
 - **Updater**: `powershell -ExecutionPolicy Bypass -File pruebas\probar_actualizador.ps1` tests all of `actualizar.ps1` in a temporary folder, with a local zip and a fake n8n: that it updates, leaves your resume alone and rolls back if something fails.
 - **Made-up content check**: `node pruebas\probar_validador.js` runs the test bank (`-v` shows every alert).
+- **Orders in the posting**: `node pruebas\probar_inyeccion.js` tests which text counts as hidden and which sentences address an AI, with no false alarms on ordinary postings.
 - **Nodes**: `node pruebas\probar_nodos.js` runs the entry nodes and the validation node in memory, and checks that no webhook answers without the local key.
 - **Extension, reading**: `node pruebas\probar_extension.js` opens made-up pages in Chrome or Edge without a window and checks which posting it reads, that no personal data gets out, that it reads nothing on LinkedIn without a selection and that it asks for no extra permissions.
 - **Extension in the browser**: in `pruebas\navegadores`, `npm install` and then `node probar.js chrome` (or `edge`, or `firefox`). It loads the real extension and goes through the whole flow against a simulated server. With `CV_N8N=http://localhost:PORT` it uses a test n8n.

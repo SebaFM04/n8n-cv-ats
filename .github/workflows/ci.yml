@@ -76,6 +76,9 @@ jobs:
       - name: Control anti-invento (banco de trampas)
         run: node pruebas/probar_validador.js
 
+      - name: Órdenes escondidas en la oferta
+        run: node pruebas/probar_inyeccion.js
+
       - name: Demo web (se arma y detecta las trampas)
         run: node demo/armar.js prueba_demo
 

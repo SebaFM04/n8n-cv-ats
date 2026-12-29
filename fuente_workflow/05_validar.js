@@ -115,9 +115,11 @@ ${lista(inf.consejos)}
   } }];
 }
 
+// Frases del aviso que le hablaban a una IA (03_ats.js)
+const ordenes = o.ordenes || [];
 // Control entrada por entrada contra el CV fuente. v.cv ya viene con las fechas y empresas repuestas y sin entradas inventadas.
 const v = validarCv({ cv, cvBase: f.cvBase, fuenteTexto: f.fuenteTexto, noTengo: f.noTengo, lang, langFuente: detectarIdioma(f.fuenteTexto).idioma || 'es',
-  modo, oferta: traducir ? '' : `${o.oferta.titulo} ${o.oferta.empresa}`, terminosEn, textoDeCv, T });
+  modo, avisoConOrdenes: ordenes.some(x => x.tipo === 'orden'), oferta: traducir ? '' : `${o.oferta.titulo} ${o.oferta.empresa}`, terminosEn, textoDeCv, T });
 const sospechosos = v.sospechosos;
 const control = { alertas: v.alertas, corregidos: v.corregidos, sacados: v.sacados, omitidos: v.omitidos, cambios: v.cambios, mismoIdioma: v.mismoIdioma, rojas: v.rojas, amarillas: v.amarillas };
 // En el informe estas líneas van sin negrita
@@ -204,7 +206,10 @@ ${cob.total ? `- ${T('informe.cob_total', { total: cob.total, tenes: cob.tenes }
 ${cob.perdidos.length ? `- ${T('informe.cob_perdidas', { palabras: cob.perdidos.join(', ') })}\n` : ''}${cob.faltan.length ? `- ${T('informe.cob_faltan', { palabras: cob.faltan.join(', ') })}\n` : ''}` : `- ${T('informe.cob_ninguna')}\n`}
 ## ${T('informe.avisos')}
 ${lista(o.avisos)}
-
+${ordenes.length ? `
+## ${T('informe.ordenes')}
+${lista(ordenes.map(x => `"${x.texto}"${x.oculto ? ` (${T('ordenes.escondida')})` : ''}`))}
+` : ''}
 ${informeControl}
 
 ## ${T('informe.cubiertas')}
@@ -222,7 +227,7 @@ ${lista(inf.consejos)}
 
 const respuesta = {
   ok: true, modo: 'adaptar', ats: o.atsInfo, oferta: { titulo: o.oferta.titulo, empresa, ubicacion: o.oferta.ubicacion },
-  avisos: o.avisos, sospechosos, control, cobertura: cob, perfil, idioma: { ...o.idioma, nombre: L.nombre }, cubiertas: inf.palabras_clave_cubiertas || [], faltantes: inf.palabras_clave_faltantes || [],
+  avisos: o.avisos, ordenes, sospechosos, control, cobertura: cob, perfil, idioma: { ...o.idioma, nombre: L.nombre }, cubiertas: inf.palabras_clave_cubiertas || [], faltantes: inf.palabras_clave_faltantes || [],
   cambios: inf.cambios || [], consejos: inf.consejos || [], informe, md: aMarkdown(v.cv), base,
   carpeta: o.carpeta.split('/salidas/')[1], carpetaVisible: c.carpetaVisible,
   archivos: nombresArchivos(base),

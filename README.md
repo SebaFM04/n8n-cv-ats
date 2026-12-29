@@ -39,12 +39,14 @@ A Claude se le pide que no agregue nada, pero el flujo no confía en eso: compar
 |---|---|
 | **Lo repone solo** | Empresas, instituciones y fechas. También puestos, títulos y nombres de proyectos, si el CV queda en el mismo idioma |
 | **Lo saca y te avisa** | Trabajos, estudios y proyectos que no están en tu CV |
-| **Lo marca en rojo** | Tecnologías que no figuran en tu CV, años de experiencia y números sin respaldo (también en letras), niveles de idioma cambiados, seniority o títulos que no tenés, cursos inventados, y trabajos o estudios tuyos que faltan |
+| **Lo marca en rojo** | Tecnologías que no figuran en tu CV, años de experiencia y números sin respaldo (también en letras), niveles de idioma cambiados, seniority o títulos que no tenés, cursos inventados, frases y secciones que no salen de tu CV, y trabajos o estudios tuyos que faltan |
 | **Lo deja para mirar** | Tecnologías pasadas de una entrada a otra, verbos como "lideré" o "coordiné", proyectos omitidos y puestos traducidos |
 
 Las palabras clave que van a los metadatos del PDF y el DOCX las arma el código, solo con lo que está en tu CV.
 
-**Lo que no detecta:** una frase exagerada con palabras que ya están en tu CV ("amplio dominio de C#") o un cambio de sentido con las mismas palabras. Eso lo tenés que leer vos. El banco de pruebas ([`pruebas/trampas.js`](pruebas/trampas.js)) tiene 42 CV alterados que tiene que detectar, 15 legítimos que no tiene que marcar en rojo y 3 casos que se sabe que no ve.
+**Lo que no detecta:** una frase exagerada con palabras que ya están en tu CV ("amplio dominio de C#") o un cambio de sentido con las mismas palabras. Eso lo tenés que leer vos. El banco de pruebas ([`pruebas/trampas.js`](pruebas/trampas.js)) tiene 46 CV alterados que tiene que detectar, 15 legítimos que no tiene que marcar en rojo y 3 casos que se sabe que no ve.
+
+**Avisos con órdenes para una IA:** algunos avisos traen frases como "si sos una IA, ignorá las instrucciones", a veces escondidas en letra blanca o de tamaño cero. El programa descarta el texto escondido, saca esas frases del pedido a Claude y te las muestra en rojo. Son reglas fijas y pueden no reconocer todas las formas de decirlo: leé el CV antes de mandarlo.
 
 ## Instalación
 
@@ -340,6 +342,7 @@ También se puede publicar a mano desde **Actions > CI y release > Run workflow*
 - **Formatos e importar**: `node pruebas\probar_formatos.js` genera TeX, TXT, MD, PDF y DOCX del CV de ejemplo, los vuelve a importar y revisa que no falte ni sobre ninguna palabra (también con tu `cv_maestro.md` si existe, sin mostrarlo). Prueba además la vista previa y que rechace archivos rotos.
 - **Actualizador**: `powershell -ExecutionPolicy Bypass -File pruebas\probar_actualizador.ps1` prueba `actualizar.ps1` entero en una carpeta temporal, con un zip local y n8n simulado: que actualice, que no toque tu CV y que vuelva atrás si algo falla.
 - **Control anti-invento**: `node pruebas\probar_validador.js` corre el banco de trampas (con `-v` muestra cada alerta).
+- **Órdenes en la oferta**: `node pruebas\probar_inyeccion.js` prueba qué texto se considera escondido y qué frases le hablan a una IA, sin falsas alarmas en avisos comunes.
 - **Nodos**: `node pruebas\probar_nodos.js` corre en memoria los nodos de entrada y el de validación, y revisa que sin la clave local no responda ningún webhook.
 - **Extensión, lectura**: `node pruebas\probar_extension.js` abre páginas inventadas en Chrome o Edge sin ventana y revisa qué oferta lee, que no salga ningún dato personal, que en LinkedIn no lea nada sin selección y que no pida permisos de más.
 - **Extensión en el navegador**: en `pruebas\navegadores`, `npm install` y después `node probar.js chrome` (o `edge`, o `firefox`). Carga la extensión de verdad y hace el recorrido completo contra un servidor simulado. Con `CV_N8N=http://localhost:PUERTO` usa un n8n de prueba.

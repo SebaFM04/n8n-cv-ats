@@ -177,6 +177,9 @@ const { validarCv, terminosAjenos } = (() => {
     for (const w of x) if (y.has(w)) n++;
     return n / Math.min(x.size, y.size);
   };
+  const oraciones = s => String(s).split(/\n+|(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡])/).map(x => x.trim()).filter(Boolean);
+  // Un CV no dice "no": si aparece y el tuyo no lo tenía, puede dar vuelta el sentido ("no me gusta trabajar en equipo")
+  const NIEGA = /(?<![a-z])(no|nunca|jamas|tampoco|not|never|cannot|(?:do|does|did|is|are|was|has|have|ca|wo)n't)(?![a-z])/;
   const ACTUAL = /actualidad|presente?\b|current|en curso|in progress|ongoing/;
   const claveFecha = s => norm(s).replace(ACTUAL, 'hoy').replace(/[^a-z0-9]+/g, '');
 
@@ -217,8 +220,9 @@ const { validarCv, terminosAjenos } = (() => {
   // cv: el que devolvió la IA. cvBase y fuenteTexto: el CV fuente. noTengo: lista del bloque NO_TENGO.
   // T: textos en el idioma de la página (scripts/textos.js).
   // oferta: puesto y empresa del aviso, para distinguir "lo sacó del aviso" de "lo inventó".
+  // avisoConOrdenes: el aviso traía frases para una IA (texto_oferta.js). Lo dudoso pasa a ser rojo.
   // Devuelve { cv, alertas, corregidos, sacados, omitidos, sospechosos, rojas, amarillas, cambios, mismoIdioma }
-  function validarCv({ cv, cvBase, fuenteTexto, oferta = '', noTengo = [], lang = 'es', langFuente = 'es', modo = 'adaptar', terminosEn, textoDeCv, T }) {
+  function validarCv({ cv, cvBase, fuenteTexto, oferta = '', noTengo = [], lang = 'es', langFuente = 'es', modo = 'adaptar', avisoConOrdenes = false, terminosEn, textoDeCv, T }) {
     const mismoIdioma = lang === langFuente;
     const completar = it => { const n = { job: 4, edu: 4, proj: 3, kv: 3 }[it[0]] || 2; const r = it.slice(0, n).map(x => String(x == null ? '' : x)); while (r.length < n) r.push(''); return r; };
     const nuevo = { ...cv, headline: String(cv.headline || ''), sections: cv.sections.map(([t, items]) => [String(t),
@@ -295,6 +299,17 @@ const { validarCv, terminosAjenos } = (() => {
     const vedadas = [...new Set(noTengo.flatMap(l => String(l).split(':')[0].match(/[A-ZÁÉÍÓÚ][\p{L}\d#+.]+/gu) || []))]
       .map(w => w.replace(/\.$/, '')).filter(w => w.length > 1 && !/^(no|sin|solo|nada|ni|la|el|los|las|mi|experiencia|decir)$/i.test(w) && !tienePalabra(fuenteNorm, w));
 
+    // Una frase que no sale del CV, aunque no nombre tecnologías ni números. Compara palabras: solo sirve en el mismo idioma
+    const base = raices(todaFuente);
+    const respaldo = texto => {
+      const r = [...raices(texto)];
+      const propias = r.filter(x => base.has(x)).length;
+      if (!mismoIdioma || r.length < 2) return null;
+      if (!propias) return { nivel: 'rojo', tipo: 'sin_respaldo', texto: T('control.sin_respaldo', { texto }) };
+      return r.length >= 4 && propias / r.length < 0.4 ? { nivel: avisoConOrdenes ? 'rojo' : 'amarillo', tipo: 'poco_respaldo', texto: T('control.poco_respaldo', { texto }) } : null;
+    };
+    const niegaFuente = oraciones(visibleFuente).filter(x => NIEGA.test(norm(x)));
+
     const revisar = (texto, { entrada, fuente, numeros, titular = false, perfil = false }) => {
       const motivos = [];
       const rojo = (tipo, t) => motivos.push({ nivel: 'rojo', tipo, texto: t });
@@ -341,6 +356,7 @@ const { validarCv, terminosAjenos } = (() => {
         const movidos = terminosEn(texto).filter(t => !propios.has(t.nombre) && deLaFuente.has(t.nombre)).map(t => t.forma);
         if (movidos.length) amarillo('movido', T('control.movido', { palabras: movidos.join(', ') }));
       }
+      for (const x of oraciones(texto)) if (NIEGA.test(norm(x)) && !niegaFuente.some(y => !mismoIdioma || parecido(x, y) >= 0.5)) rojo('negacion', T('control.negacion', { texto: x }));
       const verbos = VERBOS.filter(([, re]) => re.test(n) && !re.test(entrada ? nf : fuenteNorm)).map(([v]) => v);
       if (verbos.length) amarillo('liderazgo', T('control.verbos', { verbos: verbos.map(v => T(`verbo.${v}`)).join(', ') }));
       return motivos;
@@ -362,14 +378,7 @@ const { validarCv, terminosAjenos } = (() => {
         if (e.tipo === 'edu' && EN_CURSO.test(norm(textoItem(f.item))) && !EN_CURSO.test(norm(textoItem(e.item))))
           motivos.push({ nivel: 'rojo', tipo: 'titulo', texto: T('control.sin_terminar') });
       }
-      if (mismoIdioma) {
-        // Viñeta que casi no comparte palabras con tu CV: puede ser un logro nuevo escrito sin tecnologías ni números
-        const base = raices(visibleFuente);
-        for (const h of e.hijos) {
-          const r = [...raices(textoItem(h))];
-          if (r.length >= 4 && r.filter(x => base.has(x)).length / r.length < 0.4) motivos.push({ nivel: 'amarillo', tipo: 'poco_respaldo', texto: T('control.poco_respaldo', { texto: textoItem(h) }) });
-        }
-      }
+      motivos.push(...e.hijos.map(h => respaldo(textoItem(h))).filter(Boolean));
       if (modo === 'traducir' && e.hijos.length !== f.hijos.length)
         motivos.push({ nivel: 'amarillo', tipo: 'vinetas', texto: T('control.vinetas', { tuyas: f.hijos.length, quedaron: e.hijos.length }) });
       sumarAlerta(`${T(`entrada.${e.tipo}`)}: ${rotulo(e)}`, texto, fuente, motivos);
@@ -379,6 +388,7 @@ const { validarCv, terminosAjenos } = (() => {
     const cursosFuente = F.sueltos.filter(x => esCursos(x.seccion)).map(x => textoItem(x.item));
     const lineasFuente = cvBase.sections.flatMap(([, its]) => its.map(textoItem));
     let cursos = 0;
+    const titulosFuente = raices(cvBase.sections.map(([t]) => t).join(' '));
     for (const { seccion, item } of N.sueltos) {
       const texto = textoItem(item);
       const deSeccion = F.sueltos.filter(x => x.item[0] === item[0]).map(x => textoItem(x.item));
@@ -388,9 +398,17 @@ const { validarCv, terminosAjenos } = (() => {
         cursos++;
         const conocido = mismoIdioma ? lineasFuente.some(t => parecido(t, texto) >= 0.6) : cursos <= cursosFuente.length;
         if (!conocido) motivos.push({ nivel: 'rojo', tipo: 'curso', texto: T('control.curso') });
+      } else {
+        const flojas = (item[0] === 'p' ? oraciones(texto) : [texto]).map(respaldo).filter(Boolean);
+        motivos.push(...flojas);
+        if (flojas.length && ![...raices(seccion)].some(x => titulosFuente.has(x))) motivos.push({ nivel: 'rojo', tipo: 'seccion', texto: T('control.seccion') });
       }
       sumarAlerta(seccion, texto, cerca && cerca[0] > 0.2 ? cerca[1] : '', motivos);
     }
+    // En otro idioma no se pueden comparar las palabras: al menos, que no haya secciones de más
+    if (!mismoIdioma && nuevo.sections.length > cvBase.sections.length)
+      sumarAlerta(T('control.secciones'), nuevo.sections.map(([t]) => t).join('\n'), cvBase.sections.map(([t]) => t).join('\n'),
+        [{ nivel: avisoConOrdenes ? 'rojo' : 'amarillo', tipo: 'seccion', texto: T('control.secciones_mas', { tuyas: cvBase.sections.length, quedaron: nuevo.sections.length }) }]);
     if (modo === 'traducir' && cursos < cursosFuente.length) omitidos.push({ nivel: 'rojo', tipo: T('entrada.cursos'), texto: T('control.cursos', { tuyos: cursosFuente.length, quedaron: cursos }) });
 
     // 5) Palabras clave (van a los metadatos del PDF y el DOCX): solo las que están en tu CV y en este
