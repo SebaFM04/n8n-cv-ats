@@ -123,9 +123,39 @@ jobs:
         working-directory: pruebas/navegadores
         run: node ${{ matrix.navegador == 'firefox' && 'actualizar_firefox.js' || 'actualizar_chromium.js chrome' }}
 
+  # Las demás pruebas imitan a n8n. Esta lo instala, le carga el flow y le hace los pedidos de la página
+  n8n:
+    name: n8n de verdad
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Instalar dependencias
+        run: |
+          npm ci --omit=dev
+          python -m pip install --quiet -r requirements.txt
+
+      - name: Instalar n8n, la misma versión que instalar.ps1
+        run: npm install -g "$(grep -oE 'n8n@[0-9.]+' instalar.ps1 | head -1)" --no-audit --no-fund --loglevel=error
+
+      - name: Recorrido completo
+        run: node pruebas/n8n_real.js
+
   release:
     name: Publicar versión
-    needs: [pruebas, extension]
+    needs: [pruebas, extension, n8n]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
