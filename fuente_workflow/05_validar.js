@@ -80,9 +80,43 @@ cv.sections = cv.sections.map(([t, items]) => [
 ]);
 
 const lista = a => (a && a.length ? a.map(x => `- ${x}`).join('\n') : `- ${T('informe.ninguno')}`);
+const hoy = o.carpeta.split('/salidas/')[1].slice(0, 10);
+const base = `${slugArchivo(nombrePropio(cv.name))}_${o.base}${ordenar ? '' : L.sufijo}`;
 const motorTexto = $('Obtener entradas').first().json.motor === 'claude_code' ? T('informe.motor_cc') : T('informe.motor_api');
 
-if (ordenar) {
+// Lo que devuelve el nodo en los tres modos. cv: el que se guarda. archivos y extra: lo que suma cada modo
+function salida({ cv, informe, respuesta, archivos = [], extra = {} }) {
+  const c = comandos(o.proyecto, o.carpeta, base);
+  return [
+    {
+      json: {
+        respuesta: {
+          ok: true,
+          modo,
+          ...respuesta,
+          carpeta: o.carpeta.split('/salidas/')[1],
+          carpetaVisible: c.carpetaVisible,
+          archivos: nombresArchivos(base),
+        },
+        carpeta: o.carpeta,
+        base,
+        comandoMkdir: c.comandoMkdir,
+        comando: c.comando,
+        ...extra,
+        sospechosos: respuesta.sospechosos,
+        archivos: [
+          { nombre: 'cv.json', contenido: JSON.stringify(cv, null, 1), mime: 'application/json' },
+          { nombre: 'informe.md', contenido: informe, mime: 'text/markdown' },
+          ...archivos,
+          ...archivosTexto(cv, base),
+        ],
+      },
+    },
+  ];
+}
+
+// Ordenar un CV importado
+function salidaOrdenar() {
   // El texto importado no tiene entradas para comparar: se controla término por término, y que las empresas existan
   const norm = s => sinAcentos(s).toLowerCase();
   const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -102,14 +136,11 @@ if (ordenar) {
     vistas.add(w);
     if (!new RegExp(`(^|[^a-z0-9])${escRe(w)}($|[^a-z0-9])`).test(resultado)) perdidas.push(m[0]);
   }
-  const base = `${slugArchivo(nombrePropio(cv.name))}_${o.base}`;
-  const c = comandos(o.proyecto, o.carpeta, base);
-  const md = aMarkdown(cv);
   const informe = `# ${T('informe.titulo_ordenar')}
 
 **${T('informe.cv_fuente')}:** ${f.origenCv}
 **${T('informe.motor')}:** ${motorTexto}
-**${T('informe.fecha')}:** ${o.carpeta.split('/salidas/')[1].slice(0, 10)}
+**${T('informe.fecha')}:** ${hoy}
 
 ${T('informe.ordenar_pie')}
 
@@ -125,38 +156,21 @@ ${lista(inf.cambios)}
 ## ${T('informe.consejos')}
 ${lista(inf.consejos)}
 `;
-  const respuesta = {
-    ok: true,
-    modo: 'ordenar',
-    md,
-    idioma: { cv: lang, nombre: L.nombre },
-    sospechosos,
-    perdidas: perdidas.slice(0, 60),
-    cambios: inf.cambios || [],
-    consejos: inf.consejos || [],
+  return salida({
+    cv,
     informe,
-    carpeta: o.carpeta.split('/salidas/')[1],
-    carpetaVisible: c.carpetaVisible,
-    archivos: nombresArchivos(base),
-  };
-  return [
-    {
-      json: {
-        respuesta,
-        carpeta: o.carpeta,
-        base,
-        comandoMkdir: c.comandoMkdir,
-        comando: c.comando,
-        sospechosos,
-        archivos: [
-          { nombre: 'cv.json', contenido: JSON.stringify(cv, null, 1), mime: 'application/json' },
-          { nombre: 'informe.md', contenido: informe, mime: 'text/markdown' },
-          ...archivosTexto(cv, base),
-        ],
-      },
+    respuesta: {
+      md: aMarkdown(cv),
+      idioma: { cv: lang, nombre: L.nombre },
+      sospechosos,
+      perdidas: perdidas.slice(0, 60),
+      cambios: inf.cambios || [],
+      consejos: inf.consejos || [],
+      informe,
     },
-  ];
+  });
 }
+if (ordenar) return salidaOrdenar();
 
 // Frases del aviso que le hablaban a una IA (03_ats.js)
 const ordenes = o.ordenes || [];
@@ -212,10 +226,8 @@ ${lista([
 
 ${T('informe.limite')}`;
 
-if (traducir) {
-  const base = `${slugArchivo(nombrePropio(cv.name))}_${o.base}${L.sufijo}`;
-  const c = comandos(o.proyecto, o.carpeta, base);
-  const hoy = o.carpeta.split('/salidas/')[1].slice(0, 10);
+// Traducir el CV entero
+function salidaTraducir() {
   const informe = `# ${T('informe.titulo_traducir')}
 
 **${T('idioma.titulo')}:** ${nombreIdioma}
@@ -231,50 +243,32 @@ ${lista(inf.cambios)}
 ## ${T('informe.consejos')}
 ${lista(inf.consejos)}
 `;
-  const respuesta = {
-    ok: true,
-    modo: 'traducir',
-    idioma: { cv: lang, nombre: L.nombre },
-    sospechosos,
-    control,
-    md: aMarkdown(v.cv),
-    base,
-    cambios: inf.cambios || [],
-    consejos: inf.consejos || [],
+  return salida({
+    cv: v.cv,
     informe,
-    carpeta: o.carpeta.split('/salidas/')[1],
-    carpetaVisible: c.carpetaVisible,
-    archivos: nombresArchivos(base),
-  };
-  return [
-    {
-      json: {
-        respuesta,
-        carpeta: o.carpeta,
-        base,
-        comandoMkdir: c.comandoMkdir,
-        comando: c.comando,
-        sospechosos,
-        archivos: [
-          { nombre: 'cv.json', contenido: JSON.stringify(v.cv, null, 1), mime: 'application/json' },
-          { nombre: 'informe.md', contenido: informe, mime: 'text/markdown' },
-          ...archivosTexto(v.cv, base),
-        ],
-      },
+    respuesta: {
+      idioma: { cv: lang, nombre: L.nombre },
+      sospechosos,
+      control,
+      md: aMarkdown(v.cv),
+      base,
+      cambios: inf.cambios || [],
+      consejos: inf.consejos || [],
+      informe,
     },
-  ];
+  });
 }
+if (traducir) return salidaTraducir();
 
-// Cobertura: de las palabras del aviso que tiene tu CV fuente, cuántas quedaron en el CV adaptado
-const cob = cobertura({ aviso: o.cobertura.terminos.map(t => t.enAviso).join('\n'), fuente: f.fuenteTexto, adaptado: textoDeCv(v.cv) });
-const perfil = o.perfil;
+// Adaptar a una oferta
+function salidaAdaptar() {
+  // Cobertura: de las palabras del aviso que tiene tu CV fuente, cuántas quedaron en el CV adaptado
+  const cob = cobertura({ aviso: o.cobertura.terminos.map(t => t.enAviso).join('\n'), fuente: f.fuenteTexto, adaptado: textoDeCv(v.cv) });
+  const perfil = o.perfil;
 
-const empresa = o.oferta.empresa || inf.empresa || T('campo.empresa');
-const base = `${slugArchivo(nombrePropio(cv.name))}_${o.base}${L.sufijo}`;
-const c = comandos(o.proyecto, o.carpeta, base);
-const hoy = o.carpeta.split('/salidas/')[1].slice(0, 10);
+  const empresa = o.oferta.empresa || inf.empresa || T('campo.empresa');
 
-const informe = `# ${T('informe.titulo')}
+  const informe = `# ${T('informe.titulo')}
 
 **${T('informe.oferta')}:** ${o.oferta.titulo}
 **${T('campo.empresa')}:** ${empresa}
@@ -325,71 +319,57 @@ ${lista(inf.cambios)}
 ${lista(inf.consejos)}
 `;
 
-const respuesta = {
-  ok: true,
-  modo: 'adaptar',
-  ats: o.atsInfo,
-  oferta: { titulo: o.oferta.titulo, empresa, ubicacion: o.oferta.ubicacion },
-  avisos: o.avisos,
-  ordenes,
-  sospechosos,
-  control,
-  cobertura: cob,
-  perfil,
-  idioma: { ...o.idioma, nombre: L.nombre },
-  cubiertas: inf.palabras_clave_cubiertas || [],
-  faltantes: inf.palabras_clave_faltantes || [],
-  cambios: inf.cambios || [],
-  consejos: inf.consejos || [],
-  informe,
-  md: aMarkdown(v.cv),
-  base,
-  carpeta: o.carpeta.split('/salidas/')[1],
-  carpetaVisible: c.carpetaVisible,
-  archivos: nombresArchivos(base),
-};
-return [
-  {
-    json: {
-      respuesta,
-      carpeta: o.carpeta,
-      base,
-      comandoMkdir: c.comandoMkdir,
-      comando: c.comando,
-      ats: o.ats,
+  return salida({
+    cv: v.cv,
+    informe,
+    respuesta: {
+      ats: o.atsInfo,
+      oferta: { titulo: o.oferta.titulo, empresa, ubicacion: o.oferta.ubicacion },
+      avisos: o.avisos,
+      ordenes,
       sospechosos,
-      archivos: [
-        { nombre: 'cv.json', contenido: JSON.stringify(v.cv, null, 1), mime: 'application/json' },
-        { nombre: 'informe.md', contenido: informe, mime: 'text/markdown' },
-        // Para "Mis postulaciones" (scripts/postulaciones.js)
-        {
-          nombre: 'postulacion.json',
-          contenido:
-            JSON.stringify(
-              {
-                empresa: o.oferta.empresa || inf.empresa || '',
-                puesto: o.oferta.titulo || inf.puesto || '',
-                url: o.url || '',
-                ats: o.ats_tipo === 'ninguno' ? '' : o.ats || '',
-                cv: `${base}.pdf`,
-                estado: 'generada',
-                enviada: '',
-              },
-              null,
-              2,
-            ) + '\n',
-          mime: 'application/json',
-        },
-        // El aviso como lo leyó el flujo: las ofertas se dan de baja y sirve para preparar la entrevista
-        {
-          nombre: 'aviso.txt',
-          contenido: [o.oferta.titulo, empresa, o.oferta.ubicacion, o.url, '', o.oferta.descripcion]
-            .filter((x, k) => x || k === 4)
-            .join('\n'),
-          mime: 'text/plain',
-        },
-        ...archivosTexto(v.cv, base),
-      ],
+      control,
+      cobertura: cob,
+      perfil,
+      idioma: { ...o.idioma, nombre: L.nombre },
+      cubiertas: inf.palabras_clave_cubiertas || [],
+      faltantes: inf.palabras_clave_faltantes || [],
+      cambios: inf.cambios || [],
+      consejos: inf.consejos || [],
+      informe,
+      md: aMarkdown(v.cv),
+      base,
     },
-  },
-];
+    extra: { ats: o.ats },
+    archivos: [
+      // Para "Mis postulaciones" (scripts/postulaciones.js)
+      {
+        nombre: 'postulacion.json',
+        contenido:
+          JSON.stringify(
+            {
+              empresa: o.oferta.empresa || inf.empresa || '',
+              puesto: o.oferta.titulo || inf.puesto || '',
+              url: o.url || '',
+              ats: o.ats_tipo === 'ninguno' ? '' : o.ats || '',
+              cv: `${base}.pdf`,
+              estado: 'generada',
+              enviada: '',
+            },
+            null,
+            2,
+          ) + '\n',
+        mime: 'application/json',
+      },
+      // El aviso como lo leyó el flujo: las ofertas se dan de baja y sirve para preparar la entrevista
+      {
+        nombre: 'aviso.txt',
+        contenido: [o.oferta.titulo, empresa, o.oferta.ubicacion, o.url, '', o.oferta.descripcion]
+          .filter((x, k) => x || k === 4)
+          .join('\n'),
+        mime: 'text/plain',
+      },
+    ],
+  });
+}
+return salidaAdaptar();
