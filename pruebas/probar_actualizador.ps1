@@ -49,12 +49,13 @@ exit /b 0
     return $c
 }
 
-function Correr($c, $idioma = 'es') {
+# $huella: lo que GitHub diría que es el SHA-256 del zip
+function Correr($c, $idioma = 'es', $huella = $script:huella) {
     $env:CV_IDIOMA = $idioma
     $antes = $env:PATH; $script:dicho = ''
-    $env:PATH = "$c\bin;$antes"; $env:CV_ACTUALIZAR_ZIP = "$T\paquete.zip"; $env:CV_ACTUALIZAR_VERSION = 'v9.9.9'; $env:N8N_USER_FOLDER = "$c\datos"
+    $env:PATH = "$c\bin;$antes"; $env:CV_ACTUALIZAR_ZIP = "$T\paquete.zip"; $env:CV_ACTUALIZAR_VERSION = 'v9.9.9'; $env:CV_ACTUALIZAR_HUELLA = $huella; $env:N8N_USER_FOLDER = "$c\datos"
     try { & powershell -NoProfile -ExecutionPolicy Bypass -File "$c\inst\actualizar.ps1" | ForEach-Object { Write-Host "        $_"; $script:dicho += "$_`n" }; return $LASTEXITCODE }
-    finally { $env:PATH = $antes; $env:N8N_USER_FOLDER = $carpetaN8n; $env:CV_ACTUALIZAR_ZIP = $null; $env:CV_ACTUALIZAR_VERSION = $null; $env:CV_IDIOMA = $null }
+    finally { $env:PATH = $antes; $env:N8N_USER_FOLDER = $carpetaN8n; $env:CV_ACTUALIZAR_ZIP = $null; $env:CV_ACTUALIZAR_VERSION = $null; $env:CV_ACTUALIZAR_HUELLA = $null; $env:CV_IDIOMA = $null }
 }
 # Base de n8n de mentira con el flow que se indique en meta
 function Poner-Base($c, $meta) {
@@ -75,6 +76,7 @@ try {
     Add-Content "$P\actualizar.ps1" '# marca de la version nueva'
     'v9.9.9' | Set-Content "$P\VERSION"
     Compress-Archive "$T\paq\n8n-cv-ats" "$T\paquete.zip"
+    $script:huella = 'sha256:' + (Get-FileHash "$T\paquete.zip" -Algorithm SHA256).Hash.ToLower()   # así la da GitHub
 
     $c = Nuevo-Caso 'normal'
     $cod = Correr $c; $ll = Leer "$c\llamadas.txt"
@@ -86,6 +88,14 @@ try {
     Remove-Item "$c\llamadas.txt"
     $cod = Correr $c
     Ver 'si ya está al día no baja ni instala nada' ($cod -eq 0 -and (Leer "$c\llamadas.txt") -notmatch 'n8n |npm |-m pip')
+
+    # Un zip que no es el que se publicó, o que no se puede comprobar, no se abre
+    foreach ($caso in @('otra', ('sha256:' + '0' * 64), 'no es el que se public'), @('sin', '', 'no inform')) {
+        $c = Nuevo-Caso "huella_$($caso[0])"
+        $cod = Correr $c 'es' $caso[1]
+        Ver "huella $($caso[0]): no instala nada y sigue con la versión que tenía" ($cod -eq 0 -and (Leer "$c\inst\VERSION") -eq 'v1.0.0' -and (Leer "$c\inst\web\index.html") -eq 'version vieja' -and (Leer "$c\inst\actualizar.ps1") -notmatch 'marca de la version nueva' -and (Leer "$c\llamadas.txt") -notmatch 'n8n |npm |-m pip')
+        Ver "huella $($caso[0]): dice por qué" ($script:dicho -match $caso[2] -and $script:dicho -match 'Segu.{1,3}s con v1\.0\.0')
+    }
 
     # La carpeta cambió sin pasar por el actualizador (git pull, un zip encima): hay que volver a cargar el flow
     foreach ($caso in 'git', 'no_actualizar', 'al_dia') {

@@ -49,6 +49,7 @@ if (Test-Path "$Proj\VERSION") { $actual = (Get-Content "$Proj\VERSION" -Raw).Tr
 $zipLocal = $env:CV_ACTUALIZAR_ZIP   # solo para pruebas\probar_actualizador.ps1: usa este zip en vez de GitHub
 if ($zipLocal) {
     $nueva = [string]$env:CV_ACTUALIZAR_VERSION
+    $huella = [string]$env:CV_ACTUALIZAR_HUELLA
 } else {
     try {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -64,6 +65,7 @@ if (-not $Forzar -and $nueva -eq $actual) { Write-Host (T 'actualizar.al_dia' @{
 if (-not $zipLocal) {
     $zip = $rel.assets | Where-Object { $_.name -eq 'n8n-cv-ats.zip' } | Select-Object -First 1
     if (-not $zip) { exit 0 }
+    $huella = [string]$zip.digest   # "sha256:...", lo calcula GitHub cuando se publica el archivo
 }
 
 # Rutas relativas de todos los archivos de una carpeta, armadas con los nombres. No se cortan a partir de FullName:
@@ -90,6 +92,9 @@ $tocoFlow = $false
 try {
     if ($zipLocal) { Copy-Item $zipLocal "$tmp\paquete.zip" }
     else { Invoke-WebRequest $zip.browser_download_url -OutFile "$tmp\paquete.zip" -UseBasicParsing -TimeoutSec 300 }
+    # Cubre una descarga rota o cambiada en el camino. No cubre que alguien publique con la cuenta de GitHub robada
+    if (-not $huella) { throw (T 'actualizar.sin_huella') }
+    if ("sha256:$((Get-FileHash "$tmp\paquete.zip" -Algorithm SHA256).Hash)" -ne $huella) { throw (T 'actualizar.otra_huella') }
     Expand-Archive "$tmp\paquete.zip" "$tmp\x"
     $src = Join-Path "$tmp\x" 'n8n-cv-ats'
     if (-not (Test-Path "$src\VERSION")) { throw (T 'actualizar.sin_version') }

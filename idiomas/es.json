@@ -814,6 +814,8 @@
   "actualizar.error_npm": "falló npm install",
   "actualizar.sin_numero": "una versión sin número",
   "actualizar.hay_nueva": "Hay una versión nueva: {nueva} (tenés {actual}). Actualizando...",
+  "actualizar.sin_huella": "GitHub no informó cómo comprobar el archivo que bajé, así que no lo instalo",
+  "actualizar.otra_huella": "el archivo que bajé no es el que se publicó en GitHub, así que no lo instalo",
   "actualizar.sin_version": "el paquete descargado no tiene el archivo VERSION",
   "actualizar.librerias_node": "Actualizando librerías de Node...",
   "actualizar.librerias_python": "Instalando las librerías de Python que faltan...",

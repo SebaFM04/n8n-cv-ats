@@ -814,6 +814,8 @@
   "actualizar.error_npm": "npm install failed",
   "actualizar.sin_numero": "a version with no number",
   "actualizar.hay_nueva": "There is a new version: {nueva} (you have {actual}). Updating...",
+  "actualizar.sin_huella": "GitHub didn't say how to check the file I downloaded, so I won't install it",
+  "actualizar.otra_huella": "the file I downloaded is not the one published on GitHub, so I won't install it",
   "actualizar.sin_version": "the downloaded package doesn't have the VERSION file",
   "actualizar.librerias_node": "Updating Node libraries...",
   "actualizar.librerias_python": "Installing the missing Python libraries...",
