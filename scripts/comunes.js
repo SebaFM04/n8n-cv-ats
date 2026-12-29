@@ -1,4 +1,5 @@
-// Funciones y listas que usan varios nodos y scripts. Se pega en los nodos donde dice /*COMUNES*/ (ver MODULOS en assemble.py).
+// Funciones y listas que usan varios nodos y scripts. Se pega en los nodos donde dice /*COMUNES*/ (ver MODULOS en assemble.py)
+// y va también en la página (ver 19_pagina.js).
 // La extensión tiene las suyas: no puede cargar archivos de esta carpeta.
 const sinAcentos = s =>
   String(s == null ? '' : s)

@@ -125,7 +125,7 @@ module.exports = [
     plugins: { html },
     languageOptions: {
       sourceType: 'script',
-      globals: { ...globals.browser, ...solo(['Textos', 'module', '__TEXTOS_JS__', '__IDIOMAS__']) },
+      globals: { ...globals.browser, ...solo(['Textos', 'module', 'esContacto', '__TEXTOS_JS__', '__COMUNES_JS__', '__IDIOMAS__']) },
     },
   },
 ];

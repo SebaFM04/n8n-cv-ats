@@ -372,10 +372,11 @@ if (window.parent !== window) document.documentElement.classList.add('en-marco')
 </div>
 
 <script>__TEXTOS_JS__</script>
+<script>__COMUNES_JS__</script>
 <script id="version-mezclada">
-// n8n tiene cargado un flow anterior a esta página y no le puso los textos: sin este aviso queda en blanco y el panel de la extensión espera
+// n8n tiene cargado un flow anterior a esta página y no le puso los textos o scripts/comunes.js: sin este aviso queda en blanco y el panel de la extensión espera
 // para siempre. No puede usar idiomas/, que es justo lo que falta. Al volver a abrir el programa, actualizar.ps1 carga el flow que corresponde
-if (typeof Textos === 'undefined') {
+if (typeof Textos === 'undefined' || typeof esContacto === 'undefined') {
   document.title = 'CV';
   document.body.innerHTML = '<main role="alert" style="max-width:34rem;margin:0 auto;padding:2rem 1.25rem"><p><b>El programa se actualizó y falta reiniciarlo.</b><br>Cerrá su ventana (la negra, puede estar minimizada) y volvé a abrirlo.</p>'
     + '<p lang="en"><b>The program was updated and needs a restart.</b><br>Close its window (the black one, it may be minimized) and open it again.</p></main>';

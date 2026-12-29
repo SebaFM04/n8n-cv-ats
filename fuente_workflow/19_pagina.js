@@ -15,7 +15,7 @@ if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host))
       ),
     )('error.host'),
   );
-// "Leer página" trae index.html, textos.js, un archivo por idioma y, si existe, preferencias.json (lo escribe 22_tema.js)
+// "Leer página" trae index.html, textos.js, comunes.js, un archivo por idioma y, si existe, preferencias.json (lo escribe 22_tema.js)
 const leidos = $input.all();
 const leer = async i => (i < 0 ? '' : (await this.helpers.getBinaryDataBuffer(i, 'data')).toString('utf8').replace(/^\ufeff/, ''));
 const buscar = nombre => leidos.findIndex(x => x.binary.data.fileName === nombre);
@@ -43,7 +43,8 @@ const poner = {
   __IDIOMA__: idioma,
   __TOKEN__: TOKEN_LOCAL,
   __TEXTOS_JS__: await leer(buscar('textos.js')),
+  __COMUNES_JS__: await leer(buscar('comunes.js')),
   __IDIOMAS__: JSON.stringify(idiomas).replace(/</g, '\\u003c'),
 };
-const html = (await leer(buscar('index.html'))).replace(/__(?:TEMA|IDIOMA|TOKEN|TEXTOS_JS|IDIOMAS)__/g, k => poner[k]);
+const html = (await leer(buscar('index.html'))).replace(/__(?:TEMA|IDIOMA|TOKEN|TEXTOS_JS|COMUNES_JS|IDIOMAS)__/g, k => poner[k]);
 return [{ json: {}, binary: { data: await this.helpers.prepareBinaryData(Buffer.from(html, 'utf8'), 'index.html', 'text/html') } }];

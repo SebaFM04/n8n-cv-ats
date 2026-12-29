@@ -149,7 +149,9 @@ def responder_binario(name, headers, y=0):
 # allowedOrigins: que otra web no pueda leer la página, que lleva la clave local
 pagina = webhook("Página web", "GET", "cv", -480, {"allowedOrigins": "http://localhost:5678"})
 # Trae también los textos de cada idioma y el tema y el idioma elegidos. Si no hay preferencias.json, llega el resto
-leer_pagina = leer("Leer página", proyecto + "/{web/index.html,scripts/textos.js,idiomas/*.json,preferencias.json}", -480)
+leer_pagina = leer(
+    "Leer página", proyecto + "/{web/index.html,scripts/textos.js,scripts/comunes.js,idiomas/*.json,preferencias.json}", -480
+)
 preparar_pagina = code_node("Preparar página", "19_pagina.js", -480)
 resp_pagina = responder_binario("Mostrar página", [("Content-Type", "text/html; charset=utf-8"), ("Cache-Control", "no-store")], -480)
 x = iter(range(0, 100000, 240))
