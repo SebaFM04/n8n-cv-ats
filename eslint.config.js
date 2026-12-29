@@ -19,7 +19,6 @@ const PEGADOS = [
   'fechaLocal',
   'selloLocal',
   'textoDePagina',
-  'esFecha',
   'esNegrita',
   'esItalica',
   'fechasDe',

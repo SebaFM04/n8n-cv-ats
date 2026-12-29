@@ -68,4 +68,4 @@ const ESTADOS_POSTULACION = ['generada', 'enviada', 'entrevista', 'oferta', 'rec
 
 // assemble.py busca esta línea entera para sacarla al pegar el archivo en los nodos
 // prettier-ignore
-if (typeof module !== 'undefined') module.exports = { sinAcentos, rutaWindows, fechaLocal, selloLocal, textoDePagina, esFecha, esNegrita, esItalica, fechasDe, fechasDeEstudio, ES_CONTACTO, esContacto, ESTADOS_POSTULACION };
+if (typeof module !== 'undefined') module.exports = { sinAcentos, rutaWindows, fechaLocal, selloLocal, textoDePagina, esNegrita, esItalica, fechasDe, fechasDeEstudio, ES_CONTACTO, esContacto, ESTADOS_POSTULACION };
