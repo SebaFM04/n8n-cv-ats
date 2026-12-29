@@ -1,0 +1,5 @@
+# Herramientas para "npm run check". Quien usa el programa no las necesita
+-r requirements.txt
+ruff==0.17.8
+mypy==2.5.0
+mypy-baseline==0.7.4

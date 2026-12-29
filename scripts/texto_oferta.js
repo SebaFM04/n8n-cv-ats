@@ -150,4 +150,6 @@ const { leerHtml, sinInvisibles, buscarOrdenes, quitarOrdenes } = (() => {
   return { leerHtml, sinInvisibles, buscarOrdenes, quitarOrdenes };
 })();
 
+// assemble.py busca esta línea entera para sacarla al pegar el archivo en los nodos
+// prettier-ignore
 if (typeof module !== 'undefined') module.exports = { leerHtml, sinInvisibles, buscarOrdenes, quitarOrdenes };

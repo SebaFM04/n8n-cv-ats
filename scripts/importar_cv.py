@@ -61,8 +61,8 @@ def sin_vineta(t):
 # Líneas -> Markdown. Cada línea: {"t": texto, "vin": viñeta, "tit": título de sección, "neg": toda en negrita, "ita": itálica}
 # ---------------------------------------------------------------------------
 def lineas_a_md(lineas, unir_cortadas=False):
-    lineas = [dict(l, t=re.sub(r"\s+", " ", l["t"]).strip()) for l in lineas]
-    lineas = [l for l in lineas if l["t"]]
+    lineas = [dict(l, t=re.sub(r"\s+", " ", l["t"]).strip()) for l in lineas]  # noqa: E741
+    lineas = [l for l in lineas if l["t"]]  # noqa: E741
     if not lineas:
         return "", [mensaje("importar.sin_texto")]
     avisos = []
@@ -104,7 +104,7 @@ def seccion_a_md(titulo, cuerpo, unir_cortadas):
     items = []  # [tipo, texto] con tipo b, p, kv, edu, entrada
     j = 0
     while j < len(cuerpo):
-        l = cuerpo[j]
+        l = cuerpo[j]  # noqa: E741
         t = l["t"]
         sig = cuerpo[j + 1] if j + 1 < len(cuerpo) else None
         es_vin = l.get("vin") or bool(VINETA.match(t))
@@ -180,14 +180,14 @@ def entrada_md(tipo, linea, sub):
 # Formatos
 # ---------------------------------------------------------------------------
 def desde_texto(texto, unir_cortadas=False):
-    return lineas_a_md([{"t": l} for l in texto.splitlines()], unir_cortadas)
+    return lineas_a_md([{"t": l} for l in texto.splitlines()], unir_cortadas)  # noqa: E741
 
 
 def desde_pdf(ruta):
     try:
         import pypdfium2 as pdfium
     except ImportError:
-        raise RuntimeError(mensaje("importar.falta_pdf"))
+        raise RuntimeError(mensaje("importar.falta_pdf"))  # noqa: B904
     doc = pdfium.PdfDocument(str(ruta))
     paginas = []
     try:
@@ -200,7 +200,7 @@ def desde_pdf(ruta):
     texto = "\n".join(paginas).replace("\r\n", "\n").replace("\r", "\n")
     if len(re.sub(r"\s", "", texto)) < 40:
         raise RuntimeError(mensaje("importar.pdf_imagen"))
-    md, avisos = lineas_a_md([{"t": l} for l in texto.split("\n")], unir_cortadas=True)
+    md, avisos = lineas_a_md([{"t": l} for l in texto.split("\n")], unir_cortadas=True)  # noqa: E741
     return md, texto, avisos
 
 
@@ -225,7 +225,7 @@ def desde_docx(ruta):
                 continue
             rpr = r.find(W + "rPr")
             def activo(tag):
-                e = rpr.find(W + tag) if rpr is not None else None
+                e = rpr.find(W + tag) if rpr is not None else None  # noqa: B023
                 return e is not None and e.get(W + "val", "true") not in ("0", "false")
             partes.append(txt)
             negritas.append(activo("b") or txt.isspace())
@@ -237,7 +237,7 @@ def desde_docx(ruta):
         vin = num or "list" in estilo or "lista" in estilo or "prrafodelista" in estilo
         lineas.append({"t": ("- " + texto) if vin and not VINETA.match(texto) else texto,
                        "tit": tit, "vin": vin, "neg": bool(negritas) and all(negritas), "ita": bool(italicas) and all(italicas)})
-    texto = "\n".join(l["t"] for l in lineas)
+    texto = "\n".join(l["t"] for l in lineas)  # noqa: E741
     md, avisos = lineas_a_md(lineas)
     return md, texto, avisos
 
@@ -313,7 +313,7 @@ def desde_tex(fuente):
     def volcar():
         t = plano_tex("".join(texto_suelto))
         texto_suelto.clear()
-        for l in t.split("\n"):
+        for l in t.split("\n"):  # noqa: E741
             if l.strip():
                 lineas.append({"t": l.strip()})
 
@@ -351,8 +351,8 @@ def desde_tex(fuente):
         else:  # \\, \par, begin/end: corte de línea
             volcar()
     volcar()
-    lineas = [l for l in lineas if l["t"] and l["t"] != "-"]
-    texto = "\n".join(l["t"] for l in lineas)
+    lineas = [l for l in lineas if l["t"] and l["t"] != "-"]  # noqa: E741
+    texto = "\n".join(l["t"] for l in lineas)  # noqa: E741
     md, avisos = lineas_a_md(lineas)
     return md, texto, avisos
 

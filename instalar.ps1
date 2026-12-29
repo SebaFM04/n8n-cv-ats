@@ -78,7 +78,7 @@ else { Write-Host "OK: $(T 'instalar.librerias')" }
 # 3) Libreria docx (para generar el DOCX)
 Paso (T 'instalar.docx')
 Push-Location $Proj
-& npm.cmd install --no-audit --no-fund --loglevel=error
+& npm.cmd install --omit=dev --no-audit --no-fund --loglevel=error
 $res = $LASTEXITCODE
 Pop-Location
 if ($res -ne 0) { throw (T 'instalar.fallo_npm') }

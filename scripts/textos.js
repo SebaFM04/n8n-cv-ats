@@ -38,4 +38,6 @@ const Textos = (() => {
   }
   return { crear, elegir };
 })();
+// assemble.py busca esta línea entera para sacarla al pegar el archivo en los nodos
+// prettier-ignore
 if (typeof module !== 'undefined') module.exports = Textos;

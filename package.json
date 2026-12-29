@@ -2,7 +2,35 @@
   "name": "n8n-cv-ats",
   "private": true,
   "description": "Scripts que generan el CV en PDF y DOCX para el flow de n8n",
+  "scripts": {
+    "check": "run-s -c check:estatico test",
+    "check:estatico": "run-p -c --aggregate-output lint:js lint:py formato:js formato:py tipos:js tipos:py",
+    "lint:js": "eslint .",
+    "lint:py": "python -m ruff check .",
+    "formato:js": "prettier --check .",
+    "formato:py": "python -m ruff format --check .",
+    "tipos:js": "tsc -p . --pretty false | tsc-baseline check",
+    "tipos:py": "python -m mypy | python -m mypy_baseline filter",
+    "format": "prettier --write . && python -m ruff format .",
+    "test": "run-s -c test:flow test:idiomas test:pruebas test:demo",
+    "test:flow": "python fuente_workflow/assemble.py pruebas/workflow_check.json && node pruebas/verificar_workflow.js pruebas/workflow_check.json",
+    "test:idiomas": "node scripts/idiomas.js revisar",
+    "test:pruebas": "node --test \"pruebas/probar_*.js\"",
+    "test:demo": "node demo/armar.js prueba_demo"
+  },
   "dependencies": {
     "docx": "^9.16.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/chrome": "0.3.10",
+    "@types/node": "26.6.12",
+    "eslint": "10.17.0",
+    "eslint-plugin-html": "8.2.1",
+    "globals": "17.15.1",
+    "npm-run-all2": "9.1.0",
+    "prettier": "3.10.3",
+    "tsc-baseline": "2.2.0",
+    "typescript": "7.1.2"
   }
 }

@@ -1,0 +1,20 @@
+{
+  // Chequeo de tipos del JavaScript, sin compilar nada. Los errores que ya estaban quedaron en .tsc-baseline.json.
+  // noImplicitAny va apagado: si no, cada función nueva pediría JSDoc, y el proyecto no lo usa.
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "noImplicitAny": false,
+    "target": "es2024",
+    "module": "nodenext",
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "types": ["node", "chrome"],
+    "skipLibCheck": true,
+    "resolveJsonModule": true
+  },
+  // Afuera: los nodos (fuente_workflow) son pedazos que se completan al armar el flow; los mira ESLint.
+  // pruebas/navegadores tiene sus propias dependencias, que no se instalan con las del proyecto
+  "include": ["scripts/**/*.js", "extension/*.js", "demo/*.js", "pruebas/*.js", "pruebas/claude_falso/*.js", ".github/*.js", "eslint.config.js"]
+}

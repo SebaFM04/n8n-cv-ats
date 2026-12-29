@@ -463,4 +463,6 @@ const { validarCv, terminosAjenos } = (() => {
   return { validarCv, terminosAjenos };
 })();
 
+// assemble.py busca esta línea entera para sacarla al pegar el archivo en los nodos
+// prettier-ignore
 if (typeof module !== 'undefined') module.exports = { validarCv: o => validarCv({ T: require('./textos_node.js').textosDe('es'), ...o }), terminosAjenos };

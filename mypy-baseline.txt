@@ -1,0 +1,14 @@
+scripts/render_pdf.py:0: error: Incompatible types in assignment (expression has type "None", variable has type "list[Any]")  [assignment]
+scripts/importar_cv.py:0: error: Need type annotation for "cabecera" (hint: "cabecera: list[<type>] = ...")  [var-annotated]
+scripts/importar_cv.py:0: error: Item "None" of "Match[str] | None" has no attribute "group"  [union-attr]
+scripts/importar_cv.py:0: error: Item "None" of "str | None" has no attribute "lower"  [union-attr]
+scripts/importar_cv.py:0: error: Incompatible types in assignment (expression has type "str | Any", variable has type "Element[str] | None")  [assignment]
+scripts/importar_cv.py:0: error: No overload variant of "match" matches argument types "str", "Element[str] | None"  [call-overload]
+scripts/importar_cv.py:0: note: Possible overload variants:
+scripts/importar_cv.py:0: note: def match(pattern: str | Pattern[str], string: str, flags: int | RegexFlag = ...) -> Match[str] | None
+scripts/importar_cv.py:0: note: def match(pattern: bytes | Pattern[bytes], string: Buffer, flags: int | RegexFlag = ...) -> Match[bytes] | None
+scripts/importar_cv.py:0: error: Unsupported right operand type for in ("Element[str] | None")  [operator]
+scripts/importar_cv.py:0: error: Generator has incompatible item type "object"; expected "str"  [misc]
+scripts/importar_cv.py:0: error: Need type annotation for "args" (hint: "args: list[<type>] = ...")  [var-annotated]
+scripts/importar_cv.py:0: error: Need type annotation for "texto_suelto" (hint: "texto_suelto: list[<type>] = ...")  [var-annotated]
+scripts/importar_cv.py:0: error: Need type annotation for "avisos" (hint: "avisos: list[<type>] = ...")  [var-annotated]

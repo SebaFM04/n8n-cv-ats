@@ -1,0 +1,15 @@
+# Prettier formatea solo JavaScript: los JSON, Markdown y YAML quedan como están (varios son datos de las pruebas)
+*
+!*/
+!*.js
+
+# Cualquier cambio acá obliga a subir la versión de la extensión y a firmar otra en Mozilla
+extension/
+# Es una plantilla que completa assemble.py ("= /*CATALOGOS*/;"), no JavaScript válido
+fuente_workflow/textos.js
+
+node_modules/
+salidas/
+_obsoleto/
+_site/
+prueba_demo/

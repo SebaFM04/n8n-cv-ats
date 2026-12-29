@@ -328,4 +328,6 @@ async function detectarSiguiendoEnlace({ url = '', html = '', propios = [], T },
   };
 }
 
+// assemble.py busca esta línea entera para sacarla al pegar el archivo en los nodos
+// prettier-ignore
 if (typeof module !== 'undefined') { const T = require('./textos_node.js').textosDe('es'); module.exports = { detectarAts: (o = {}) => detectarAts({ T, ...o }), detectarSiguiendoEnlace: (o, d) => detectarSiguiendoEnlace({ T, ...o }, d), esSitioPublico, partirUrl, buscarEnLista, dominioBase, perfilDe: (id, t = T) => perfilDe(id, t), ATS_LISTA, PORTALES, PERFILES }; }

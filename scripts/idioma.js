@@ -44,4 +44,6 @@ const IDIOMAS = {
 };
 const idiomaValido = i => (IDIOMAS[i] ? i : 'es');
 
+// assemble.py busca esta línea entera para sacarla al pegar el archivo en los nodos
+// prettier-ignore
 if (typeof module !== 'undefined') module.exports = { detectarIdioma, IDIOMAS, idiomaValido };

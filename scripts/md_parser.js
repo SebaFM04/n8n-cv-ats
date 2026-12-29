@@ -117,4 +117,6 @@ function mdACv(md) {
   return { cv, noTengo };
 }
 
+// assemble.py busca esta línea entera para sacarla al pegar el archivo en los nodos
+// prettier-ignore
 if (typeof module !== 'undefined') module.exports = { mdACv };

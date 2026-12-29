@@ -1,0 +1,105 @@
+{
+  "fuente_workflow/01_entradas.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "fuente_workflow/03_ats.js": {
+    "no-unused-vars": {
+      "count": 1
+    },
+    "prefer-const": {
+      "count": 1
+    }
+  },
+  "fuente_workflow/05_validar.js": {
+    "no-unused-vars": {
+      "count": 1
+    },
+    "preserve-caught-error": {
+      "count": 1
+    }
+  },
+  "fuente_workflow/09_claude_code.js": {
+    "no-unused-vars": {
+      "count": 1
+    },
+    "preserve-caught-error": {
+      "count": 1
+    }
+  },
+  "fuente_workflow/10_agregar_ats.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "fuente_workflow/11_descarga.js": {
+    "no-unused-vars": {
+      "count": 1
+    },
+    "preserve-caught-error": {
+      "count": 1
+    }
+  },
+  "fuente_workflow/18_importado.js": {
+    "no-unused-vars": {
+      "count": 1
+    },
+    "preserve-caught-error": {
+      "count": 1
+    }
+  },
+  "fuente_workflow/19_pagina.js": {
+    "no-unused-vars": {
+      "count": 2
+    }
+  },
+  "fuente_workflow/21_postulaciones_leer.js": {
+    "no-unused-vars": {
+      "count": 1
+    },
+    "preserve-caught-error": {
+      "count": 1
+    }
+  },
+  "pruebas/navegadores/traducciones.js": {
+    "no-regex-spaces": {
+      "count": 1
+    }
+  },
+  "scripts/ats_detector.js": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "scripts/cv_a_texto.js": {
+    "no-control-regex": {
+      "count": 1
+    }
+  },
+  "scripts/empaquetar_extension.js": {
+    "no-unused-vars": {
+      "count": 2
+    }
+  },
+  "scripts/idiomas.js": {
+    "no-control-regex": {
+      "count": 1
+    }
+  },
+  "scripts/texto_oferta.js": {
+    "no-misleading-character-class": {
+      "count": 2
+    }
+  },
+  "scripts/validador.js": {
+    "no-useless-escape": {
+      "count": 1
+    }
+  },
+  "web/index.html": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  }
+}

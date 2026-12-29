@@ -1,0 +1,596 @@
+{
+  "meta": {
+    "baselineFileVersion": 1,
+    "ignoreMessages": false
+  },
+  "errors": {
+    "f7cc320f0ddc54b68cbf86fb4cd214deee0ee428": {
+      "file": "demo/armar.js",
+      "code": "TS2531",
+      "count": 1,
+      "message": "Object is possibly 'null'."
+    },
+    "2d9745fbbfa0015e669a4a226b4edd9928d07f1f": {
+      "file": "extension/extraer.js",
+      "code": "TS2345",
+      "count": 1,
+      "message": "Argument of type '\"JobPosting\"' is not assignable to parameter of type 'never'."
+    },
+    "e2a5d5fb7f46dbe8035afa9c8b7bd8d083b588ed": {
+      "file": "extension/fondo.js",
+      "code": "TS2339",
+      "count": 2,
+      "message": "Property 'sidebarAction' does not exist on type 'typeof chrome'."
+    },
+    "99dfd07e1622629d16451fd74a956afd6c3fc39b": {
+      "file": "extension/panel.js",
+      "code": "TS18047",
+      "count": 9,
+      "message": "'pagina' is possibly 'null'."
+    },
+    "923524dec071910f004dfc545886a366c8afa8ca": {
+      "file": "extension/panel.js",
+      "code": "TS2339",
+      "count": 3,
+      "message": "Property 'src' does not exist on type 'HTMLElement'."
+    },
+    "f7fbe53d4e4abe5b02a919465b0b76f7989383aa": {
+      "file": "extension/panel.js",
+      "code": "TS2339",
+      "count": 1,
+      "message": "Property 'dataset' does not exist on type 'Element'."
+    },
+    "a61f8dadc8061be036f2d3af665349c28260954c": {
+      "file": "extension/panel.js",
+      "code": "TS2531",
+      "count": 7,
+      "message": "Object is possibly 'null'."
+    },
+    "93f9cc371756e20d2988036b2dc7b7213203af5a": {
+      "file": "extension/panel.js",
+      "code": "TS2339",
+      "count": 1,
+      "message": "Property 'href' does not exist on type 'HTMLElement'."
+    },
+    "f36c0935af4c651f8dc0ac9d48a5cd33bbe29742": {
+      "file": "extension/panel.js",
+      "code": "TS2339",
+      "count": 3,
+      "message": "Property 'contentWindow' does not exist on type 'HTMLElement'."
+    },
+    "bf05af404eda6e314a0e930047d321606c1bdea3": {
+      "file": "extension/panel.js",
+      "code": "TS2339",
+      "count": 2,
+      "message": "Property 'ok' does not exist on type 'never'."
+    },
+    "5e828dea64ae15ffb352c67431af130cb269ec79": {
+      "file": "extension/panel.js",
+      "code": "TS2339",
+      "count": 2,
+      "message": "Property 'motivo' does not exist on type 'never'."
+    },
+    "341f48e47967e7eb95dec1c69c8fafebfb40e612": {
+      "file": "extension/panel.js",
+      "code": "TS2322",
+      "count": 2,
+      "message": "Type 'string' is not assignable to type 'never'."
+    },
+    "1c535b01e248a41756730082993a08f03b423d9d": {
+      "file": "pruebas/claude_falso/claude_falso.js",
+      "code": "TS2345",
+      "count": 1,
+      "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.\n  Type 'undefined' is not assignable to type 'string'."
+    },
+    "86fb6729b0451e74626b4129b277197ddcb714eb": {
+      "file": "pruebas/correr_nodo.js",
+      "code": "TS2531",
+      "count": 2,
+      "message": "Object is possibly 'null'."
+    },
+    "cb147d4376dba77bc377f9bde62e86245fecc66a": {
+      "file": "pruebas/descargar_ats.js",
+      "code": "TS18046",
+      "count": 1,
+      "message": "'e' is of type 'unknown'."
+    },
+    "393023a94897ada122f8426ae997c85a470f464e": {
+      "file": "pruebas/probar_abrir_programa.js",
+      "code": "TS2365",
+      "count": 1,
+      "message": "Operator '+' cannot be applied to types 'NonSharedBuffer' and 'NonSharedBuffer'."
+    },
+    "fd6d64428cb06f64f3efeb2a3de7837f8809db1d": {
+      "file": "pruebas/probar_cobertura.js",
+      "code": "TS2741",
+      "count": 2,
+      "message": "Property 'adaptado' is missing in type '{ aviso: string; fuente: string; }' but required in type '{ adaptado: any; aviso: any; fuente: any; }'."
+    },
+    "9e8e40a8a963a34f7ded9296d4c31f494e64bd44": {
+      "file": "pruebas/probar_cobertura.js",
+      "code": "TS18047",
+      "count": 1,
+      "message": "'c2.quedaron' is possibly 'null'."
+    },
+    "1d108b1c5eed34cbcc645bb57c4b2abf9db24a35": {
+      "file": "pruebas/probar_descarga.js",
+      "code": "TS2531",
+      "count": 3,
+      "message": "Object is possibly 'null'."
+    },
+    "7fb1b2f9631809acb47586bfea31449046b8d1d3": {
+      "file": "pruebas/probar_descarga.js",
+      "code": "TS2339",
+      "count": 3,
+      "message": "Property 'port' does not exist on type 'string | AddressInfo'.\n  Property 'port' does not exist on type 'string'."
+    },
+    "5841e18b1b9b26669d0c7142d67cf60ec5803399": {
+      "file": "pruebas/probar_descarga.js",
+      "code": "TS2769",
+      "count": 1,
+      "message": "No overload matches this call.\n  The last overload gave the following error.\n    Argument of type 'string' is not assignable to parameter of type 'number'."
+    },
+    "0fb332cf4cfafa0b87923b1f73941f56b0e378b5": {
+      "file": "pruebas/probar_editor_cv.js",
+      "code": "TS2345",
+      "count": 1,
+      "message": "Argument of type 'string | boolean' is not assignable to parameter of type 'string'.\n  Type 'boolean' is not assignable to type 'string'."
+    },
+    "d43b2e0de267c21537579076d25d88590dafed3a": {
+      "file": "pruebas/probar_editor_cv.js",
+      "code": "TS2532",
+      "count": 2,
+      "message": "Object is possibly 'undefined'."
+    },
+    "f342f4458d58f8a341ab02f4bb2dbd6dc8644476": {
+      "file": "pruebas/probar_estado_n8n.js",
+      "code": "TS2339",
+      "count": 1,
+      "message": "Property 'flow' does not exist on type '{ email?: null | undefined; password?: null | undefined; }'."
+    },
+    "dd46f77a8a30c1c1cab54cbdb3c8686cc18ac6c1": {
+      "file": "pruebas/probar_estado_n8n.js",
+      "code": "TS2345",
+      "count": 1,
+      "message": "Argument of type 'string | { email: string; password: string; } | { email: string; password: null; } | { password: string; email: null; }' is not assignable to parameter of type '{ email?: null | undefined; password?: null | undefined; } | undefined'.\n  Type 'string' has no properties in common with type '{ email?: null | undefined; password?: null | undefined; }'."
+    },
+    "8efd56ab907db4bb7c6b0aa393b326a115a8f6de": {
+      "file": "pruebas/probar_estado_n8n.js",
+      "code": "TS2353",
+      "count": 1,
+      "message": "Object literal may only specify known properties, and 'flow' does not exist in type '{ email?: null | undefined; password?: null | undefined; }'."
+    },
+    "63c74cd68497d6e75817fabbfb38935e2bbfafbe": {
+      "file": "pruebas/probar_estado_n8n.js",
+      "code": "TS2531",
+      "count": 1,
+      "message": "Object is possibly 'null'."
+    },
+    "ee9ecac1b90be433f848aea79afb73821c794037": {
+      "file": "pruebas/probar_estado_n8n.js",
+      "code": "TS2339",
+      "count": 1,
+      "message": "Property 'port' does not exist on type 'string | AddressInfo'.\n  Property 'port' does not exist on type 'string'."
+    },
+    "1b8807d27e377217c96bf4ca6c84ef7d8bbf1be0": {
+      "file": "pruebas/probar_extension.js",
+      "code": "TS2769",
+      "count": 1,
+      "message": "No overload matches this call.\n  The last overload gave the following error.\n    Argument of type 'string | undefined' is not assignable to parameter of type 'string'.\n      Type 'undefined' is not assignable to type 'string'."
+    },
+    "e2ab1fadab629578a0c5764564096b71efd47609": {
+      "file": "pruebas/probar_extension.js",
+      "code": "TS2345",
+      "count": 1,
+      "message": "Argument of type 'string[]' is not assignable to parameter of type 'string'."
+    },
+    "8bbd8683244a0b25bc9763c7a5d5fd1f3db95fe8": {
+      "file": "pruebas/probar_firma.js",
+      "code": "TS2322",
+      "count": 1,
+      "message": "Type 'string' is not assignable to type 'null'."
+    },
+    "a314959c025a25f6e6877f8111cccc49e313d070": {
+      "file": "pruebas/probar_firma.js",
+      "code": "TS2769",
+      "count": 2,
+      "message": "No overload matches this call.\n  The last overload gave the following error.\n    Argument of type 'string' is not assignable to parameter of type 'number'."
+    },
+    "e5b77ceb372da00994ef31e6bf87ecc7d9363695": {
+      "file": "pruebas/probar_firma.js",
+      "code": "TS2345",
+      "count": 1,
+      "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'.\n  Type 'undefined' is not assignable to type 'string'."
+    },
+    "3b695d62e7c0d3e3da99a74faca2ff25d1ae23c0": {
+      "file": "pruebas/probar_firma.js",
+      "code": "TS2345",
+      "count": 1,
+      "message": "Argument of type 'string' is not assignable to parameter of type 'never'."
+    },
+    "9791171e1f28bc3f533e0cfcab8c75a08016067e": {
+      "file": "pruebas/probar_firma.js",
+      "code": "TS2345",
+      "count": 1,
+      "message": "Argument of type 'Buffer<ArrayBuffer>' is not assignable to parameter of type 'string'."
+    },
+    "7fa6c46b90ce8e70067c791466472158da3aed7c": {
+      "file": "pruebas/probar_firma.js",
+      "code": "TS2345",
+      "count": 1,
+      "message": "Argument of type 'any' is not assignable to parameter of type 'never'."
+    },
+    "dd153bf272d663414673342d2b45b86b9a76b998": {
+      "file": "pruebas/probar_firma.js",
+      "code": "TS2531",
+      "count": 3,
+      "message": "Object is possibly 'null'."
+    },
+    "fae5c5b1b1f931c4702607a911cc1b41bc8983c7": {
+      "file": "pruebas/probar_firma.js",
+      "code": "TS2339",
+      "count": 3,
+      "message": "Property 'port' does not exist on type 'string | AddressInfo'.\n  Property 'port' does not exist on type 'string'."
+    },
+    "3230fa85acab6bf7fd67feb920565b4e7fb93581": {
+      "file": "pruebas/probar_firma.js",
+      "code": "TS18046",
+      "count": 1,
+      "message": "'e' is of type 'unknown'."
+    },
+    "aa7912b966e10814bc961e230923105ac21eb2ce": {
+      "file": "pruebas/probar_firma.js",
+      "code": "TS2339",
+      "count": 1,
+      "message": "Property 'jti' does not exist on type 'never'."
+    },
+    "0ae85c3e45176e61a4b229b587a60fe2a8b0aeda": {
+      "file": "pruebas/probar_firma.js",
+      "code": "TS2339",
+      "count": 1,
+      "message": "Property 'iss' does not exist on type 'never'."
+    },
+    "b215265875cd31f985b479a93ec77ae1c288c8d8": {
+      "file": "pruebas/probar_firma.js",
+      "code": "TS2339",
+      "count": 1,
+      "message": "Property 'exp' does not exist on type 'never'."
+    },
+    "906839033f32635b181786c947ae32efb559c647": {
+      "file": "pruebas/probar_firma.js",
+      "code": "TS2339",
+      "count": 1,
+      "message": "Property 'iat' does not exist on type 'never'."
+    },
+    "a1a61288a756f9c7c34e434affd8f0b2edae48c3": {
+      "file": "pruebas/probar_firma.js",
+      "code": "TS2339",
+      "count": 1,
+      "message": "Property 'startsWith' does not exist on type 'never'."
+    },
+    "ad3e6e073504b2c3757724d8cb4eefb081cc0727": {
+      "file": "pruebas/probar_firma.js",
+      "code": "TS2345",
+      "count": 1,
+      "message": "Argument of type 'string | null' is not assignable to parameter of type 'string | undefined'.\n  Type 'null' is not assignable to type 'string | undefined'."
+    },
+    "df386d6428f397faf4849351d9f9b5260ebfed99": {
+      "file": "pruebas/probar_formatos.js",
+      "code": "TS2531",
+      "count": 1,
+      "message": "Object is possibly 'null'."
+    },
+    "0ded99fc15539ace8cf25319b149a10a97b2bced": {
+      "file": "pruebas/probar_formatos.js",
+      "code": "TS2488",
+      "count": 3,
+      "message": "Type 'never' must have a '[Symbol.iterator]()' method that returns an iterator."
+    },
+    "e7a1675ac88de8f27d14748c2d43d0c120a7701a": {
+      "file": "pruebas/probar_formatos.js",
+      "code": "TS2339",
+      "count": 1,
+      "message": "Property 'filter' does not exist on type 'never'."
+    },
+    "866cb1ec77d33f02221db52127d6254fb09b8cbf": {
+      "file": "pruebas/probar_inyeccion.js",
+      "code": "TS2739",
+      "count": 1,
+      "message": "Type 'any[]' is missing the following properties from type '{ texto: string; oculto: string; }': texto, oculto"
+    },
+    "e044969f58167fc623488fbd9bc68b3a6c4e06cc": {
+      "file": "pruebas/probar_nodos.js",
+      "code": "TS18046",
+      "count": 1,
+      "message": "'e' is of type 'unknown'."
+    },
+    "a3e7890c79e3470826a5824dfac3fcfcd16ab264": {
+      "file": "pruebas/probar_nodos.js",
+      "code": "TS2322",
+      "count": 2,
+      "message": "Type '{ binarios: { data: { fileName: string; texto: string; }; }; }' is not assignable to type 'never'."
+    },
+    "582857a7c978985e5d108d0be051779b4d66cb69": {
+      "file": "pruebas/probar_nodos.js",
+      "code": "TS2531",
+      "count": 1,
+      "message": "Object is possibly 'null'."
+    },
+    "43dc21a114ca938e25454ceca95915b10e7b11c4": {
+      "file": "pruebas/probar_postulaciones.js",
+      "code": "TS18046",
+      "count": 1,
+      "message": "'e' is of type 'unknown'."
+    },
+    "15fe9aedee73107cf0cc39e0d5b6b6d533c623a1": {
+      "file": "pruebas/probar_postulaciones.js",
+      "code": "TS2531",
+      "count": 3,
+      "message": "Object is possibly 'null'."
+    },
+    "fcc9b5f39f35896ccb410b3b08ece076a6103ffe": {
+      "file": "pruebas/probar_traducciones.js",
+      "code": "TS2345",
+      "count": 3,
+      "message": "Argument of type 'string[]' is not assignable to parameter of type 'string'."
+    },
+    "eeaea395e735dac40edf88e5f0e08ce2255f276f": {
+      "file": "pruebas/probar_traducciones.js",
+      "code": "TS2531",
+      "count": 1,
+      "message": "Object is possibly 'null'."
+    },
+    "c19976729f6d0ccd2354ccd61f51db68a9e96722": {
+      "file": "pruebas/probar_traducciones.js",
+      "code": "TS2464",
+      "count": 1,
+      "message": "A computed property name must be of type 'string', 'number', 'symbol', or 'any'."
+    },
+    "96710873e08a6a3b1faa1d5984eedca5eb9b50cd": {
+      "file": "pruebas/probar_traducciones.js",
+      "code": "TS2339",
+      "count": 1,
+      "message": "Property 'test' does not exist on type 'string | RegExp | { \"control.no_esta\": string; } | {} | { \"control.no_esta\": number; }'.\n  Property 'test' does not exist on type 'string'."
+    },
+    "9a6c179b2d16c9cd8d550ec9bd26c6514e9bf620": {
+      "file": "pruebas/probar_traducciones.js",
+      "code": "TS18046",
+      "count": 1,
+      "message": "'e' is of type 'unknown'."
+    },
+    "238b4aaeac71e943cb9abfffd70b5709a6549114": {
+      "file": "pruebas/probar_traducciones.js",
+      "code": "TS2322",
+      "count": 1,
+      "message": "Type '{ binarios: { data: { fileName: string; texto: string; }; }; }[]' is not assignable to type 'never[]'.\n  Type '{ binarios: { data: { fileName: string; texto: string; }; }; }' is not assignable to type 'never'."
+    },
+    "2609e4d1726be1d8cf6e529c5ea587623bc9aa55": {
+      "file": "pruebas/verificar_workflow.js",
+      "code": "TS18046",
+      "count": 1,
+      "message": "'e' is of type 'unknown'."
+    },
+    "cc677bd7b0708dc2e0927778df00734ac155b7f3": {
+      "file": "scripts/ats_detector.js",
+      "code": "TS18047",
+      "count": 4,
+      "message": "'partes' is possibly 'null'."
+    },
+    "72ff40e3cebf90d8cb02337fb5788986aee4b123": {
+      "file": "scripts/ats_detector.js",
+      "code": "TS2339",
+      "count": 1,
+      "message": "Property 'parametros' does not exist on type '{ nombre: string; perfil: string; dominios: string[]; marcadores: string[]; tips: string; parametros?: undefined; rutas?: undefined; } | { nombre: string; perfil: string; dominios: string[]; tips: string; marcadores?: undefined; parametros?: undefined; rutas?: undefined; } | ... | ... | ... | ...'.\n  Property 'parametros' does not exist on type '{ nombre: any; dominios: any; propio: boolean; tips: string; perfil: any; }'."
+    },
+    "8f6bc73992a3c3c08d4541969d8ebe1795993e18": {
+      "file": "scripts/ats_detector.js",
+      "code": "TS2339",
+      "count": 1,
+      "message": "Property 'marcadores' does not exist on type '{ nombre: string; perfil: string; dominios: string[]; marcadores: string[]; tips: string; parametros?: undefined; rutas?: undefined; } | { nombre: string; perfil: string; dominios: string[]; tips: string; marcadores?: undefined; parametros?: undefined; rutas?: undefined; } | ... | ... | ... | ...'.\n  Property 'marcadores' does not exist on type '{ nombre: any; dominios: any; propio: boolean; tips: string; perfil: any; }'."
+    },
+    "b360aa437dc10d2164e5ebe4c6187b86a672340b": {
+      "file": "scripts/ats_detector.js",
+      "code": "TS2339",
+      "count": 3,
+      "message": "Property 'nombre' does not exist on type 'never'."
+    },
+    "a6e991743397f3a6bbe9b1e905740504c2058c92": {
+      "file": "scripts/ats_detector.js",
+      "code": "TS18048",
+      "count": 6,
+      "message": "'a' is possibly 'undefined'."
+    },
+    "f4b8d750e3912dc14c6dca722bee7182348c01ac": {
+      "file": "scripts/ats_detector.js",
+      "code": "TS2339",
+      "count": 2,
+      "message": "Property 'propio' does not exist on type '{ nombre: string; perfil: string; dominios: string[]; marcadores: string[]; tips: string; parametros?: undefined; rutas?: undefined; } | { nombre: string; perfil: string; dominios: string[]; tips: string; marcadores?: undefined; parametros?: undefined; rutas?: undefined; } | ... | ... | ... | ...'.\n  Property 'propio' does not exist on type '{ nombre: string; perfil: string; dominios: string[]; marcadores: string[]; tips: string; parametros?: undefined; rutas?: undefined; }'."
+    },
+    "12ad04f9d2851b56a8fc23864247e4f922de8ccc": {
+      "file": "scripts/ats_detector.js",
+      "code": "TS2339",
+      "count": 1,
+      "message": "Property 'tips' does not exist on type 'never'."
+    },
+    "14851aba2300682b29f2775e1c7cd311a8af3e5d": {
+      "file": "scripts/ats_detector.js",
+      "code": "TS2531",
+      "count": 1,
+      "message": "Object is possibly 'null'."
+    },
+    "1e4199145674b0d11708e5e3e0f663c3a638c962": {
+      "file": "scripts/ats_detector.js",
+      "code": "TS2322",
+      "count": 3,
+      "message": "Type 'any[]' is not assignable to type 'never[]'.\n  Type 'any' is not assignable to type 'never'."
+    },
+    "7d929efd2772b687abb8bf913a52d192c4bf4719": {
+      "file": "scripts/ats_detector.js",
+      "code": "TS18046",
+      "count": 1,
+      "message": "'e' is of type 'unknown'."
+    },
+    "b6c59068fdbb5d7980c1a8425db456dfe1e312ef": {
+      "file": "scripts/claude_code.js",
+      "code": "TS18046",
+      "count": 1,
+      "message": "'e' is of type 'unknown'."
+    },
+    "9a5844a7d65caa35b34003e6ec35c57a59e00d43": {
+      "file": "scripts/descargar_pagina.js",
+      "code": "TS2345",
+      "count": 2,
+      "message": "Argument of type 'string | number' is not assignable to parameter of type 'string'.\n  Type 'number' is not assignable to type 'string'."
+    },
+    "29ecaab9e5c217b9e64c0fbb2cd02afcad81fded": {
+      "file": "scripts/descargar_pagina.js",
+      "code": "TS18046",
+      "count": 4,
+      "message": "'e' is of type 'unknown'."
+    },
+    "6f4c8c12d654f331675d14a51d99436332dd205d": {
+      "file": "scripts/idiomas.js",
+      "code": "TS18046",
+      "count": 4,
+      "message": "'e' is of type 'unknown'."
+    },
+    "32755207d8f50daf9725c8118807da92f1a2bdcf": {
+      "file": "scripts/idiomas.js",
+      "code": "TS2741",
+      "count": 1,
+      "message": "Property 'adaptado' is missing in type '{ aviso: string; fuente: string; }' but required in type '{ adaptado: any; aviso: any; fuente: any; }'."
+    },
+    "8fd7d0cb8caf1cdce77f2315aad19d3a3fabd768": {
+      "file": "scripts/idiomas.js",
+      "code": "TS2488",
+      "count": 1,
+      "message": "Type 'never' must have a '[Symbol.iterator]()' method that returns an iterator."
+    },
+    "334dd344552aa5ba38ae05774ecaa921c9ff95e5": {
+      "file": "scripts/idiomas.js",
+      "code": "TS2339",
+      "count": 1,
+      "message": "Property 'length' does not exist on type 'never'."
+    },
+    "f234239e44b308b29271e22431e1838b3d8d2cbf": {
+      "file": "scripts/idiomas.js",
+      "code": "TS2339",
+      "count": 1,
+      "message": "Property 'todos' does not exist on type '{ idioma?: string | undefined; puerto?: number | undefined; token?: string | undefined; }'."
+    },
+    "e992d6f0738ba48959378bcb36d677334470f7ff": {
+      "file": "scripts/idiomas.js",
+      "code": "TS2345",
+      "count": 1,
+      "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string | URL'.\n  Type 'undefined' is not assignable to type 'string | URL'."
+    },
+    "ac2e2f3aab98b0140ba8d093f5e82b64601fd7ca": {
+      "file": "scripts/idiomas.js",
+      "code": "TS2345",
+      "count": 1,
+      "message": "Argument of type 'string[]' is not assignable to parameter of type '[any, any, any]'.\n  Target requires 3 element(s) but source may have fewer."
+    },
+    "29255d5cf21fbcd3660a12181cb17d1cde33c2f1": {
+      "file": "scripts/md_parser.js",
+      "code": "TS2322",
+      "count": 1,
+      "message": "Type 'any[]' is not assignable to type 'never[]'.\n  Type 'any' is not assignable to type 'never'."
+    },
+    "77d663d8de33979cb0ea39b5c687c41985284b13": {
+      "file": "scripts/md_parser.js",
+      "code": "TS2339",
+      "count": 6,
+      "message": "Property 'push' does not exist on type 'never'."
+    },
+    "da9883ea9715724c0a13497043f8d9091592d840": {
+      "file": "scripts/md_parser.js",
+      "code": "TS2322",
+      "count": 1,
+      "message": "Type 'any[]' is not assignable to type 'null'."
+    },
+    "5c88f0361c06bb465c5d478079a443ac6728bb94": {
+      "file": "scripts/md_parser.js",
+      "code": "TS2345",
+      "count": 1,
+      "message": "Argument of type 'null' is not assignable to parameter of type 'never'."
+    },
+    "09c84442fb1ee102ce6f3f31ae4416d8bb45e641": {
+      "file": "scripts/md_parser.js",
+      "code": "TS2339",
+      "count": 1,
+      "message": "Property 'length' does not exist on type 'never'."
+    },
+    "21ca77ae94a63b5b2ebd8d1eead8783a54efd631": {
+      "file": "scripts/navegador/abrir_programa.js",
+      "code": "TS18046",
+      "count": 1,
+      "message": "'e' is of type 'unknown'."
+    },
+    "59ab40dca281269e295fdcc98b724ac578fd9545": {
+      "file": "scripts/postulaciones.js",
+      "code": "TS18047",
+      "count": 1,
+      "message": "'dias' is possibly 'null'."
+    },
+    "bd729fb5145a50742cda7803b754510f2a74d93c": {
+      "file": "scripts/postulaciones.js",
+      "code": "TS18046",
+      "count": 1,
+      "message": "'e' is of type 'unknown'."
+    },
+    "341785e3209bdcd26163fcf4a3e5911cedcea622": {
+      "file": "scripts/texto_oferta.js",
+      "code": "TS2531",
+      "count": 1,
+      "message": "Object is possibly 'null'."
+    },
+    "df42e68d9c145d05b20f765466441cc3de1e25fe": {
+      "file": "scripts/texto_oferta.js",
+      "code": "TS2532",
+      "count": 1,
+      "message": "Object is possibly 'undefined'."
+    },
+    "c88ec16515abea5e936ec39442513670df3e1a1a": {
+      "file": "scripts/validador.js",
+      "code": "TS2532",
+      "count": 1,
+      "message": "Object is possibly 'undefined'."
+    },
+    "7ee7d31462af2c1418d3cafa2762374011ca08cb": {
+      "file": "scripts/validador.js",
+      "code": "TS2339",
+      "count": 5,
+      "message": "Property 'test' does not exist on type 'string | RegExp'.\n  Property 'test' does not exist on type 'string'."
+    },
+    "d6c7de812d5d67f885486435be0382cf7958b06b": {
+      "file": "scripts/validador.js",
+      "code": "TS2322",
+      "count": 1,
+      "message": "Type '{ tipo: any; seccion: any; item: any; hijos: never[]; orden: number; }' is not assignable to type 'null'."
+    },
+    "27109a568e1cfb509f85c1732ef130eeebdf87b2": {
+      "file": "scripts/validador.js",
+      "code": "TS2339",
+      "count": 1,
+      "message": "Property 'hijos' does not exist on type 'never'."
+    },
+    "75936748969f9b6c89eaafcf27d78f5181af7069": {
+      "file": "scripts/validador.js",
+      "code": "TS2339",
+      "count": 4,
+      "message": "Property 'test' does not exist on type 'string | boolean | RegExp'.\n  Property 'test' does not exist on type 'string'."
+    },
+    "1482e7b258f0251665c8b92e5c903795aa2463e6": {
+      "file": "scripts/validador.js",
+      "code": "TS2741",
+      "count": 1,
+      "message": "Property 'entrada' is missing in type '{ fuente: string; numeros: Set<any>; titular: true; }' but required in type '{ entrada: any; fuente: any; numeros: any; perfil?: boolean | undefined; titular?: boolean | undefined; }'."
+    },
+    "bd21b6207e2e732fd86f2831275f5b9c0ddecb78": {
+      "file": "scripts/validador.js",
+      "code": "TS2741",
+      "count": 1,
+      "message": "Property 'entrada' is missing in type '{ fuente: string; numeros: Set<any>; perfil: true; }' but required in type '{ entrada: any; fuente: any; numeros: any; perfil?: boolean | undefined; titular?: boolean | undefined; }'."
+    }
+  }
+}

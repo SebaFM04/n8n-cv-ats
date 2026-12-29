@@ -8,5 +8,16 @@
 # La demo y las imágenes son para GitHub, no para el zip
 demo export-ignore
 docs export-ignore
+# Las herramientas de "npm run check" son para quien cambia el código
+/.git-blame-ignore-revs export-ignore
+/.prettierignore export-ignore
+/.prettierrc.json export-ignore
+/.tsc-baseline.json export-ignore
+/eslint-suppressions.json export-ignore
+/eslint.config.js export-ignore
+/mypy-baseline.txt export-ignore
+/pyproject.toml export-ignore
+/requirements-dev.txt export-ignore
+/tsconfig.json export-ignore
 # El Claude falso de Linux tiene que quedar con LF
 pruebas/claude_falso/claude text eol=lf
