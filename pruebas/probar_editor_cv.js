@@ -181,5 +181,43 @@ chequear(
   ModeloCv.problemas(sinEmpresa, T).some(p => /sin empresa/.test(p)),
 );
 
-console.log(fallas ? `${fallas} prueba(s) fallaron.` : 'Todo OK.');
-process.exit(fallas ? 1 : 0);
+// 5) Guardar tarda: lo que se escribe mientras tanto no está guardado
+async function guardarMientrasEscribe() {
+  const editor = fs.readFileSync(path.join(raiz, 'web', 'editor.js'), 'utf8').replace(/\r\n/g, '\n');
+  const de = re => /** @type {RegExpMatchArray} */ (editor.match(re))[0];
+  const ed = { modelo: ModeloCv.mdAModelo(base), guardado: base, cargado: true, ocupado: false, version: null };
+  const alMandar = 'Primer cambio';
+  ed.modelo.titular = alMandar;
+  let mandado = '';
+  const elemento = { hidden: false, textContent: '', innerHTML: '' };
+  const { guardarCv, hayCambios, mdActual } = new Function(
+    ...['ModeloCv', 'T', 'TH', 'ed', 'fetch', '$', 'salida', 'api', 'mostrarError', 'actualizarEstadoEditor'],
+    `${de(/^const mdActual = .*$/m)}\n${de(/^const hayCambios = .*$/m)}\n${de(/^async function guardarCv[\s\S]*?^}$/m)}
+    return { guardarCv, hayCambios, mdActual };`,
+  )(
+    ModeloCv,
+    T,
+    T.html,
+    ed,
+    async (_, { body }) => {
+      mandado = body.get('md');
+      ed.modelo.titular = 'Lo que escribí mientras guardaba';
+      return { json: async () => ({ ok: true, respaldo: '' }) };
+    },
+    () => elemento,
+    () => ({ querySelector: () => elemento }),
+    ruta => ruta,
+    motivo => chequear('guardar no da error', false, motivo),
+    () => {},
+  );
+  await guardarCv(false);
+  chequear('guardar: manda lo que había al tocar el botón', mandado.includes(alMandar));
+  chequear('guardar: lo que se escribe mientras tanto figura sin guardar', hayCambios());
+  await guardarCv(false);
+  chequear('guardar otra vez: ahora sí queda todo guardado', !hayCambios() && ed.guardado === mdActual());
+}
+
+guardarMientrasEscribe().then(() => {
+  console.log(fallas ? `${fallas} prueba(s) fallaron.` : 'Todo OK.');
+  process.exit(fallas ? 1 : 0);
+});

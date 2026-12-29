@@ -295,12 +295,13 @@ async function guardarCv(conPdf) {
   try {
     if (hayCambios() || !ed.guardado) {
       $('editor-estado').textContent = T('comun.guardando');
+      const md = mdActual(); // mientras guarda se puede seguir escribiendo: eso queda sin guardar
       const datos = new FormData();
-      datos.append('md', mdActual());
+      datos.append('md', md);
       const r = await fetch(api('maestro'), { method: 'POST', body: datos });
       const j = await r.json().catch(() => ({ ok: false, message: T('error.http', { n: r.status }) }));
       if (!j.ok) throw new Error(j.message);
-      ed.guardado = mdActual();
+      ed.guardado = md;
       $('editor-aviso').innerHTML = `<div class="bien">${j.respaldo ? TH('editor.guardado_respaldo', { archivo: j.respaldo }) : TH('editor.guardado')}</div>`;
     }
     if (conPdf) {
