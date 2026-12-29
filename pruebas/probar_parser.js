@@ -3,7 +3,7 @@
 // Uso: node pruebas/probar_parser.js
 const { mdACv } = require('../scripts/md_parser.js');
 const { aMarkdown } = require('../scripts/cv_a_texto.js');
-const { iguales, fin } = require('./comprobar.js');
+const { iguales, bug, fin } = require('./comprobar.js');
 
 const CABECERA = '# Ana Prueba\n\nDesarrolladora\n\nana@example.com\n\n';
 const secciones = cuerpo => /** @type {any[]} */ (mdACv(CABECERA + cuerpo).cv.sections);
@@ -120,6 +120,47 @@ iguales('estudio: "título en trámite" es parte del título', estudio('- **UAI*
 iguales('estudio: sin barras es una viñeta', estudio('- Curso suelto'), [['b', 'Curso suelto']]);
 iguales('"FORMACIÓN ACADÉMICA" también es de estudios', items('FORMACIÓN ACADÉMICA', '- **UAI** | Analista | *2020*'), [
   ['edu', 'Analista', 'UAI', '2020'],
+]);
+
+// ---------- Ida y vuelta: leer, escribir en Markdown y volver a leer, que es lo que pasa con "Corregir este CV". Un nombre con un año no
+// puede cambiar de lugar
+const dosVeces = (titulo, linea) => {
+  const cv = mdACv(`${CABECERA}## ${titulo}\n\n${linea}`).cv;
+  return [cv, mdACv(aMarkdown(cv)).cv].map(x => /** @type {any[]} */ (x.sections)[0][1][0]);
+};
+const vuelveIgual = (titulo, linea, queda) => iguales(`ida y vuelta: "${linea}"`, dosVeces(titulo, linea), [queda, queda]);
+vuelveIgual('PROYECTOS', '**App** | *Académico* | C#', ['proj', 'App | C#', 'Académico']);
+vuelveIgual('PROYECTOS', '**App** | C# | Marzo 2024', ['proj', 'App | C#', '03/2024']);
+vuelveIgual('PROYECTOS', '**App** | Angular 2023', ['proj', 'App', 'Angular 2023']);
+vuelveIgual('PROYECTOS', '**TP Final 2025** | *2024*', ['proj', 'TP Final 2025', '2024']);
+vuelveIgual('PROYECTOS', '### 2024 | App', ['proj', 'App', '2024']);
+vuelveIgual('EXPERIENCIA', '**Acme** | Pasante 2024', ['job', 'Pasante 2024', 'Acme', '']);
+vuelveIgual('EXPERIENCIA', '**Estudio 2000** | Dev | *2024*', ['job', 'Dev', 'Estudio 2000', '2024']);
+vuelveIgual('EXPERIENCIA', '**Estudio 2000**', ['job', 'Estudio 2000', '', '']);
+vuelveIgual('EDUCACIÓN', '- **Instituto 2000** | Plan 2015 | *2020*', ['edu', 'Plan 2015', 'Instituto 2000', '2020']);
+bug('proyecto: un nombre que termina en un año pasa al contexto', dosVeces('PROYECTOS', '**TP Final 2025**'), [
+  ['proj', 'TP Final 2025', ''],
+  ['proj', '', 'TP Final 2025'],
+]);
+bug('proyecto: y la tecnología queda como nombre', dosVeces('PROYECTOS', '**TP Final 2025** | *Académico* | C#'), [
+  ['proj', 'TP Final 2025 | C#', 'Académico'],
+  ['proj', 'C#', 'Académico | TP Final 2025'],
+]);
+bug('proyecto: con ### ya se pierde en la primera lectura', dosVeces('PROYECTOS', '### TP Final 2025'), [
+  ['proj', '', 'TP Final 2025'],
+  ['proj', '', 'TP Final 2025'],
+]);
+bug('proyecto: lo mismo si el nombre empieza con un número', dosVeces('PROYECTOS', '**2048 Game** | C#'), [
+  ['proj', '2048 Game | C#', ''],
+  ['proj', 'C#', '2048 Game'],
+]);
+bug('trabajo: con dos fechas, el puesto vuelve con un asterisco', dosVeces('EXPERIENCIA', '**Acme** | 2024 Intern | *2023*'), [
+  ['job', 'Acme', '', '2024 Intern | 2023'],
+  ['job', 'Acme | *2024 Intern', '', '2023*'],
+]);
+bug('estudio: con dos fechas, el título vuelve con un asterisco', dosVeces('EDUCACIÓN', '- **UAI** | *Analista 2015* | 2020'), [
+  ['edu', 'UAI', '', 'Analista 2015 | 2020'],
+  ['edu', 'UAI | *Analista 2015', '', '2020*'],
 ]);
 
 // ---------- Habilidades y texto

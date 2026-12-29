@@ -161,5 +161,26 @@ for (const e of [
   );
 }
 
+for (const e of [
+  '**App** | *Académico* | C#',
+  '**App** | C# | Marzo 2024',
+  '**App** | Angular 2023',
+  '**TP Final 2025** | *Académico* | C#',
+  '### TP Final 2025 | *2024*',
+  '### TP Final 2025 | C#',
+  '### 2048 Game | C#',
+  '### 2024 | App',
+]) {
+  const md = `# Ana\n\nDev\n\n## PROYECTOS\n\n${e}\n`;
+  const [, principal, contexto] = mdACv(md).cv.sections[0][1][0];
+  const it = ModeloCv.mdAModelo(md).secciones[0].items[0];
+  const editor = [[it.nombre, it.tecnologias].filter(Boolean).join(' | '), it.contexto];
+  ver(
+    `proyecto "${e}"`,
+    JSON.stringify([principal, contexto.replace('03/2024', 'Marzo 2024')]) === JSON.stringify(editor),
+    `${principal}, ${contexto} / ${editor}`,
+  );
+}
+
 console.log(fallas ? `${fallas} falla(s)` : 'Todo OK');
 process.exit(fallas ? 1 : 0);
