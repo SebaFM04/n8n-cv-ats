@@ -627,63 +627,14 @@ const { validarCv, terminosAjenos } = (() => {
     return { revisar, respaldo, sospechosos };
   }
 
-  // cv: el que devolvió la IA. cvBase y fuenteTexto: el CV fuente. noTengo: lista del bloque NO_TENGO.
-  // T: textos en el idioma de la página (scripts/textos.js).
-  // oferta: puesto y empresa del aviso, para distinguir "lo sacó del aviso" de "lo inventó".
-  // avisoConOrdenes: el aviso traía frases para una IA (texto_oferta.js). Lo dudoso pasa a ser rojo.
-  // Devuelve { cv, alertas, corregidos, sacados, omitidos, sospechosos, rojas, amarillas, cambios, mismoIdioma }
-  function validarCv({
-    cv,
-    cvBase,
-    fuenteTexto,
-    oferta = '',
-    noTengo = [],
-    lang = 'es',
-    langFuente = 'es',
-    modo = 'adaptar',
-    avisoConOrdenes = false,
-    terminosEn,
-    textoDeCv,
-    T,
-  }) {
-    const mismoIdioma = lang === langFuente;
-    const nuevo = conForma(cv);
-    const F = partes(cvBase);
-    let N = partes(nuevo);
-    const { pares, faltan } = emparejar(F.entradas, N.entradas, mismoIdioma, terminosEn);
+  // Una sola alerta por entrada, con todos los motivos y el texto fuente
+  const alerta = (donde, texto, fuente, motivos) =>
+    motivos.length ? [{ nivel: motivos.some(m => m.nivel === 'rojo') ? 'rojo' : 'amarillo', donde, texto, fuente, motivos }] : [];
+
+  // Alertas de cada trabajo, proyecto o estudio, contra la entrada de la que salió
+  function alertasDeEntradas({ pares, mismoIdioma, langFuente, modo, revisor, T }) {
+    const { revisar, respaldo } = revisor;
     const alertas = [];
-    const omitidos = [];
-
-    const sacados = sacarInventadas({ nuevo, entradas: N.entradas, pares, T });
-    N = { entradas: N.entradas.filter(e => pares.has(e)), sueltos: N.sueltos };
-
-    // 2) Entradas del CV fuente que no quedaron
-    for (const f of faltan) {
-      const nivel = f.tipo === 'proj' && modo === 'adaptar' ? 'amarillo' : 'rojo';
-      omitidos.push({ nivel, tipo: T(`entrada.${f.tipo}`), texto: rotulo(f) });
-    }
-
-    const corregidos = reponerDatos({ pares, mismoIdioma, lang, T });
-
-    const suCv = leerFuente({ cvBase, fuenteTexto, langFuente, terminosEn });
-    const { revisar, respaldo, sospechosos } = crearRevisor({
-      F,
-      fuente: suCv,
-      oferta,
-      noTengo,
-      lang,
-      langFuente,
-      mismoIdioma,
-      avisoConOrdenes,
-      terminosEn,
-      T,
-    });
-    // Una sola alerta por entrada, con todos los motivos y el texto fuente
-    const sumarAlerta = (donde, texto, fuente, motivos) => {
-      if (motivos.length)
-        alertas.push({ nivel: motivos.some(m => m.nivel === 'rojo') ? 'rojo' : 'amarillo', donde, texto, fuente, motivos });
-    };
-
     for (const [e, f] of pares) {
       const texto = textoEntrada(e);
       const fuente = textoEntrada(f);
@@ -714,9 +665,16 @@ const { validarCv, terminosAjenos } = (() => {
           tipo: 'vinetas',
           texto: T('control.vinetas', { tuyas: f.hijos.length, quedaron: e.hijos.length }),
         });
-      sumarAlerta(`${T(`entrada.${e.tipo}`)}: ${rotulo(e)}`, texto, fuente, motivos);
+      alertas.push(...alerta(`${T(`entrada.${e.tipo}`)}: ${rotulo(e)}`, texto, fuente, motivos));
     }
+    return alertas;
+  }
 
+  // Alertas de lo que no es una entrada: titular, perfil, habilidades, cursos y secciones de más
+  function alertasDeSueltos({ nuevo, cvBase, F, N, suCv, mismoIdioma, avisoConOrdenes, revisor, T }) {
+    const { revisar, respaldo } = revisor;
+    const alertas = [];
+    const sumarAlerta = (...a) => alertas.push(...alerta(...a));
     if (nuevo.headline)
       sumarAlerta(
         T('editor.titular'),
@@ -754,11 +712,67 @@ const { validarCv, terminosAjenos } = (() => {
           texto: T('control.secciones_mas', { tuyas: cvBase.sections.length, quedaron: nuevo.sections.length }),
         },
       ]);
-    if (modo === 'traducir' && cursos < cursosFuente.length)
+    return { alertas, cursos, cursosFuente: cursosFuente.length };
+  }
+
+  // cv: el que devolvió la IA. cvBase y fuenteTexto: el CV fuente. noTengo: lista del bloque NO_TENGO.
+  // T: textos en el idioma de la página (scripts/textos.js).
+  // oferta: puesto y empresa del aviso, para distinguir "lo sacó del aviso" de "lo inventó".
+  // avisoConOrdenes: el aviso traía frases para una IA (texto_oferta.js). Lo dudoso pasa a ser rojo.
+  // Devuelve { cv, alertas, corregidos, sacados, omitidos, sospechosos, rojas, amarillas, cambios, mismoIdioma }
+  function validarCv({
+    cv,
+    cvBase,
+    fuenteTexto,
+    oferta = '',
+    noTengo = [],
+    lang = 'es',
+    langFuente = 'es',
+    modo = 'adaptar',
+    avisoConOrdenes = false,
+    terminosEn,
+    textoDeCv,
+    T,
+  }) {
+    const mismoIdioma = lang === langFuente;
+    const nuevo = conForma(cv);
+    const F = partes(cvBase);
+    let N = partes(nuevo);
+    const { pares, faltan } = emparejar(F.entradas, N.entradas, mismoIdioma, terminosEn);
+    const omitidos = [];
+
+    const sacados = sacarInventadas({ nuevo, entradas: N.entradas, pares, T });
+    N = { entradas: N.entradas.filter(e => pares.has(e)), sueltos: N.sueltos };
+
+    // 2) Entradas del CV fuente que no quedaron
+    for (const f of faltan) {
+      const nivel = f.tipo === 'proj' && modo === 'adaptar' ? 'amarillo' : 'rojo';
+      omitidos.push({ nivel, tipo: T(`entrada.${f.tipo}`), texto: rotulo(f) });
+    }
+
+    const corregidos = reponerDatos({ pares, mismoIdioma, lang, T });
+
+    const suCv = leerFuente({ cvBase, fuenteTexto, langFuente, terminosEn });
+    const revisor = crearRevisor({
+      F,
+      fuente: suCv,
+      oferta,
+      noTengo,
+      lang,
+      langFuente,
+      mismoIdioma,
+      avisoConOrdenes,
+      terminosEn,
+      T,
+    });
+    const alertas = alertasDeEntradas({ pares, mismoIdioma, langFuente, modo, revisor, T });
+    const sueltos = alertasDeSueltos({ nuevo, cvBase, F, N, suCv, mismoIdioma, avisoConOrdenes, revisor, T });
+    alertas.push(...sueltos.alertas);
+    if (modo === 'traducir' && sueltos.cursos < sueltos.cursosFuente)
       omitidos.push({
         nivel: 'rojo',
         tipo: T('entrada.cursos'),
-        texto: T('control.cursos', { tuyos: cursosFuente.length, quedaron: cursos }),
+        texto: T('control.cursos', { tuyos: sueltos.cursosFuente, quedaron: sueltos.cursos }),
       });
 
     // 5) Palabras clave (van a los metadatos del PDF y el DOCX): solo las que están en tu CV y en este
@@ -833,7 +847,7 @@ const { validarCv, terminosAjenos } = (() => {
       corregidos,
       sacados,
       omitidos,
-      sospechosos,
+      sospechosos: revisor.sospechosos,
       rojas: cuantas('rojo'),
       amarillas: cuantas('amarillo'),
       cambios,
