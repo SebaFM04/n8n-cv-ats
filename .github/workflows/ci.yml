@@ -123,11 +123,38 @@ jobs:
         working-directory: pruebas/navegadores
         run: node ${{ matrix.navegador == 'firefox' && 'actualizar_firefox.js' || 'actualizar_chromium.js chrome' }}
 
-  # Las demás pruebas imitan a n8n. Esta lo instala, le carga el flow y le hace los pedidos de la página
+  # n8n son unos 2.200 paquetes: instalarlo en la máquina de Windows tarda más de media hora, y en Linux muy poco.
+  # Se bajan los de Windows (--os, --cpu) sin correr sus scripts, como hace instalar.ps1
+  n8n-paquetes:
+    name: Bajar n8n
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Bajar la misma versión que instalar.ps1
+        run: |
+          paquete="$(grep -oE 'n8n@[0-9.]+' instalar.ps1 | head -1)"
+          npm install -g "$paquete" --prefix "$PWD/n8n" --os=win32 --cpu=x64 --ignore-scripts --no-audit --no-fund --loglevel=error
+          # Los accesos de .bin son distintos en cada sistema: se rehacen en Windows
+          tar -C n8n/lib --exclude=.bin -czf n8n.tar.gz node_modules
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: n8n
+          path: n8n.tar.gz
+          retention-days: 1
+
+  # Las demás pruebas imitan a n8n. Esta le carga el flow a uno de verdad y le hace los pedidos de la página
   n8n:
     name: n8n de verdad
+    needs: n8n-paquetes
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     defaults:
       run:
         shell: bash
@@ -147,44 +174,31 @@ jobs:
           npm ci --omit=dev
           python -m pip install --quiet -r requirements.txt
 
-      # n8n son unos 2.200 paquetes y en Windows tarda muchos minutos: va en el disco D:, que es más rápido, y queda guardado
-      # para las corridas siguientes. Se instala de nuevo si cambia instalar.ps1, que es de donde salen la versión y la forma
-      - name: Carpeta de n8n
+      - uses: actions/download-artifact@v8
+        with:
+          name: n8n
+          path: paquetes
+
+      - name: Descomprimir n8n
         run: |
+          mkdir -p /d/n8n-global
+          /c/Windows/System32/tar.exe -xzf paquetes/n8n.tar.gz -C 'D:\n8n-global'
           npm config set prefix 'D:\n8n-global'
-          npm config set cache 'D:\npm-cache'
           echo 'D:\n8n-global' >> "$GITHUB_PATH"
 
-      - name: Buscar n8n ya instalado
-        id: guardado
-        uses: actions/cache/restore@v6
-        with:
-          path: D:\n8n-global
-          key: n8n-${{ runner.os }}-node24-${{ hashFiles('instalar.ps1') }}
-
-      # Como instalar.ps1: sin los scripts de los paquetes, y después solo los módulos que hacen falta, con su misma función
-      - name: Instalar n8n como lo hace instalar.ps1
-        if: steps.guardado.outputs.cache-hit != 'true'
+      # Con la misma función que usa instalar.ps1
+      - name: Preparar los módulos nativos
         shell: powershell
-        timeout-minutes: 10
         run: |
+          npm.cmd rebuild -g --ignore-scripts
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           . .\scripts\textos.ps1
           $codigo = [Management.Automation.Language.Parser]::ParseFile("$PWD\instalar.ps1", [ref]$null, [ref]$null)
           $funcion = $codigo.Find({ $args[0] -is [Management.Automation.Language.FunctionDefinitionAst] -and $args[0].Name -eq 'Instalar-Nativos' }, $true)
           . ([scriptblock]::Create($funcion.Extent.Text))
-          $paquete = [regex]::Match($codigo.Extent.Text, 'n8n@[0-9.]+').Value
-          npm.cmd install -g $paquete --ignore-scripts --no-audit --no-fund --loglevel=http # sin esto no se ve si avanza
-          if ($LASTEXITCODE -ne 0) { exit 1 }
           Instalar-Nativos (Join-Path (npm.cmd root -g).Trim() 'n8n')
           n8n.cmd --version
           exit $LASTEXITCODE
-
-      - name: Guardar n8n para la próxima
-        if: steps.guardado.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: D:\n8n-global
-          key: ${{ steps.guardado.outputs.cache-primary-key }}
 
       - name: Recorrido completo
         run: node pruebas/n8n_real.js
