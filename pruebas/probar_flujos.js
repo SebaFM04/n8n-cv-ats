@@ -5,30 +5,13 @@
 // Uso: node pruebas/probar_flujos.js
 const fs = require('fs');
 const http = require('http');
-const { crearProyecto, JUANA, ANA, WINDOWS } = require('./correr_flujo.js');
+const { crearProyecto, textoFijo, comoReferencia, OFERTA, URL_OFERTA, JUANA, ANA, WINDOWS } = require('./correr_flujo.js');
 const { ver, iguales, referencia, fin } = require('./comprobar.js');
 const { mdACv } = require('../scripts/md_parser.js');
 const { LEGITIMOS, aplicar } = require('./trampas.js');
 
-const OFERTA = `<html lang="es"><head><title>Desarrollador/a Backend .NET Jr. - Empresa Inventada</title>
-<script type="application/ld+json">${JSON.stringify({
-  '@context': 'https://schema.org',
-  '@type': 'JobPosting',
-  title: 'Desarrollador/a Backend .NET Jr.',
-  employmentType: 'FULL_TIME',
-  hiringOrganization: { '@type': 'Organization', name: 'Empresa Inventada S.A.' },
-  jobLocation: { '@type': 'Place', address: { addressLocality: 'Buenos Aires', addressCountry: 'AR' } },
-  description:
-    '<p>Hacemos software de turnos para clínicas. Buscamos una persona con ganas de crecer en backend, que ya haya trabajado en un equipo de desarrollo.</p>' +
-    '<ul><li>Desarrollar y mantener APIs REST con C# y ASP.NET Core.</li><li>Escribir consultas y procedimientos almacenados en SQL Server.</li>' +
-    '<li>Escribir pruebas unitarias y participar en las revisiones de código.</li><li>Trabajar con Scrum en un equipo de seis personas.</li></ul>' +
-    '<p>Pedimos C#, .NET, SQL Server, Git e inglés intermedio. Suma si conocés Docker, Azure, Angular o CI/CD con GitHub Actions.</p>' +
-    '<p>Modalidad híbrida en Buenos Aires, de lunes a viernes. Ofrecemos capacitación, cobertura médica y un plan de carrera para quien recién empieza.</p>' +
-    '<p>El proceso tiene una charla con el equipo, un ejercicio corto y una entrevista final. Contestamos todas las postulaciones.</p>',
-})}</script></head><body><h1>Desarrollador/a Backend .NET Jr.</h1><a href="https://jobs.lever.co/inventada/1/apply">Postularme</a></body></html>`;
 const AVISO =
   'Backend Developer Jr.\nBuscamos una persona con C#, .NET y SQL Server para sumarse a nuestro equipo. Requisitos: experiencia con APIs REST y Git. Valoramos Docker.';
-const URL_OFERTA = 'https://jobs.lever.co/inventada/1';
 
 const p = crearProyecto();
 const recorridos = new Set();
@@ -40,19 +23,9 @@ const pedir = async (proyecto, ...x) => {
 const procesar = (campos, opciones = {}, proyecto = p) => pedir(proyecto, 'POST', 'cv/procesar', { campos, ...opciones });
 const falla = r => [r.estado, r.json.ok, r.json.paso, r.json.message];
 
-// Lo que cambia en cada corrida: la carpeta temporal, la fecha y la hora
-const fijo = x => {
-  const texto = typeof x === 'string' ? x : JSON.stringify(x, null, 2) + '\n';
-  const barras = p.dir.replace(/\//g, '\\');
-  return [barras.replace(/\\/g, '\\\\'), barras, p.dir.replace(/\\/g, '/')]
-    .reduce((t, dir) => t.split(dir).join('<PROYECTO>'), texto)
-    .replace(/\d{4}-\d{2}-\d{2}([_ ])\d{6}/g, '<FECHA>$1<HORA>')
-    .replace(/\d{4}-\d{2}-\d{2}/g, '<FECHA>');
-};
+const fijo = x => textoFijo(p.dir, x);
 const carpetaDe = r => `salidas/${r.json.carpeta}`;
 const archivosDe = r => fs.readdirSync(p.ruta(carpetaDe(r))).sort();
-// md e informe ya se comparan aparte, como archivos
-const comoReferencia = respuesta => ({ ...respuesta, md: undefined, informe: undefined });
 const guardarReferencias = (flujo, r, archivos) => {
   referencia(`${flujo}/respuesta.json`, fijo(comoReferencia(r.json)));
   for (const a of archivos) referencia(`${flujo}/${a}`, fijo(p.leer(carpetaDe(r), a)));

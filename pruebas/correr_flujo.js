@@ -22,7 +22,39 @@ const JUANA = fs.readFileSync(path.join(RAIZ, 'cv_ejemplo.md'), 'utf8').replace(
 // El programa frena si el CV maestro es el de Juana tal cual viene
 const ANA = JUANA.replace('JUANA EJEMPLO PÉREZ', 'ANA PRUEBA');
 
-function crearProyecto({ maestro = ANA } = {}) {
+// La oferta de los flujos de punta a punta
+const OFERTA = `<html lang="es"><head><title>Desarrollador/a Backend .NET Jr. - Empresa Inventada</title>
+<script type="application/ld+json">${JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'JobPosting',
+  title: 'Desarrollador/a Backend .NET Jr.',
+  employmentType: 'FULL_TIME',
+  hiringOrganization: { '@type': 'Organization', name: 'Empresa Inventada S.A.' },
+  jobLocation: { '@type': 'Place', address: { addressLocality: 'Buenos Aires', addressCountry: 'AR' } },
+  description:
+    '<p>Hacemos software de turnos para clínicas. Buscamos una persona con ganas de crecer en backend, que ya haya trabajado en un equipo de desarrollo.</p>' +
+    '<ul><li>Desarrollar y mantener APIs REST con C# y ASP.NET Core.</li><li>Escribir consultas y procedimientos almacenados en SQL Server.</li>' +
+    '<li>Escribir pruebas unitarias y participar en las revisiones de código.</li><li>Trabajar con Scrum en un equipo de seis personas.</li></ul>' +
+    '<p>Pedimos C#, .NET, SQL Server, Git e inglés intermedio. Suma si conocés Docker, Azure, Angular o CI/CD con GitHub Actions.</p>' +
+    '<p>Modalidad híbrida en Buenos Aires, de lunes a viernes. Ofrecemos capacitación, cobertura médica y un plan de carrera para quien recién empieza.</p>' +
+    '<p>El proceso tiene una charla con el equipo, un ejercicio corto y una entrevista final. Contestamos todas las postulaciones.</p>',
+})}</script></head><body><h1>Desarrollador/a Backend .NET Jr.</h1><a href="https://jobs.lever.co/inventada/1/apply">Postularme</a></body></html>`;
+const URL_OFERTA = 'https://jobs.lever.co/inventada/1';
+
+// Para comparar con pruebas/esperado: saca lo que cambia en cada corrida, que es la carpeta temporal, la fecha y la hora
+function textoFijo(carpeta, x) {
+  const texto = typeof x === 'string' ? x : JSON.stringify(x, null, 2) + '\n';
+  const barras = carpeta.replace(/\//g, '\\');
+  return [barras.replace(/\\/g, '\\\\'), barras, carpeta.replace(/\\/g, '/')]
+    .reduce((t, dir) => t.split(dir).join('<PROYECTO>'), texto)
+    .replace(/\d{4}-\d{2}-\d{2}([_ ])\d{6}/g, '<FECHA>$1<HORA>')
+    .replace(/\d{4}-\d{2}-\d{2}/g, '<FECHA>');
+}
+// md e informe ya se comparan aparte, como archivos
+const comoReferencia = respuesta => ({ ...respuesta, md: undefined, informe: undefined });
+
+// urlApi: a dónde manda el flow los pedidos a Claude. Solo hace falta con un n8n de verdad (n8n_real.js)
+function crearProyecto({ maestro = ANA, urlApi = '' } = {}) {
   // Con un espacio en el nombre, como puede tener la carpeta de cualquiera
   const dir = path.join(fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'cv flujo '))), 'proyecto');
   fs.mkdirSync(dir);
@@ -38,7 +70,7 @@ function crearProyecto({ maestro = ANA } = {}) {
   fs.symlinkSync(path.join(RAIZ, 'node_modules'), modulos, 'junction');
 
   const archivoFlow = path.join(dir, 'workflow_cv_ats.json');
-  execFileSync(python(), [path.join(dir, 'fuente_workflow', 'assemble.py'), archivoFlow], { stdio: 'pipe' });
+  execFileSync(python(), [path.join(dir, 'fuente_workflow', 'assemble.py'), archivoFlow, ...(urlApi ? [urlApi] : [])], { stdio: 'pipe' });
   const flow = JSON.parse(fs.readFileSync(archivoFlow, 'utf8'));
   const clave = fs.readFileSync(path.join(dir, 'token_local.txt'), 'utf8').trim();
 
@@ -224,4 +256,4 @@ async function pedir({ dir, flow, clave }, metodo, camino, opciones = {}) {
   return { .../** @type {any} */ (respuesta), recorrido };
 }
 
-module.exports = { crearProyecto, python, JUANA, ANA, RAIZ, WINDOWS };
+module.exports = { crearProyecto, textoFijo, comoReferencia, OFERTA, URL_OFERTA, python, JUANA, ANA, RAIZ, WINDOWS };
