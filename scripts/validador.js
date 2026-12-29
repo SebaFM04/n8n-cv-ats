@@ -715,6 +715,75 @@ const { validarCv, terminosAjenos } = (() => {
     return { alertas, cursos, cursosFuente: cursosFuente.length };
   }
 
+  // 5) Palabras clave (van a los metadatos del PDF y el DOCX): solo las que están en tu CV y en este
+  function palabrasClave({ keywords, nuevo, suCv, terminosEn, textoDeCv }) {
+    const textoFinal = textoDeCv(nuevo);
+    const finalNorm = norm(textoFinal);
+    const claves = String(keywords || '')
+      .split(/[,;]/)
+      .map(x => x.trim())
+      .filter(
+        k =>
+          k &&
+          tienePalabra(finalNorm, k) &&
+          (tienePalabra(suCv.norm, k) || terminosEn(k).some(t => suCv.terminos.has(t.nombre))) &&
+          !terminosEn(k).some(t => !suCv.terminos.has(t.nombre)),
+      );
+    for (const t of terminosEn(textoFinal)) if (suCv.terminos.has(t.nombre)) claves.push(t.forma);
+    return claves.filter((k, i) => claves.findIndex(x => norm(x) === norm(k)) === i).join(', ');
+  }
+
+  // 6) Qué cambió, línea por línea: cada una con la más parecida de tu CV
+  function queCambio({ nuevo, cvBase, F, N, pares, mismoIdioma, textoDeCv, T }) {
+    const cambios = [];
+    // Todas las palabras cuentan, también las cortas: "Go" agregado es un cambio. No cuentan mayúsculas ni signos
+    const enteras = s => (norm(s).match(/[a-z0-9#+]+/g) || []).join(' ');
+    const igualA = (a, b) => enteras(a) === enteras(b);
+    const comparar = (donde, nuevas, fuentes) => {
+      const libres = new Set(fuentes);
+      nuevas.forEach((x, k) => {
+        const texto = textoItem(x);
+        const mejor = mismoIdioma
+          ? [...libres].map(y => [igualA(textoItem(y), texto) ? 2 : parecido(textoItem(y), texto), y]).sort((a, b) => b[0] - a[0])[0]
+          : fuentes[k] && [1, fuentes[k]];
+        const par = mejor && (mejor[0] >= 0.35 || x[0] === 'titular') ? mejor[1] : null; // titular hay uno solo
+        if (par) libres.delete(par);
+        const estado = !par ? 'nueva' : igualA(textoItem(par), texto) ? 'igual' : 'reescrita';
+        cambios.push({ donde, estado, tipo: x[0], adaptado: texto, fuente: par ? textoItem(par) : '' });
+      });
+      return [...libres];
+    };
+    // Lo que no tiene pareja puede haber quedado adentro de otra línea: tiene que estar casi entero en una sola, y no en el nombre de
+    // un trabajo o de un proyecto. Las habilidades se reparten
+    // entre varias categorías, así que esas se buscan en todo el CV
+    const quedo = raices(textoDeCv(nuevo));
+    const lineasNuevas = nuevo.sections.flatMap(([, its]) =>
+      its.filter(x => ['b', 'p', 'kv'].includes(x[0])).map(x => raices(textoItem(x))),
+    );
+    const falta = (donde, restos) => {
+      if (mismoIdioma)
+        for (const x of restos) {
+          const r = [...raices(textoItem(x))];
+          const estaEn = linea => r.filter(w => linea.has(w)).length / r.length >= 0.6;
+          if (r.length && !(x[0] === 'kv' ? [quedo] : lineasNuevas).some(estaEn))
+            cambios.push({ donde, estado: 'omitida', tipo: x[0], adaptado: '', fuente: textoItem(x) });
+        }
+    };
+    if (nuevo.headline) comparar(T('editor.titular'), [['titular', nuevo.headline]], [['p', cvBase.headline || '']]);
+    for (const [e, f] of pares) falta(rotulo(e), comparar(rotulo(e), e.hijos, f.hijos));
+    // Las habilidades se reagrupan seguido: lo suelto se compara contra todo lo suelto del mismo tipo
+    for (const t of ['p', 'kv', 'b']) {
+      const fuentes = F.sueltos.filter(x => x.item[0] === t).map(x => x.item);
+      let restos = fuentes;
+      for (const [titulo] of nuevo.sections) {
+        const suyas = N.sueltos.filter(x => x.seccion === titulo && x.item[0] === t).map(x => x.item);
+        if (suyas.length) restos = comparar(titulo, suyas, restos);
+      }
+      falta(T(`suelto.${t}`), restos);
+    }
+    return cambios;
+  }
+
   // cv: el que devolvió la IA. cvBase y fuenteTexto: el CV fuente. noTengo: lista del bloque NO_TENGO.
   // T: textos en el idioma de la página (scripts/textos.js).
   // oferta: puesto y empresa del aviso, para distinguir "lo sacó del aviso" de "lo inventó".
@@ -775,69 +844,8 @@ const { validarCv, terminosAjenos } = (() => {
         texto: T('control.cursos', { tuyos: sueltos.cursosFuente, quedaron: sueltos.cursos }),
       });
 
-    // 5) Palabras clave (van a los metadatos del PDF y el DOCX): solo las que están en tu CV y en este
-    const textoFinal = textoDeCv(nuevo);
-    const finalNorm = norm(textoFinal);
-    const claves = String(cv.keywords || '')
-      .split(/[,;]/)
-      .map(x => x.trim())
-      .filter(
-        k =>
-          k &&
-          tienePalabra(finalNorm, k) &&
-          (tienePalabra(suCv.norm, k) || terminosEn(k).some(t => suCv.terminos.has(t.nombre))) &&
-          !terminosEn(k).some(t => !suCv.terminos.has(t.nombre)),
-      );
-    for (const t of terminosEn(textoFinal)) if (suCv.terminos.has(t.nombre)) claves.push(t.forma);
-    nuevo.keywords = claves.filter((k, i) => claves.findIndex(x => norm(x) === norm(k)) === i).join(', ');
-
-    // 6) Qué cambió, línea por línea: cada una con la más parecida de tu CV
-    const cambios = [];
-    // Todas las palabras cuentan, también las cortas: "Go" agregado es un cambio. No cuentan mayúsculas ni signos
-    const enteras = s => (norm(s).match(/[a-z0-9#+]+/g) || []).join(' ');
-    const igualA = (a, b) => enteras(a) === enteras(b);
-    const comparar = (donde, nuevas, fuentes) => {
-      const libres = new Set(fuentes);
-      nuevas.forEach((x, k) => {
-        const texto = textoItem(x);
-        const mejor = mismoIdioma
-          ? [...libres].map(y => [igualA(textoItem(y), texto) ? 2 : parecido(textoItem(y), texto), y]).sort((a, b) => b[0] - a[0])[0]
-          : fuentes[k] && [1, fuentes[k]];
-        const par = mejor && (mejor[0] >= 0.35 || x[0] === 'titular') ? mejor[1] : null; // titular hay uno solo
-        if (par) libres.delete(par);
-        const estado = !par ? 'nueva' : igualA(textoItem(par), texto) ? 'igual' : 'reescrita';
-        cambios.push({ donde, estado, tipo: x[0], adaptado: texto, fuente: par ? textoItem(par) : '' });
-      });
-      return [...libres];
-    };
-    // Lo que no tiene pareja puede haber quedado adentro de otra línea: tiene que estar casi entero en una sola, y no en el nombre de
-    // un trabajo o de un proyecto. Las habilidades se reparten
-    // entre varias categorías, así que esas se buscan en todo el CV
-    const quedo = raices(textoDeCv(nuevo));
-    const lineasNuevas = nuevo.sections.flatMap(([, its]) =>
-      its.filter(x => ['b', 'p', 'kv'].includes(x[0])).map(x => raices(textoItem(x))),
-    );
-    const falta = (donde, restos) => {
-      if (mismoIdioma)
-        for (const x of restos) {
-          const r = [...raices(textoItem(x))];
-          const estaEn = linea => r.filter(w => linea.has(w)).length / r.length >= 0.6;
-          if (r.length && !(x[0] === 'kv' ? [quedo] : lineasNuevas).some(estaEn))
-            cambios.push({ donde, estado: 'omitida', tipo: x[0], adaptado: '', fuente: textoItem(x) });
-        }
-    };
-    if (nuevo.headline) comparar(T('editor.titular'), [['titular', nuevo.headline]], [['p', cvBase.headline || '']]);
-    for (const [e, f] of pares) falta(rotulo(e), comparar(rotulo(e), e.hijos, f.hijos));
-    // Las habilidades se reagrupan seguido: lo suelto se compara contra todo lo suelto del mismo tipo
-    for (const t of ['p', 'kv', 'b']) {
-      const fuentes = F.sueltos.filter(x => x.item[0] === t).map(x => x.item);
-      let restos = fuentes;
-      for (const [titulo] of nuevo.sections) {
-        const suyas = N.sueltos.filter(x => x.seccion === titulo && x.item[0] === t).map(x => x.item);
-        if (suyas.length) restos = comparar(titulo, suyas, restos);
-      }
-      falta(T(`suelto.${t}`), restos);
-    }
+    nuevo.keywords = palabrasClave({ keywords: cv.keywords, nuevo, suCv, terminosEn, textoDeCv });
+    const cambios = queCambio({ nuevo, cvBase, F, N, pares, mismoIdioma, textoDeCv, T });
 
     alertas.sort((a, b) => (a.nivel === b.nivel ? 0 : a.nivel === 'rojo' ? -1 : 1));
     const cuantas = nivel => alertas.filter(a => a.nivel === nivel).length + omitidos.filter(a => a.nivel === nivel).length;
