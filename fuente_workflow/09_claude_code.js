@@ -9,4 +9,4 @@ try {
   throw new Error(T('error.cc_respuesta', { motivo: String(r.stdout || r.stderr || '').slice(0, 300) }));
 }
 if (!salida.ok) throw new Error(salida.message);
-return [{ json: { content: [{ type: 'text', text: salida.texto }], motor: 'claude_code', costo_usd: salida.costo_usd } }];
+return [{ json: { content: [{ type: 'text', text: salida.texto }], motor: 'claude_code' } }];

@@ -91,7 +91,6 @@ const IDIOMAS = {
   es: {
     nombre: 'Español',
     sufijo: '',
-    asunto: 'Currículum Vitae',
     titulos: [
       'PERFIL PROFESIONAL',
       'HABILIDADES TÉCNICAS',
@@ -108,7 +107,6 @@ const IDIOMAS = {
   en: {
     nombre: 'Inglés',
     sufijo: '_EN',
-    asunto: 'Resume',
     titulos: [
       'PROFESSIONAL SUMMARY',
       'TECHNICAL SKILLS',
