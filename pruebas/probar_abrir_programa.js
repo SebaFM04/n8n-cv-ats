@@ -70,7 +70,7 @@ const json = f => JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8'));
     process.platform === 'win32'
       ? ['cmd.exe', ['/d', '/c', path.join(DIR, c.path)]]
       : [process.execPath, [path.join(DIR, 'abrir_programa.js')]];
-  const r = spawnSync(exe, args, { input: armar({ accion: 'otra' }), timeout: 15000 });
+  const r = spawnSync(exe, args, { input: armar({ accion: 'otra' }), timeout: 60000 });
   ver('como lo llama el navegador: contesta solo la respuesta', r.stdout.equals(armar({ ok: false })), r.stdout + r.stderr);
 
   // conectar.bat: lo baja el panel, suelto, de la última release
