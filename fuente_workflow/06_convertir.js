@@ -13,7 +13,9 @@ const regenerar = e.modo === 'regenerar';
 if (regenerar) {
   if (e.idioma !== 'auto') cv.lang = e.idioma;
   // Palabras clave de los metadatos: las que se ven en el CV corregido
-  cv.keywords = terminosEn(textoDeCv(cv)).map(t => t.forma).join(', ');
+  cv.keywords = terminosEn(textoDeCv(cv))
+    .map(t => t.forma)
+    .join(', ');
 }
 const ahora = new Date(Date.now() - 3 * 3600 * 1000).toISOString();
 const sello = ahora.slice(0, 10) + '_' + ahora.slice(11, 19).replace(/:/g, '');
@@ -44,19 +46,33 @@ ${T('informe.conv_pie')}
 `;
 
 const respuesta = {
-  ok: true, modo: e.modo, informe: regenerar ? '' : informe, nombre: cv.name, secciones: cv.sections.map(([t, items]) => ({ titulo: t, elementos: items.length })),
-  carpeta: carpeta.split('/salidas/')[1], carpetaVisible: c.carpetaVisible,
+  ok: true,
+  modo: e.modo,
+  informe: regenerar ? '' : informe,
+  nombre: cv.name,
+  secciones: cv.sections.map(([t, items]) => ({ titulo: t, elementos: items.length })),
+  carpeta: carpeta.split('/salidas/')[1],
+  carpetaVisible: c.carpetaVisible,
   archivos: nombresArchivos(base),
   // La vista previa se pisa con el mismo nombre: así el navegador no muestra la anterior
   ...(regenerar ? { version: Date.now(), md: aMarkdown(cv), base } : {}),
 };
-return [{ json: {
-  respuesta,
-  carpeta, base, comandoMkdir: c.comandoMkdir, comando: c.comando, ats: '-', sospechosos: [],
-  archivos: [
-    { nombre: 'cv.json', contenido: JSON.stringify(cv, null, 1), mime: 'application/json' },
-    // Al corregir queda el informe de la adaptación
-    ...(regenerar ? [] : [{ nombre: 'informe.md', contenido: informe, mime: 'text/markdown' }]),
-    ...archivosTexto(cv, base),
-  ],
-} }];
+return [
+  {
+    json: {
+      respuesta,
+      carpeta,
+      base,
+      comandoMkdir: c.comandoMkdir,
+      comando: c.comando,
+      ats: '-',
+      sospechosos: [],
+      archivos: [
+        { nombre: 'cv.json', contenido: JSON.stringify(cv, null, 1), mime: 'application/json' },
+        // Al corregir queda el informe de la adaptación
+        ...(regenerar ? [] : [{ nombre: 'informe.md', contenido: informe, mime: 'text/markdown' }]),
+        ...archivosTexto(cv, base),
+      ],
+    },
+  },
+];

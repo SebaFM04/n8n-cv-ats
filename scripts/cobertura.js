@@ -57,9 +57,23 @@ const TERMINOS = [
   ['MongoDB', 'Bases de datos', 'mongodb', 'mongo'],
   ['Redis', 'Bases de datos', 'redis'],
   ['SQLite', 'Bases de datos', 'sqlite'],
-  ['Bases de datos relacionales', 'Bases de datos', 'bases de datos relacionales', 'base de datos relacional', 'relational databases', 'relational database'],
+  [
+    'Bases de datos relacionales',
+    'Bases de datos',
+    'bases de datos relacionales',
+    'base de datos relacional',
+    'relational databases',
+    'relational database',
+  ],
   ['NoSQL', 'Bases de datos', 'nosql'],
-  ['Stored procedures', 'Bases de datos', 'stored procedures', 'stored procedure', 'procedimientos almacenados', 'procedimiento almacenado'],
+  [
+    'Stored procedures',
+    'Bases de datos',
+    'stored procedures',
+    'stored procedure',
+    'procedimientos almacenados',
+    'procedimiento almacenado',
+  ],
   ['ORM', 'Bases de datos', 'orm'],
   ['API REST', 'Arquitectura', '=REST', 'restful', 'api rest', 'apis rest', 'rest api', 'rest apis', 'servicios rest'],
   ['APIs', 'Arquitectura', 'api', 'apis'],
@@ -71,10 +85,41 @@ const TERMINOS = [
   ['Clean Architecture', 'Arquitectura', 'clean architecture', 'arquitectura limpia'],
   ['Patrones de diseño', 'Arquitectura', 'patrones de diseno', 'design patterns', 'patron de diseno'],
   ['SOLID', 'Arquitectura', '=SOLID', 'principios solid'],
-  ['POO', 'Arquitectura', 'poo', 'oop', 'programacion orientada a objetos', 'object oriented programming', 'object-oriented programming', 'orientacion a objetos', 'orientada a objetos', 'object oriented'],
+  [
+    'POO',
+    'Arquitectura',
+    'poo',
+    'oop',
+    'programacion orientada a objetos',
+    'object oriented programming',
+    'object-oriented programming',
+    'orientacion a objetos',
+    'orientada a objetos',
+    'object oriented',
+  ],
   ['UML', 'Arquitectura', 'uml'],
-  ['Pruebas unitarias', 'Testing', 'pruebas unitarias', 'prueba unitaria', 'unit test', 'unit tests', 'unit testing', 'tests unitarios', 'test unitarios', 'testing unitario'],
-  ['Pruebas automatizadas', 'Testing', 'pruebas automatizadas', 'automatizacion de pruebas', 'test automation', 'automated testing', 'testing automatizado', 'tests automatizados'],
+  [
+    'Pruebas unitarias',
+    'Testing',
+    'pruebas unitarias',
+    'prueba unitaria',
+    'unit test',
+    'unit tests',
+    'unit testing',
+    'tests unitarios',
+    'test unitarios',
+    'testing unitario',
+  ],
+  [
+    'Pruebas automatizadas',
+    'Testing',
+    'pruebas automatizadas',
+    'automatizacion de pruebas',
+    'test automation',
+    'automated testing',
+    'testing automatizado',
+    'tests automatizados',
+  ],
   ['Pruebas de integración', 'Testing', 'pruebas de integracion', 'integration testing', 'integration tests', 'tests de integracion'],
   ['TDD', 'Testing', 'tdd', 'test driven development', 'desarrollo guiado por pruebas'],
   ['BDD', 'Testing', 'bdd', 'behavior driven development'],
@@ -101,7 +146,18 @@ const TERMINOS = [
   ['Confluence', 'Herramientas', 'confluence'],
   ['Visual Studio', 'Herramientas', 'visual studio'],
   ['VS Code', 'Herramientas', 'vs code', 'vscode', 'visual studio code'],
-  ['CI/CD', 'DevOps', 'ci/cd', 'ci cd', 'integracion continua', 'continuous integration', 'entrega continua', 'continuous delivery', 'despliegue continuo', 'continuous deployment'],
+  [
+    'CI/CD',
+    'DevOps',
+    'ci/cd',
+    'ci cd',
+    'integracion continua',
+    'continuous integration',
+    'entrega continua',
+    'continuous delivery',
+    'despliegue continuo',
+    'continuous deployment',
+  ],
   ['GitHub Actions', 'DevOps', 'github actions'],
   ['Jenkins', 'DevOps', 'jenkins'],
   ['Docker', 'DevOps', 'docker'],
@@ -125,18 +181,48 @@ const TERMINOS = [
   ['GitHub Copilot', 'Herramientas', 'github copilot', 'copilot'],
   ['ERP', 'Herramientas', '=ERP', 'erps'],
   ['Odoo', 'Herramientas', 'odoo'],
-  ['Integraciones', 'Arquitectura', 'integraciones', 'integracion de sistemas', 'integracion con servicios externos', 'integrar sistemas',
-    'system integration', 'systems integration', 'integration with external services'],
+  [
+    'Integraciones',
+    'Arquitectura',
+    'integraciones',
+    'integracion de sistemas',
+    'integracion con servicios externos',
+    'integrar sistemas',
+    'system integration',
+    'systems integration',
+    'integration with external services',
+  ],
   ['Automatización de procesos', 'Metodologías', 'automatizacion de procesos', 'automatizar procesos', 'process automation', '=RPA'],
   ['SAP', 'Herramientas', 'sap', 'abap'],
   ['Salesforce', 'Herramientas', 'salesforce'],
   ['Scrum', 'Metodologías', 'scrum'],
   ['Kanban', 'Metodologías', 'kanban'],
-  ['Metodologías ágiles', 'Metodologías', 'metodologias agiles', 'metodologia agil', 'agile', 'equipo agil', 'equipos agiles',
-    'entorno agil', 'entornos agiles', 'marco agil', 'marcos agiles', 'desarrollo agil', 'enfoque agil'],
+  [
+    'Metodologías ágiles',
+    'Metodologías',
+    'metodologias agiles',
+    'metodologia agil',
+    'agile',
+    'equipo agil',
+    'equipos agiles',
+    'entorno agil',
+    'entornos agiles',
+    'marco agil',
+    'marcos agiles',
+    'desarrollo agil',
+    'enfoque agil',
+  ],
   ['Code review', 'Metodologías', 'code review', 'code reviews', 'revision de codigo', 'revisiones de codigo'],
   ['Documentación técnica', 'Metodologías', 'documentacion tecnica', 'technical documentation'],
-  ['Análisis funcional', 'Metodologías', 'analisis funcional', 'relevamiento de requerimientos', 'levantamiento de requerimientos', 'requirements gathering', 'analisis de requerimientos'],
+  [
+    'Análisis funcional',
+    'Metodologías',
+    'analisis funcional',
+    'relevamiento de requerimientos',
+    'levantamiento de requerimientos',
+    'requirements gathering',
+    'analisis de requerimientos',
+  ],
   ['Inglés', 'Idiomas', 'ingles', 'english'],
   ['Portugués', 'Idiomas', 'portugues', 'portuguese'],
 ];
@@ -148,7 +234,10 @@ function normalizarCob(texto) {
   const mapa = [];
   for (let i = 0; i < orig.length; i++) {
     const n = orig[i].normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-    for (let k = 0; k < n.length; k++) { norm += n[k]; mapa.push(i); }
+    for (let k = 0; k < n.length; k++) {
+      norm += n[k];
+      mapa.push(i);
+    }
   }
   return { orig, norm, mapa };
 }
@@ -176,7 +265,10 @@ function terminosEn(texto) {
   for (const [nombre, categoria, ...formas] of TERMINOS) {
     for (const f of formas) {
       const forma = buscarFormaCob(t, f);
-      if (forma) { out.push({ nombre, categoria, forma }); break; }
+      if (forma) {
+        out.push({ nombre, categoria, forma });
+        break;
+      }
     }
   }
   return out;
@@ -188,7 +280,9 @@ function cobertura({ aviso, fuente, adaptado }) {
   const enFuente = new Map(terminosEn(fuente).map(x => [x.nombre, x.forma]));
   const enAdaptado = adaptado == null ? null : new Map(terminosEn(adaptado).map(x => [x.nombre, x.forma]));
   const terminos = terminosEn(aviso).map(x => ({
-    nombre: x.nombre, categoria: x.categoria, enAviso: x.forma,
+    nombre: x.nombre,
+    categoria: x.categoria,
+    enAviso: x.forma,
     enFuente: enFuente.get(x.nombre) || '',
     enAdaptado: enAdaptado ? enAdaptado.get(x.nombre) || '' : null,
   }));
@@ -203,7 +297,7 @@ function cobertura({ aviso, fuente, adaptado }) {
     quedaron: enAdaptado ? quedaron.length : null,
     faltan: terminos.filter(x => !x.enFuente).map(x => x.nombre),
     perdidos: enAdaptado ? tenes.filter(x => !x.enAdaptado).map(x => x.nombre) : [],
-    porcentaje: base ? Math.round(100 * hechos / base) : null,
+    porcentaje: base ? Math.round((100 * hechos) / base) : null,
   };
 }
 

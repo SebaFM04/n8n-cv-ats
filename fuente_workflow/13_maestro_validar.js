@@ -21,8 +21,19 @@ const sello = ahora.slice(0, 10) + '_' + ahora.slice(11, 19).replace(/:/g, '');
 const respaldo = `historial_cv/cv_maestro_${sello}.md`;
 const win = p => p.replace(/\//g, '\\');
 const p = config.proyecto.replace(/[\\/]+$/, '');
-const comando = config.sistema === 'windows'
-  // Cada if va entre paréntesis: en cmd, "if x a & b" hace que b también dependa del if
-  ? `(if not exist "${win(p)}\\historial_cv" mkdir "${win(p)}\\historial_cv") & (if exist "${win(p)}\\cv_maestro.md" (copy /y "${win(p)}\\cv_maestro.md" "${win(p)}\\${win(respaldo)}" >nul && echo respaldado) else (echo nuevo))`
-  : `mkdir -p "${p}/historial_cv" && if [ -f "${p}/cv_maestro.md" ]; then cp "${p}/cv_maestro.md" "${p}/${respaldo}" && echo respaldado; else echo nuevo; fi`;
-return [{ json: { lang: T.idioma, md: md.endsWith('\n') ? md : md + '\n', comando, respaldo: config.sistema === 'windows' ? win(respaldo) : respaldo, ruta: `${p}/cv_maestro.md` } }];
+const comando =
+  config.sistema === 'windows'
+    ? // Cada if va entre paréntesis: en cmd, "if x a & b" hace que b también dependa del if
+      `(if not exist "${win(p)}\\historial_cv" mkdir "${win(p)}\\historial_cv") & (if exist "${win(p)}\\cv_maestro.md" (copy /y "${win(p)}\\cv_maestro.md" "${win(p)}\\${win(respaldo)}" >nul && echo respaldado) else (echo nuevo))`
+    : `mkdir -p "${p}/historial_cv" && if [ -f "${p}/cv_maestro.md" ]; then cp "${p}/cv_maestro.md" "${p}/${respaldo}" && echo respaldado; else echo nuevo; fi`;
+return [
+  {
+    json: {
+      lang: T.idioma,
+      md: md.endsWith('\n') ? md : md + '\n',
+      comando,
+      respaldo: config.sistema === 'windows' ? win(respaldo) : respaldo,
+      ruta: `${p}/cv_maestro.md`,
+    },
+  },
+];

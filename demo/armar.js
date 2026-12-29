@@ -37,25 +37,36 @@ const controlar = (cv, idioma = 'es', oferta = '') => validarCv({ cv, cvBase, fu
 `;
 
 // Antes de publicar: el ejemplo grabado no tiene nada inventado y las trampas saltan
-vm.runInNewContext(`const Textos = ${modulo('scripts/textos.js')};
+vm.runInNewContext(
+  `const Textos = ${modulo('scripts/textos.js')};
 const T = Textos.crear(${JSON.stringify(catalogos())}, 'es');
 ${motor}
 if (controlar(DATOS.adaptado, 'es', DATOS.aviso).rojas) throw new Error('El ejemplo grabado tiene alertas rojas');
 for (const t of TRAMPAS) {
   const r = controlar(aplicar(t, cvBase), t.idioma);
   if (t.id !== 'keywords' && !(r.rojas + r.amarillas + r.corregidos.length + r.sacados.length)) throw new Error('La demo no detecta: ' + t.id);
-}`, { console });
+}`,
+  { console },
+);
 
 const plantilla = leer('demo/plantilla.html');
 const tarjetas = ['esc', 'lista', 'bloqueCobertura', 'bloqueControl', 'bloqueCambios'].map(funcion).join('\n');
 // Todos los idiomas, con los textos que usa la demo y nada más
-const textos = Object.fromEntries(Object.entries(catalogos()).map(([c, t]) => { const usa = clavesDe(plantilla + motor + tarjetas, Object.keys(t)); return [c, Object.fromEntries(Object.entries(t).filter(([k]) => usa.has(k)))]; }));
+const textos = Object.fromEntries(
+  Object.entries(catalogos()).map(([c, t]) => {
+    const usa = clavesDe(plantilla + motor + tarjetas, Object.keys(t));
+    return [c, Object.fromEntries(Object.entries(t).filter(([k]) => usa.has(k)))];
+  }),
+);
 
 const pagina = plantilla
   .replace('/*ESTILOS*/', () => estilos)
   .replace('/*MOTOR*/', () => motor)
   .replace('/*TARJETAS*/', () => tarjetas)
-  .replace('/*TEXTOS*/', () => `const Textos = ${modulo('scripts/textos.js')};\nconst CATALOGOS = ${JSON.stringify(textos).replace(/</g, '\\u003c')};`);
+  .replace(
+    '/*TEXTOS*/',
+    () => `const Textos = ${modulo('scripts/textos.js')};\nconst CATALOGOS = ${JSON.stringify(textos).replace(/</g, '\\u003c')};`,
+  );
 const salida = path.resolve(process.argv[2] || path.join(RAIZ, '_site'));
 fs.mkdirSync(salida, { recursive: true });
 fs.writeFileSync(path.join(salida, 'index.html'), pagina);

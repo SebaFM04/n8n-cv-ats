@@ -10,17 +10,29 @@ const T = require('../scripts/textos_node.js').textosDe('es');
 const raiz = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(raiz, 'web', 'index.html'), 'utf8');
 const codigo = (html.match(/<script id="modelo-cv">([\s\S]*?)<\/script>/) || [])[1];
-if (!codigo) { console.log('FALLA no encontré <script id="modelo-cv"> en web/index.html'); process.exit(1); }
+if (!codigo) {
+  console.log('FALLA no encontré <script id="modelo-cv"> en web/index.html');
+  process.exit(1);
+}
 const ModeloCv = new Function(`${codigo}\nreturn ModeloCv;`)();
 
 let fallas = 0;
-const chequear = (nombre, ok, detalle = '') => { console.log(`${ok ? 'OK   ' : 'FALLA'} ${nombre}${ok ? '' : `  ${detalle}`}`); if (!ok) fallas++; };
+const chequear = (nombre, ok, detalle = '') => {
+  console.log(`${ok ? 'OK   ' : 'FALLA'} ${nombre}${ok ? '' : `  ${detalle}`}`);
+  if (!ok) fallas++;
+};
 const igualAlPdf = (a, b) => JSON.stringify(mdACv(a)) === JSON.stringify(mdACv(b));
 
 // 1) Ida y vuelta sin pérdidas
-for (const [archivo, privado] of [['cv_ejemplo.md', false], ['cv_maestro.md', true]]) {
+for (const [archivo, privado] of [
+  ['cv_ejemplo.md', false],
+  ['cv_maestro.md', true],
+]) {
   const ruta = path.join(raiz, archivo);
-  if (!fs.existsSync(ruta)) { console.log(`--    ${archivo} no existe, lo salteo`); continue; }
+  if (!fs.existsSync(ruta)) {
+    console.log(`--    ${archivo} no existe, lo salteo`);
+    continue;
+  }
   const md = fs.readFileSync(ruta, 'utf8');
   const modelo = ModeloCv.mdAModelo(md);
   const md2 = ModeloCv.modeloAMd(modelo);
@@ -34,7 +46,13 @@ for (const [archivo, privado] of [['cv_ejemplo.md', false], ['cv_maestro.md', tr
 const base = fs.readFileSync(path.join(raiz, 'cv_ejemplo.md'), 'utf8');
 const m = ModeloCv.mdAModelo(base);
 const exp = m.secciones.find(s => s.tipo === 'experiencia');
-exp.items.unshift({ empresa: 'Nueva Empresa SRL', puesto: 'Desarrollador Jr.', desde: '01/2026', hasta: 'Actualidad', vinetas: ['Desarrollé reportes en SQL Server.'] });
+exp.items.unshift({
+  empresa: 'Nueva Empresa SRL',
+  puesto: 'Desarrollador Jr.',
+  desde: '01/2026',
+  hasta: 'Actualidad',
+  vinetas: ['Desarrollé reportes en SQL Server.'],
+});
 exp.items[1].vinetas.push('Automaticé pruebas con Selenium.');
 const hab = m.secciones.find(s => /HABILIDADES/.test(s.titulo));
 hab.items.push({ categoria: 'Testing', texto: 'NUnit, Selenium' });
@@ -42,9 +60,19 @@ m.noTengo.push('Python: no figura en el CV.');
 const editado = ModeloCv.modeloAMd(m);
 const { cv, noTengo } = mdACv(editado);
 const secExp = cv.sections.find(s => /EXPERIENCIA/.test(s[0]))[1];
-chequear('agregar un trabajo', JSON.stringify(secExp[0]) === JSON.stringify(['job', 'Desarrollador Jr.', 'Nueva Empresa SRL', '01/2026 - Actualidad']), JSON.stringify(secExp[0]));
-chequear('agregar una viñeta', secExp.some(x => x[0] === 'b' && x[1] === 'Automaticé pruebas con Selenium.'));
-chequear('agregar una habilidad', cv.sections.find(s => /HABILIDADES/.test(s[0]))[1].some(x => x[0] === 'kv' && x[1] === 'Testing' && x[2] === 'NUnit, Selenium'));
+chequear(
+  'agregar un trabajo',
+  JSON.stringify(secExp[0]) === JSON.stringify(['job', 'Desarrollador Jr.', 'Nueva Empresa SRL', '01/2026 - Actualidad']),
+  JSON.stringify(secExp[0]),
+);
+chequear(
+  'agregar una viñeta',
+  secExp.some(x => x[0] === 'b' && x[1] === 'Automaticé pruebas con Selenium.'),
+);
+chequear(
+  'agregar una habilidad',
+  cv.sections.find(s => /HABILIDADES/.test(s[0]))[1].some(x => x[0] === 'kv' && x[1] === 'Testing' && x[2] === 'NUnit, Selenium'),
+);
 chequear('agregar algo a "Lo que NO tengo"', noTengo.includes('Python: no figura en el CV.'));
 chequear('sin guiones largos en el Markdown generado', !editado.includes('\u2014'));
 
@@ -57,15 +85,46 @@ chequear('formato raro no pierde nada', igualAlPdf(raro, ModeloCv.modeloAMd(mr))
 // Los mismos datos escritos de otra forma: títulos ###, nombres sin negrita, la institución después del título
 const seccion = (titulo, cuerpo) => `# Ana\n\n**Dev**\n\n## ${titulo}\n\n${cuerpo}\n`;
 for (const [nombre, md, tipo, esperado] of [
-  ['trabajo con ###', seccion('EXPERIENCIA LABORAL', '### **Empresa** | Dev (remoto) | *08/2025 - 10/2025*\n- Algo.'), 'experiencia', { empresa: 'Empresa', puesto: 'Dev (remoto)', desde: '08/2025', hasta: '10/2025', vinetas: ['Algo.'] }],
-  ['trabajo con el puesto primero', seccion('EXPERIENCIA LABORAL', '### Dev | **Empresa** | *2024 - Actualidad*\n- Algo.'), 'experiencia', { empresa: 'Empresa', puesto: 'Dev', desde: '2024', hasta: 'Actualidad', vinetas: ['Algo.'] }],
-  ['proyecto con ### y sin negrita', seccion('PROYECTOS', '### App de turnos: reservas | C#, SQL Server | *Proyecto personal, 12/2025*\n- Algo.'), 'proyectos', { nombre: 'App de turnos: reservas', contexto: 'Proyecto personal, 12/2025', tecnologias: 'C#, SQL Server', vinetas: ['Algo.'] }],
-  ['proyecto que es solo un título', seccion('PROYECTOS', '### Otros proyectos\n- Algo.\n- Otra cosa.'), 'proyectos', { nombre: 'Otros proyectos', contexto: '', tecnologias: '', vinetas: ['Algo.', 'Otra cosa.'] }],
-  ['estudio con el título primero', seccion('EDUCACIÓN', '- Técnica en Programación (150 h) | **Instituto Ejemplo** | *2022 - 2026 (título en trámite)*'), 'educacion', { institucion: 'Instituto Ejemplo', titulo: 'Técnica en Programación (150 h)', fechas: '2022 - 2026 (título en trámite)' }],
+  [
+    'trabajo con ###',
+    seccion('EXPERIENCIA LABORAL', '### **Empresa** | Dev (remoto) | *08/2025 - 10/2025*\n- Algo.'),
+    'experiencia',
+    { empresa: 'Empresa', puesto: 'Dev (remoto)', desde: '08/2025', hasta: '10/2025', vinetas: ['Algo.'] },
+  ],
+  [
+    'trabajo con el puesto primero',
+    seccion('EXPERIENCIA LABORAL', '### Dev | **Empresa** | *2024 - Actualidad*\n- Algo.'),
+    'experiencia',
+    { empresa: 'Empresa', puesto: 'Dev', desde: '2024', hasta: 'Actualidad', vinetas: ['Algo.'] },
+  ],
+  [
+    'proyecto con ### y sin negrita',
+    seccion('PROYECTOS', '### App de turnos: reservas | C#, SQL Server | *Proyecto personal, 12/2025*\n- Algo.'),
+    'proyectos',
+    { nombre: 'App de turnos: reservas', contexto: 'Proyecto personal, 12/2025', tecnologias: 'C#, SQL Server', vinetas: ['Algo.'] },
+  ],
+  [
+    'proyecto que es solo un título',
+    seccion('PROYECTOS', '### Otros proyectos\n- Algo.\n- Otra cosa.'),
+    'proyectos',
+    { nombre: 'Otros proyectos', contexto: '', tecnologias: '', vinetas: ['Algo.', 'Otra cosa.'] },
+  ],
+  [
+    'estudio con el título primero',
+    seccion('EDUCACIÓN', '- Técnica en Programación (150 h) | **Instituto Ejemplo** | *2022 - 2026 (título en trámite)*'),
+    'educacion',
+    { institucion: 'Instituto Ejemplo', titulo: 'Técnica en Programación (150 h)', fechas: '2022 - 2026 (título en trámite)' },
+  ],
 ]) {
   const x = ModeloCv.mdAModelo(md);
   const s = x.secciones[0];
-  chequear(`${nombre}: se edita con el formulario`, s.tipo === tipo && s.items.length === 1 && Object.keys(esperado).every(k => JSON.stringify(s.items[0][k]) === JSON.stringify(esperado[k])), JSON.stringify(s));
+  chequear(
+    `${nombre}: se edita con el formulario`,
+    s.tipo === tipo &&
+      s.items.length === 1 &&
+      Object.keys(esperado).every(k => JSON.stringify(s.items[0][k]) === JSON.stringify(esperado[k])),
+    JSON.stringify(s),
+  );
   chequear(`${nombre}: el PDF sale igual`, igualAlPdf(md, ModeloCv.modeloAMd(x)), ModeloCv.modeloAMd(x));
 }
 // Lo que no se puede ubicar en un campo sigue como texto, sin perder nada
@@ -76,23 +135,57 @@ for (const [nombre, md] of [
   ['proyecto con negrita a medias', seccion('PROYECTOS', '### **App** de turnos | C#\n- Algo.')],
 ]) {
   const x = ModeloCv.mdAModelo(md);
-  chequear(`${nombre}: queda como texto y no pierde nada`, x.secciones[0].tipo === 'libre' && igualAlPdf(md, ModeloCv.modeloAMd(x)), JSON.stringify(x.secciones[0]));
+  chequear(
+    `${nombre}: queda como texto y no pierde nada`,
+    x.secciones[0].tipo === 'libre' && igualAlPdf(md, ModeloCv.modeloAMd(x)),
+    JSON.stringify(x.secciones[0]),
+  );
 }
 
 // Contacto: un campo por dato, y en el CV siguen en su renglón
-const conContacto = '# Ana\n\n**Dev**\n\nCiudad, Provincia\n\n11 0000-0000 | ana@example.com · [linkedin.com/in/ana](https://linkedin.com/in/ana)\n\n## PERFIL\n\nHola.\n';
+const conContacto =
+  '# Ana\n\n**Dev**\n\nCiudad, Provincia\n\n11 0000-0000 | ana@example.com · [linkedin.com/in/ana](https://linkedin.com/in/ana)\n\n## PERFIL\n\nHola.\n';
 const mc = ModeloCv.mdAModelo(conContacto);
-chequear('contacto: un campo por dato', mc.contacto.map(c => `${c.junto ? '+' : ''}${c.texto}`).join(' / ') === 'Ciudad, Provincia / 11 0000-0000 / +ana@example.com / +[linkedin.com/in/ana](https://linkedin.com/in/ana)', JSON.stringify(mc.contacto));
+chequear(
+  'contacto: un campo por dato',
+  mc.contacto.map(c => `${c.junto ? '+' : ''}${c.texto}`).join(' / ') ===
+    'Ciudad, Provincia / 11 0000-0000 / +ana@example.com / +[linkedin.com/in/ana](https://linkedin.com/in/ana)',
+  JSON.stringify(mc.contacto),
+);
 chequear('contacto: el PDF sale igual', igualAlPdf(conContacto, ModeloCv.modeloAMd(mc)), ModeloCv.modeloAMd(mc));
 const lineas = c => mdACv(ModeloCv.modeloAMd({ ...mc, contacto: c })).cv.contact;
-chequear('contacto: separar y juntar renglones', JSON.stringify(lineas([{ texto: 'A', junto: true }, { texto: 'B', junto: true }, { texto: 'C', junto: false }])) === '["A | B","C"]');
-chequear('contacto: un campo vacío no junta lo que iba separado', JSON.stringify(lineas([{ texto: 'A', junto: false }, { texto: ' ', junto: false }, { texto: 'B', junto: true }])) === '["A","B"]');
+chequear(
+  'contacto: separar y juntar renglones',
+  JSON.stringify(
+    lineas([
+      { texto: 'A', junto: true },
+      { texto: 'B', junto: true },
+      { texto: 'C', junto: false },
+    ]),
+  ) === '["A | B","C"]',
+);
+chequear(
+  'contacto: un campo vacío no junta lo que iba separado',
+  JSON.stringify(
+    lineas([
+      { texto: 'A', junto: false },
+      { texto: ' ', junto: false },
+      { texto: 'B', junto: true },
+    ]),
+  ) === '["A","B"]',
+);
 
 // 4) Faltan datos obligatorios
-chequear('avisa si falta el nombre', ModeloCv.problemas(ModeloCv.mdAModelo('## PERFIL\n\nHola\n'), T).some(p => /nombre/.test(p)));
+chequear(
+  'avisa si falta el nombre',
+  ModeloCv.problemas(ModeloCv.mdAModelo('## PERFIL\n\nHola\n'), T).some(p => /nombre/.test(p)),
+);
 const sinEmpresa = ModeloCv.mdAModelo(base);
 sinEmpresa.secciones.find(s => s.tipo === 'experiencia').items.push({ empresa: '', puesto: 'Dev', desde: '', hasta: '', vinetas: [] });
-chequear('avisa si un trabajo no tiene empresa', ModeloCv.problemas(sinEmpresa, T).some(p => /sin empresa/.test(p)));
+chequear(
+  'avisa si un trabajo no tiene empresa',
+  ModeloCv.problemas(sinEmpresa, T).some(p => /sin empresa/.test(p)),
+);
 
 console.log(fallas ? `${fallas} prueba(s) fallaron.` : 'Todo OK.');
 process.exit(fallas ? 1 : 0);

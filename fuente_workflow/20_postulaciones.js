@@ -13,4 +13,11 @@ if (cambiar && !/^\d{4}-\d{2}-\d{2}_[A-Za-z0-9_-]+$/.test(carpeta)) throw new Er
 if (cambiar && !['generada', 'enviada', 'entrevista', 'oferta', 'rechazo'].includes(estado)) throw new Error(T('error.estado'));
 const ruta = p => (config.sistema === 'windows' ? p.replace(/\//g, '\\') : p);
 const base = config.proyecto.replace(/[\\/]+$/, '');
-return [{ json: { lang: T.idioma, comando: `node "${ruta(`${base}/scripts/postulaciones.js`)}" "${ruta(`${base}/salidas`)}" ${cambiar ? `cambiar ${carpeta} ${estado}` : 'listar'} --idioma ${T.idioma}` } }];
+return [
+  {
+    json: {
+      lang: T.idioma,
+      comando: `node "${ruta(`${base}/scripts/postulaciones.js`)}" "${ruta(`${base}/salidas`)}" ${cambiar ? `cambiar ${carpeta} ${estado}` : 'listar'} --idioma ${T.idioma}`,
+    },
+  },
+];

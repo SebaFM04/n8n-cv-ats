@@ -11,6 +11,7 @@ Nunca agrega texto: solo reordena y marca (títulos, viñetas, negritas) lo que 
 Lo que no reconoce queda como párrafo, y en el editor aparece como texto libre.
 Sin dependencias fuera de la biblioteca estándar, salvo pypdfium2 para los PDF.
 """
+
 import json
 import re
 import sys
@@ -29,7 +30,8 @@ SECCIONES = re.compile(
     r"habilidades( t[eé]cnicas)?|conocimientos( t[eé]cnicos)?|aptitudes|competencias|tecnolog[ií]as|skills|technical skills|"
     r"cursos( y certificaciones)?|certificaciones|certificados|courses( and certifications)?|certifications|"
     r"idiomas|languages|contacto|contact|referencias|references|voluntariado|volunteering|logros|achievements|intereses|interests)$",
-    re.I)
+    re.I,
+)
 EXPERIENCIA = re.compile(r"EXPERIENCIA|EXPERIENCE|TRABAJO|EMPLEO|EMPLOYMENT|LABORAL", re.I)
 EDUCACION = re.compile(r"EDUCACI|EDUCATION|FORMACI[OÓ]N|ESTUDIOS", re.I)
 PROYECTOS = re.compile(r"PROYECTO|PROJECT", re.I)
@@ -73,8 +75,11 @@ def lineas_a_md(lineas, unir_cortadas=False):
         t = lineas[i]["t"]
         # PDF: una línea larga que se cortó sigue en la de abajo
         # (si la de abajo tiene mail, números, barras o comas, es una línea de contacto y no la sigue)
-        if unir_cortadas and cabecera and (cabecera[-1].endswith(("|", ",")) or (
-                len(cabecera[-1]) >= 85 and not re.search(r"[@\d/,]|\.[a-z]{2,}\b", t))):
+        if (
+            unir_cortadas
+            and cabecera
+            and (cabecera[-1].endswith(("|", ",")) or (len(cabecera[-1]) >= 85 and not re.search(r"[@\d/,]|\.[a-z]{2,}\b", t)))
+        ):
             cabecera[-1] = f"{cabecera[-1]} {t}"
         else:
             cabecera.append(t)
@@ -117,22 +122,38 @@ def seccion_a_md(titulo, cuerpo, unir_cortadas):
                 t = f"{t} {sig['t']}"
                 sig = cuerpo[j + 1] if j + 1 < len(cuerpo) else None
             # ...y lo que quedó de la fecha en la línea de abajo, como "(en curso)"
-            while unir_cortadas and sig and " | " not in sig["t"] and re.match(r"[(a-záéíóúñ]", sig["t"]) and not (sig.get("vin") or VINETA.match(sig["t"])):
+            while (
+                unir_cortadas
+                and sig
+                and " | " not in sig["t"]
+                and re.match(r"[(a-záéíóúñ]", sig["t"])
+                and not (sig.get("vin") or VINETA.match(sig["t"]))
+            ):
                 j += 1
                 t = f"{t} {sig['t']}"
                 sig = cuerpo[j + 1] if j + 1 < len(cuerpo) else None
             items.append(["edu", t])
-        elif tipo in ("exp", "proj") and sig and not (sig.get("vin") or VINETA.match(sig["t"])) and (
-                (tipo == "exp" and " | " in sig["t"] and termina_en_fecha(sig["t"])) or
-                (tipo == "proj" and (l.get("neg") or len(sig["t"]) <= 60) and not KV.match(t))):
+        elif (
+            tipo in ("exp", "proj")
+            and sig
+            and not (sig.get("vin") or VINETA.match(sig["t"]))
+            and (
+                (tipo == "exp" and " | " in sig["t"] and termina_en_fecha(sig["t"]))
+                or (tipo == "proj" and (l.get("neg") or len(sig["t"]) <= 60) and not KV.match(t))
+            )
+        ):
             items.append(["entrada", t, sig["t"]])
             j += 1
         elif tipo == "proj" and (l.get("neg") or (sig and (sig.get("vin") or VINETA.match(sig["t"])))) and not KV.match(t):
             items.append(["entrada", t, ""])
         elif KV.match(t) and not (tipo == "" and len(t) > 160 and t.count(":") == 1 and t.endswith(".") and not items):
             items.append(["kv", t])
-        elif unir_cortadas and items and items[-1][0] in ("b", "p", "kv") and not (
-                items[-1][1].endswith((".", "!", "?")) and t[:1].isupper() and items[-1][0] != "p"):
+        elif (
+            unir_cortadas
+            and items
+            and items[-1][0] in ("b", "p", "kv")
+            and not (items[-1][1].endswith((".", "!", "?")) and t[:1].isupper() and items[-1][0] != "p")
+        ):
             items[-1][1] = f"{items[-1][1]} {t}"
         elif items and items[-1][0] == "p" and unir_cortadas:
             items[-1][1] = f"{items[-1][1]} {t}"
@@ -224,9 +245,11 @@ def desde_docx(ruta):
             if not txt:
                 continue
             rpr = r.find(W + "rPr")
+
             def activo(tag):
                 e = rpr.find(W + tag) if rpr is not None else None  # noqa: B023
                 return e is not None and e.get(W + "val", "true") not in ("0", "false")
+
             partes.append(txt)
             negritas.append(activo("b") or txt.isspace())
             italicas.append(activo("i") or txt.isspace())
@@ -235,8 +258,15 @@ def desde_docx(ruta):
             continue
         tit = bool(re.match(r"(heading|ttulo|titulo)\s*1|heading1|ttulo1", estilo))
         vin = num or "list" in estilo or "lista" in estilo or "prrafodelista" in estilo
-        lineas.append({"t": ("- " + texto) if vin and not VINETA.match(texto) else texto,
-                       "tit": tit, "vin": vin, "neg": bool(negritas) and all(negritas), "ita": bool(italicas) and all(italicas)})
+        lineas.append(
+            {
+                "t": ("- " + texto) if vin and not VINETA.match(texto) else texto,
+                "tit": tit,
+                "vin": vin,
+                "neg": bool(negritas) and all(negritas),
+                "ita": bool(italicas) and all(italicas),
+            }
+        )
     texto = "\n".join(l["t"] for l in lineas)  # noqa: E741
     md, avisos = lineas_a_md(lineas)
     return md, texto, avisos
@@ -249,9 +279,24 @@ ACENTOS = {"'": "\u0301", "`": "\u0300", "^": "\u0302", '"': "\u0308", "~": "\u0
 def sin_tex(s):
     s = re.sub(r"(?<!\\)%.*", "", s)
     s = re.sub(r"\\([\'`^\"~])\{?([A-Za-z])\}?", lambda m: __import__("unicodedata").normalize("NFC", m.group(2) + ACENTOS[m.group(1)]), s)
-    for a, b in [(r"\textbar{}", "|"), (r"\textbar", "|"), (r"\textasciitilde{}", "~"), (r"\textasciicircum{}", "^"),
-                 (r"\textbackslash{}", "\\"), (r"\&", "&"), (r"\%", "%"), (r"\$", "$"), (r"\#", "#"), (r"\_", "_"),
-                 (r"\{", "{"), (r"\}", "}"), ("---", "-"), ("--", "-"), ("``", '"'), ("''", '"')]:
+    for a, b in [
+        (r"\textbar{}", "|"),
+        (r"\textbar", "|"),
+        (r"\textasciitilde{}", "~"),
+        (r"\textasciicircum{}", "^"),
+        (r"\textbackslash{}", "\\"),
+        (r"\&", "&"),
+        (r"\%", "%"),
+        (r"\$", "$"),
+        (r"\#", "#"),
+        (r"\_", "_"),
+        (r"\{", "{"),
+        (r"\}", "}"),
+        ("---", "-"),
+        ("--", "-"),
+        ("``", '"'),
+        ("''", '"'),
+    ]:
         s = s.replace(a, b)
     return re.sub(r"(?<!\\)~", " ", s)
 
@@ -276,7 +321,7 @@ def args_tex(s, pos, n):
                 if nivel == 0:
                     break
             pos += 1
-        args.append(s[ini + 1:pos])
+        args.append(s[ini + 1 : pos])
         pos += 1
     return args, pos
 
@@ -285,12 +330,23 @@ def plano_tex(s):
     r"""Saca los comandos de formato: \textbf{x} -> x, \href{u}{t} -> t, \\ -> salto de línea."""
     s = re.sub(r"(?<!\\)%.*", "", s)
     # Lo que tiene que sobrevivir a la limpieza se marca con caracteres de control y se repone al final
-    marcas = [(r"\textbar{}", "\x01", "|"), (r"\textbar", "\x01", "|"), (r"\{", "\x02", "{"), (r"\}", "\x03", "}"),
-              (r"\textbackslash{}", "\x04", "\\"), (r"\textasciitilde{}", "\x05", "~"), (r"\textasciicircum{}", "\x06", "^")]
+    marcas = [
+        (r"\textbar{}", "\x01", "|"),
+        (r"\textbar", "\x01", "|"),
+        (r"\{", "\x02", "{"),
+        (r"\}", "\x03", "}"),
+        (r"\textbackslash{}", "\x04", "\\"),
+        (r"\textasciitilde{}", "\x05", "~"),
+        (r"\textasciicircum{}", "\x06", "^"),
+    ]
     for a, b, _ in marcas:
         s = s.replace(a, b)
     s = re.sub(r"\\href\{[^{}]*\}\{([^{}]*)\}", "\x00\\1", s)
-    s = re.sub(r"\\(LARGE|Large|large|huge|Huge|small|footnotesize|normalsize|bfseries|itshape|scshape|centering|par|medskip|smallskip|bigskip|noindent|hfill|vfill)(?![A-Za-z])", " ", s)
+    s = re.sub(
+        r"\\(LARGE|Large|large|huge|Huge|small|footnotesize|normalsize|bfseries|itshape|scshape|centering|par|medskip|smallskip|bigskip|noindent|hfill|vfill)(?![A-Za-z])",
+        " ",
+        s,
+    )
     for _ in range(4):
         s = re.sub(r"\\[A-Za-z]+\*?(\[[^\]]*\])?\{([^{}]*)\}", "\x00\\2", s)
     s = re.sub(r"\\\\(\[[^\]]*\])?", "\n", s)
@@ -307,7 +363,9 @@ def desde_tex(fuente):
     # Las macros del proyecto (\cvjob, \cvproj, \cvedu, \cvkv) y el resto de los comandos comunes, a líneas con marcas
     lineas = []
     pos = 0
-    token = re.compile(r"\\(cvjob|cvproj|cvedu|cvkv|section\*?|subsection\*?|item|begin\{center\}|end\{center\}|begin\{[a-z*]+\}|end\{[a-z*]+\}|par\b|\\(?:\[[^\]]*\])?)")
+    token = re.compile(
+        r"\\(cvjob|cvproj|cvedu|cvkv|section\*?|subsection\*?|item|begin\{center\}|end\{center\}|begin\{[a-z*]+\}|end\{[a-z*]+\}|par\b|\\(?:\[[^\]]*\])?)"
+    )
     texto_suelto = []
 
     def volcar():
@@ -322,7 +380,7 @@ def desde_tex(fuente):
         if not m:
             texto_suelto.append(cuerpo[pos:])
             break
-        texto_suelto.append(cuerpo[pos:m.start()])
+        texto_suelto.append(cuerpo[pos : m.start()])
         cmd = m.group(1)
         pos = m.end()
         if cmd in ("cvjob", "cvproj", "cvedu", "cvkv") or cmd.startswith(("section", "subsection")):

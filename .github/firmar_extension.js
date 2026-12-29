@@ -15,17 +15,32 @@ function jwt(clave, secreto) {
   return `${cuerpo}.${createHmac('sha256', secreto).update(cuerpo).digest('base64url')}`;
 }
 
-async function firmar({ version, zip, clave, secreto, api = 'https://addons.mozilla.org/api/v5/', cada = 5000, espera = 15 * 60000, log = console.log }) {
+async function firmar({
+  version,
+  zip,
+  clave,
+  secreto,
+  api = 'https://addons.mozilla.org/api/v5/',
+  cada = 5000,
+  espera = 15 * 60000,
+  log = console.log,
+}) {
   const origen = new URL(api).origin;
   const pedir = async (ruta, opciones = {}) => {
     const url = new URL(ruta, `${api}addons/`);
     // La clave va solo a Mozilla
-    const headers = { Accept: 'application/json', 'User-Agent': 'n8n-cv-ats', ...opciones.headers, ...(url.origin === origen ? { Authorization: `JWT ${jwt(clave, secreto)}` } : {}) };
+    const headers = {
+      Accept: 'application/json',
+      'User-Agent': 'n8n-cv-ats',
+      ...opciones.headers,
+      ...(url.origin === origen ? { Authorization: `JWT ${jwt(clave, secreto)}` } : {}),
+    };
     return fetch(url, { ...opciones, headers, signal: AbortSignal.timeout(60000) });
   };
   const json = async (que, r) => {
     const t = await r.text();
-    if (r.status === 401 || r.status === 403) throw new Error(`${que}: Mozilla rechazó las claves (${r.status}). Revisá AMO_JWT_ISSUER y AMO_JWT_SECRET. ${t.slice(0, 500)}`);
+    if (r.status === 401 || r.status === 403)
+      throw new Error(`${que}: Mozilla rechazó las claves (${r.status}). Revisá AMO_JWT_ISSUER y AMO_JWT_SECRET. ${t.slice(0, 500)}`);
     if (!r.ok) throw new Error(`${que}: ${r.status} ${t.slice(0, 1500)}`);
     return JSON.parse(t);
   };
@@ -34,7 +49,8 @@ async function firmar({ version, zip, clave, secreto, api = 'https://addons.mozi
     for (;;) {
       const x = listo(await json(que, await pedir(ruta)));
       if (x) return x;
-      if (Date.now() > fin) throw new Error(`${que}: Mozilla todavía no contestó. Volvé a correr este trabajo más tarde: sigue desde donde quedó.`);
+      if (Date.now() > fin)
+        throw new Error(`${que}: Mozilla todavía no contestó. Volvé a correr este trabajo más tarde: sigue desde donde quedó.`);
       await dormir(cada);
     }
   };
@@ -49,11 +65,19 @@ async function firmar({ version, zip, clave, secreto, api = 'https://addons.mozi
     form.set('upload', new File([zip], `cv-postulaciones-${version}.zip`));
     const { uuid } = await json('Subir la extensión', await pedir('upload/', { method: 'POST', body: form }));
     await esperar('Validación', `upload/${uuid}/`, x => {
-      if (x.processed && !x.valid) throw new Error(`Mozilla encontró errores en la extensión: ${JSON.stringify(x.validation).slice(0, 3000)}`);
+      if (x.processed && !x.valid)
+        throw new Error(`Mozilla encontró errores en la extensión: ${JSON.stringify(x.validation).slice(0, 3000)}`);
       return x.processed;
     });
     // PUT crea la extensión si es la primera vez y, si ya existe, le agrega la versión
-    const r = await json('Crear la versión', await pedir(addon, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version: { upload: uuid } }) }));
+    const r = await json(
+      'Crear la versión',
+      await pedir(addon, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ version: { upload: uuid } }),
+      }),
+    );
     id = r.version.id;
   } else {
     id = (await json('Buscar la versión', previa)).id;
@@ -61,7 +85,8 @@ async function firmar({ version, zip, clave, secreto, api = 'https://addons.mozi
   }
   log('Esperando la firma...');
   const url = await esperar('Firma', `${addon}versions/${id}/`, x => {
-    if (x.file.status === 'disabled') throw new Error(`Mozilla deshabilitó la versión ${version}. Mirá el motivo en addons.mozilla.org/developers`);
+    if (x.file.status === 'disabled')
+      throw new Error(`Mozilla deshabilitó la versión ${version}. Mirá el motivo en addons.mozilla.org/developers`);
     return x.file.status === 'public' && x.file.url;
   });
   const r = await pedir(url);
@@ -75,10 +100,16 @@ module.exports = { firmar };
 if (require.main === module) {
   (async () => {
     const { AMO_JWT_ISSUER: clave, AMO_JWT_SECRET: secreto, GITHUB_OUTPUT } = process.env;
-    if (!clave || !secreto) return console.log('::notice::Sin las claves de Mozilla no se firma la extensión de Firefox. Se cargan en Settings > Environments > mozilla.');
+    if (!clave || !secreto)
+      return console.log(
+        '::notice::Sin las claves de Mozilla no se firma la extensión de Firefox. Se cargan en Settings > Environments > mozilla.',
+      );
     const { manifest, zip } = empaquetar();
     fs.writeFileSync(process.argv[2], await firmar({ version: manifest.version, zip, clave: clave.trim(), secreto: secreto.trim() }));
     if (GITHUB_OUTPUT) fs.appendFileSync(GITHUB_OUTPUT, 'firmada=si\n');
     console.log(`Firmada: ${process.argv[2]}`);
-  })().catch(e => { console.error(`::error::${e.message}`); process.exit(1); });
+  })().catch(e => {
+    console.error(`::error::${e.message}`);
+    process.exit(1);
+  });
 }

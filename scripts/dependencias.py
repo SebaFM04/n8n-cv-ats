@@ -2,6 +2,7 @@
 Sale con 0 si está todo, 1 si falta algo o la versión es otra, 2 si falta reportlab (sin eso no hay PDF).
 Imprime por stdout y nunca por stderr: PowerShell 5.1 toma lo que llega por stderr como un error que corta el script.
 """
+
 import sys
 from importlib import metadata
 from pathlib import Path

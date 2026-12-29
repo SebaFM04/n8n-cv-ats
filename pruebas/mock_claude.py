@@ -6,6 +6,7 @@ Uso: python pruebas/mock_claude.py   (escucha en http://127.0.0.1:9999)
 - GET /oferta -> devuelve pruebas/oferta.html si existe (para probar el modo URL)
 Guarda el último pedido recibido en pruebas/ultimo_pedido.json.
 """
+
 import http.server
 import json
 from pathlib import Path
@@ -16,7 +17,9 @@ D = Path(__file__).parent
 class H(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        (D / "ultimo_pedido.json").write_text(json.dumps({"headers": dict(self.headers), "body": body}, ensure_ascii=False), encoding="utf-8")
+        (D / "ultimo_pedido.json").write_text(
+            json.dumps({"headers": dict(self.headers), "body": body}, ensure_ascii=False), encoding="utf-8"
+        )
         local = D / "respuesta_claude_local.json"
         data = (local if local.exists() else D / "respuesta_claude_ejemplo.json").read_bytes()
         self.send_response(200)

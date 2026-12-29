@@ -16,12 +16,27 @@ function comandos(sistema, proyecto, carpeta, base) {
     carpetaVisible: carpeta,
   };
 }
-const slugArchivo = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
-const nombrePropio = s => String(s || '').toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
+const slugArchivo = s =>
+  String(s || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^A-Za-z0-9]+/g, '_')
+    .replace(/^_|_$/g, '');
+const nombrePropio = s =>
+  String(s || '')
+    .toLowerCase()
+    .replace(/(^|\s)\S/g, c => c.toUpperCase());
 
 // Nombres de los archivos de una corrida y los formatos de texto (MD, TXT, TeX) que salen de cv.json (scripts/cv_a_texto.js)
-const nombresArchivos = base => ({ pdf: `${base}.pdf`, docx: `${base}.docx`, md: `${base}.md`, txt: `${base}.txt`, tex: `${base}.tex`,
-  informe: 'informe.md', json: 'cv.json' });
+const nombresArchivos = base => ({
+  pdf: `${base}.pdf`,
+  docx: `${base}.docx`,
+  md: `${base}.md`,
+  txt: `${base}.txt`,
+  tex: `${base}.tex`,
+  informe: 'informe.md',
+  json: 'cv.json',
+});
 const archivosTexto = (cv, base) => [
   { nombre: `${base}.md`, contenido: aMarkdown(cv), mime: 'text/markdown' },
   { nombre: `${base}.txt`, contenido: aTexto(cv), mime: 'text/plain' },

@@ -3,27 +3,55 @@
 // pasa fechas "Agosto 2026" a "08/2026" y cambia guiones largos por guiones simples.
 function mdACv(md) {
   const MESES = {
-    enero: '01', febrero: '02', marzo: '03', abril: '04', mayo: '05', junio: '06', julio: '07', agosto: '08',
-    septiembre: '09', setiembre: '09', octubre: '10', noviembre: '11', diciembre: '12',
-    january: '01', february: '02', march: '03', april: '04', may: '05', june: '06', july: '07', august: '08',
-    september: '09', october: '10', november: '11', december: '12',
+    enero: '01',
+    febrero: '02',
+    marzo: '03',
+    abril: '04',
+    mayo: '05',
+    junio: '06',
+    julio: '07',
+    agosto: '08',
+    septiembre: '09',
+    setiembre: '09',
+    octubre: '10',
+    noviembre: '11',
+    diciembre: '12',
+    january: '01',
+    february: '02',
+    march: '03',
+    april: '04',
+    may: '05',
+    june: '06',
+    july: '07',
+    august: '08',
+    september: '09',
+    october: '10',
+    november: '11',
+    december: '12',
   };
-  const fechas = s => s.replace(/([A-Za-zñÑ]+)\s+(?:de\s+)?(\d{4})/g, (m, mes, a) => {
-    const k = mes.toLowerCase();
-    return MESES[k] ? `${MESES[k]}/${a}` : m;
-  });
+  const fechas = s =>
+    s.replace(/([A-Za-zñÑ]+)\s+(?:de\s+)?(\d{4})/g, (m, mes, a) => {
+      const k = mes.toLowerCase();
+      return MESES[k] ? `${MESES[k]}/${a}` : m;
+    });
   const enlace = (texto, url) => {
     if (/^[^\s]+\.[^\s]+$/.test(texto)) return texto; // el texto ya es una dirección
     return url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
   };
-  const limpiar = s => fechas(String(s)
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, t, u) => enlace(t, u))
-    .replace(/\*\*([^*]+)\*\*/g, '$1').replace(/__([^_]+)__/g, '$1')
-    .replace(/(^|[^*\w])\*([^*]+)\*/g, '$1$2').replace(/(^|\s)_([^_]+)_/g, '$1$2')
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/\s*[—–]\s*/g, ' - ')
-    .replace(/\s+·\s+/g, ' | ')
-    .replace(/\s+/g, ' ').trim());
+  const limpiar = s =>
+    fechas(
+      String(s)
+        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, t, u) => enlace(t, u))
+        .replace(/\*\*([^*]+)\*\*/g, '$1')
+        .replace(/__([^_]+)__/g, '$1')
+        .replace(/(^|[^*\w])\*([^*]+)\*/g, '$1$2')
+        .replace(/(^|\s)_([^_]+)_/g, '$1$2')
+        .replace(/`([^`]+)`/g, '$1')
+        .replace(/\s*[—–]\s*/g, ' - ')
+        .replace(/\s+·\s+/g, ' | ')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    );
   const esFecha = s => /\d{4}|actualidad|presente|en curso|present|current/i.test(s);
   const esNegrita = s => /^\*\*[^*]+\*\*:?$/.test(s.trim());
   const esItalica = s => /^\*[^*]+\*$|^_[^_]+_$/.test(s.trim());
@@ -32,7 +60,11 @@ function mdACv(md) {
   let noTengo = [];
   md = md.replace(/<!--([\s\S]*?)-->/g, (m, inner) => {
     if (/^\s*NO_TENGO/.test(inner)) {
-      noTengo = inner.replace(/^\s*NO_TENGO\s*/, '').split(/\r?\n/).map(l => l.replace(/^\s*[-*+]\s*/, '').trim()).filter(Boolean);
+      noTengo = inner
+        .replace(/^\s*NO_TENGO\s*/, '')
+        .split(/\r?\n/)
+        .map(l => l.replace(/^\s*[-*+]\s*/, '').trim())
+        .filter(Boolean);
     }
     return '';
   });
@@ -41,7 +73,10 @@ function mdACv(md) {
   const cv = { name: '', headline: '', contact: [], sections: [], keywords: '' };
   let i = 0;
   while (i < lines.length && !/^#\s+/.test(lines[i])) i++;
-  if (i < lines.length) { cv.name = limpiar(lines[i].replace(/^#\s+/, '')); i++; }
+  if (i < lines.length) {
+    cv.name = limpiar(lines[i].replace(/^#\s+/, ''));
+    i++;
+  }
 
   // Encabezado: primera línea = titular, el resto hasta la primera sección = contacto
   const cabecera = [];
@@ -85,8 +120,15 @@ function mdACv(md) {
       continue;
     }
     if (!sec) continue;
-    if (!t || /^---+$/.test(t)) { cerrarParrafo(); continue; }
-    if (/^###\s+/.test(t)) { cerrarParrafo(); sec[1].push(encabezadoEntrada(t.replace(/^###\s+/, ''))); continue; }
+    if (!t || /^---+$/.test(t)) {
+      cerrarParrafo();
+      continue;
+    }
+    if (/^###\s+/.test(t)) {
+      cerrarParrafo();
+      sec[1].push(encabezadoEntrada(t.replace(/^###\s+/, '')));
+      continue;
+    }
     const vineta = t.match(/^[-*+]\s+(.*)$/);
     if (vineta) {
       cerrarParrafo();

@@ -16,10 +16,19 @@ if (traducir || ordenar) {
   const sello = ahora.slice(0, 10) + '_' + ahora.slice(11, 19).replace(/:/g, '');
   // Al ordenar, el CV queda en el idioma en que está escrito
   const idiomaTexto = detectarIdioma(f.fuenteTexto).idioma || 'es';
-  o = { proyecto: e.proyecto, modelo: e.modelo, sistema: e.sistema, notas: e.notas, url: '',
+  o = {
+    proyecto: e.proyecto,
+    modelo: e.modelo,
+    sistema: e.sistema,
+    notas: e.notas,
+    url: '',
     origen: traducir ? T('origen.traduccion') : T('origen.importado'),
-    carpeta: `${e.proyecto}/salidas/${sello}_${traducir ? 'Traduccion_EN' : 'CV_importado'}`, base: 'CV',
-    idioma: traducir ? { cv: 'en', elegido: 'en', aviso: '', fuente: '' } : { cv: idiomaTexto, elegido: 'auto', aviso: '', fuente: idiomaTexto } };
+    carpeta: `${e.proyecto}/salidas/${sello}_${traducir ? 'Traduccion_EN' : 'CV_importado'}`,
+    base: 'CV',
+    idioma: traducir
+      ? { cv: 'en', elegido: 'en', aviso: '', fuente: '' }
+      : { cv: idiomaTexto, elegido: 'auto', aviso: '', fuente: idiomaTexto },
+  };
 } else {
   o = $('Detectar ATS y extraer oferta').first().json;
 }
@@ -29,9 +38,13 @@ const titulos = L.titulos;
 // Forma de la respuesta (la misma para adaptar y traducir, así sirve el mismo esquema en Claude Code)
 const formato = `FORMATO DE RESPUESTA: devolvé SOLO un objeto JSON válido, sin texto antes ni después, sin bloque de código, con esta forma exacta:
 {
-  "cv": {${ordenar ? `
+  "cv": {${
+    ordenar
+      ? `
     "name": "nombre completo",
-    "contact": ["cada línea de contacto: ubicación, teléfono, mail, enlaces"],` : ''}
+    "contact": ["cada línea de contacto: ubicación, teléfono, mail, enlaces"],`
+      : ''
+  }
     "headline": "string",
     "sections": [
       ["${titulos[0]}", [["p", "párrafo"]]],
@@ -108,7 +121,10 @@ const system = ordenar ? systemOrdenar : traducir ? systemTraducir : systemAdapt
 
 // Todo lo que viene de la oferta lo escribió un tercero: va sin las órdenes para una IA que se encontraron y, sin < ni >, no puede
 // cerrar el bloque <oferta> y hacerse pasar por instrucciones
-const ajeno = s => quitarOrdenes(s, o.ordenes || []).replace(/</g, '‹').replace(/>/g, '›');
+const ajeno = s =>
+  quitarOrdenes(s, o.ordenes || [])
+    .replace(/</g, '‹')
+    .replace(/>/g, '›');
 
 let user;
 if (ordenar) {
@@ -122,14 +138,15 @@ ${f.fuenteTexto}`;
 CV FUENTE EN MARKDOWN (única fuente de verdad):
 ${f.fuenteTexto}`;
 } else {
-// Perfil del ATS (scripts/ats_detector.js) y palabras clave del aviso que el CV fuente tiene o no (scripts/cobertura.js)
-const { ats, tips, perfil } = o.paraClaude;
-const cob = o.cobertura;
-const conForma = t => (t.enFuente && t.enFuente.toLowerCase() !== t.enAviso.toLowerCase() ? `${t.enAviso} (en el CV fuente: "${t.enFuente}")` : t.enAviso);
-const tiene = cob.terminos.filter(t => t.enFuente).map(conForma);
-const noTiene = cob.terminos.filter(t => !t.enFuente).map(t => t.enAviso);
+  // Perfil del ATS (scripts/ats_detector.js) y palabras clave del aviso que el CV fuente tiene o no (scripts/cobertura.js)
+  const { ats, tips, perfil } = o.paraClaude;
+  const cob = o.cobertura;
+  const conForma = t =>
+    t.enFuente && t.enFuente.toLowerCase() !== t.enAviso.toLowerCase() ? `${t.enAviso} (en el CV fuente: "${t.enFuente}")` : t.enAviso;
+  const tiene = cob.terminos.filter(t => t.enFuente).map(conForma);
+  const noTiene = cob.terminos.filter(t => !t.enFuente).map(t => t.enAviso);
 
-user = `IDIOMA DEL CV: ${L.nombre} (el aviso está en ${o.idioma.aviso === 'en' ? 'inglés' : o.idioma.aviso === 'es' ? 'español' : 'un idioma que no pude detectar'}).
+  user = `IDIOMA DEL CV: ${L.nombre} (el aviso está en ${o.idioma.aviso === 'en' ? 'inglés' : o.idioma.aviso === 'es' ? 'español' : 'un idioma que no pude detectar'}).
 ATS DETECTADO: ${ats}${o.ats_tipo === 'portal' ? ' (portal de empleo)' : ''} (confianza ${o.ats_confianza})
 Consejos del ATS: ${tips}
 
@@ -170,29 +187,49 @@ if (e.motor !== 'claude_code') return [{ json: { motor: 'api', body, contexto } 
 const lista = { type: 'array', items: { type: 'string' } };
 const item = { type: 'array', items: { type: 'string' }, minItems: 2 };
 const schema = {
-  type: 'object', additionalProperties: false, required: ['cv', 'informe'],
+  type: 'object',
+  additionalProperties: false,
+  required: ['cv', 'informe'],
   properties: {
-    cv: { type: 'object', additionalProperties: false,
-      required: ordenar ? ['name', 'contact', 'headline', 'sections', 'keywords'] : ['headline', 'sections', 'keywords'], properties: {
-      ...(ordenar ? { name: { type: 'string' }, contact: lista } : {}),
-      headline: { type: 'string' },
-      keywords: { type: 'string' },
-      sections: { type: 'array', items: { type: 'array', minItems: 2, maxItems: 2,
-        items: { anyOf: [{ type: 'string' }, { type: 'array', items: item }] } } },
-    } },
-    informe: { type: 'object', additionalProperties: false,
+    cv: {
+      type: 'object',
+      additionalProperties: false,
+      required: ordenar ? ['name', 'contact', 'headline', 'sections', 'keywords'] : ['headline', 'sections', 'keywords'],
+      properties: {
+        ...(ordenar ? { name: { type: 'string' }, contact: lista } : {}),
+        headline: { type: 'string' },
+        keywords: { type: 'string' },
+        sections: {
+          type: 'array',
+          items: { type: 'array', minItems: 2, maxItems: 2, items: { anyOf: [{ type: 'string' }, { type: 'array', items: item }] } },
+        },
+      },
+    },
+    informe: {
+      type: 'object',
+      additionalProperties: false,
       required: ['puesto', 'empresa', 'palabras_clave_cubiertas', 'palabras_clave_faltantes', 'cambios', 'consejos'],
-      properties: { puesto: { type: 'string' }, empresa: { type: 'string' }, palabras_clave_cubiertas: lista,
-        palabras_clave_faltantes: lista, cambios: lista, consejos: lista } },
+      properties: {
+        puesto: { type: 'string' },
+        empresa: { type: 'string' },
+        palabras_clave_cubiertas: lista,
+        palabras_clave_faltantes: lista,
+        cambios: lista,
+        consejos: lista,
+      },
+    },
   },
 };
 const ruta = `${o.proyecto}/salidas/.pedido_${Date.now()}.json`;
 const win = x => x.replace(/\//g, '\\');
-const comando = o.sistema === 'windows'
-  ? `node "${win(o.proyecto)}\\scripts\\claude_code.js" "${win(ruta)}" --idioma ${T.idioma}`
-  : `node "${o.proyecto}/scripts/claude_code.js" "${ruta}" --idioma ${T.idioma}`;
+const comando =
+  o.sistema === 'windows'
+    ? `node "${win(o.proyecto)}\\scripts\\claude_code.js" "${win(ruta)}" --idioma ${T.idioma}`
+    : `node "${o.proyecto}/scripts/claude_code.js" "${ruta}" --idioma ${T.idioma}`;
 const pedido = JSON.stringify({ system, user, schema, model: o.modelo });
-return [{
-  json: { motor: 'claude_code', ruta, comando, contexto },
-  binary: { data: await this.helpers.prepareBinaryData(Buffer.from(pedido, 'utf8'), 'pedido.json', 'application/json') },
-}];
+return [
+  {
+    json: { motor: 'claude_code', ruta, comando, contexto },
+    binary: { data: await this.helpers.prepareBinaryData(Buffer.from(pedido, 'utf8'), 'pedido.json', 'application/json') },
+  },
+];

@@ -4,7 +4,6 @@ const TOKEN_LOCAL = '__TOKEN_LOCAL__';
 // Devuelve T, con los textos en el idioma de la página (&lang=, ver textos.js). Sin idioma, español.
 function validarToken(pedido) {
   const T = textosDe(((pedido || {}).query || {}).lang);
-  if (String(((pedido || {}).query || {}).t || '') !== TOKEN_LOCAL)
-    throw new Error(T('error.token'));
+  if (String(((pedido || {}).query || {}).t || '') !== TOKEN_LOCAL) throw new Error(T('error.token'));
   return T;
 }

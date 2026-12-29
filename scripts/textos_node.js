@@ -12,7 +12,11 @@ function catalogos(carpeta = CARPETA) {
   for (const archivo of fs.readdirSync(carpeta).sort()) {
     const codigo = archivo.replace(/\.json$/, '');
     if (codigo === archivo || !CODIGO.test(codigo)) continue;
-    try { out[codigo] = JSON.parse(fs.readFileSync(path.join(carpeta, archivo), 'utf8').replace(/^\ufeff/, '')); } catch { /* se saltea */ }
+    try {
+      out[codigo] = JSON.parse(fs.readFileSync(path.join(carpeta, archivo), 'utf8').replace(/^\ufeff/, ''));
+    } catch {
+      /* se saltea */
+    }
   }
   return out;
 }
@@ -27,7 +31,12 @@ function idiomaPedido(args = process.argv) {
 // Para las ventanas: el idioma elegido en la página o, si no eligió, el de Windows. CV_IDIOMA lo fuerza
 function deVentana() {
   let idioma = process.env.CV_IDIOMA;
-  if (!idioma) try { idioma = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'preferencias.json'), 'utf8')).idioma; } catch { /* no eligió ninguno */ }
+  if (!idioma)
+    try {
+      idioma = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'preferencias.json'), 'utf8')).idioma;
+    } catch {
+      /* no eligió ninguno */
+    }
   if (!idioma || idioma === 'auto') idioma = Intl.DateTimeFormat().resolvedOptions().locale;
   return textosDe(Textos.elegir([idioma], Object.keys(catalogos())));
 }

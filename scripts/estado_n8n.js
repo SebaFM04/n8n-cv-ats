@@ -21,7 +21,11 @@ function leerBase(leer) {
   const archivo = path.join(process.env.N8N_USER_FOLDER || os.homedir(), '.n8n', 'database.sqlite');
   if (!fs.existsSync(archivo)) throw new Error('n8n todavía no tiene base');
   const base = new DatabaseSync(archivo, { readOnly: true });
-  try { return leer(base); } finally { base.close(); }
+  try {
+    return leer(base);
+  } finally {
+    base.close();
+  }
 }
 
 // assemble.py pone en meta.huella un resumen de todo el flow. Se compara eso y no los nodos: si alguien lo ajustó a mano
@@ -35,19 +39,25 @@ function flowCargado(archivo) {
 
 // Igual que n8n: hay cuenta si el dueño tiene clave. Su marca isInstanceOwnerSetUp no sirve: queda en true aunque se borre la cuenta con
 // "n8n user-management:reset". Con mail y sin clave puede ser un acceso por SSO: tampoco se toca
-const sinCuenta = () => leerBase(b => {
-  const duenos = b.prepare('select email, password from user where roleSlug = ?').all('global:owner');
-  return duenos.length === 1 && !duenos[0].email && !duenos[0].password;
-});
+const sinCuenta = () =>
+  leerBase(b => {
+    const duenos = b.prepare('select email, password from user where roleSlug = ?').all('global:owner');
+    return duenos.length === 1 && !duenos[0].email && !duenos[0].password;
+  });
 
 // n8n pide 8 letras o más, con un número y una mayúscula
 function nuevaClave() {
   let clave;
-  do clave = crypto.randomBytes(18).toString('base64url'); while (!/\d/.test(clave) || !/[A-Z]/.test(clave));
+  do clave = crypto.randomBytes(18).toString('base64url');
+  while (!/\d/.test(clave) || !/[A-Z]/.test(clave));
   return clave;
 }
 function claveGuardada() {
-  try { return (/(?<![\w-])[\w-]{24}(?![\w-])/.exec(fs.readFileSync(ACCESO, 'utf8')) || [])[0]; } catch { return undefined; }
+  try {
+    return (/(?<![\w-])[\w-]{24}(?![\w-])/.exec(fs.readFileSync(ACCESO, 'utf8')) || [])[0];
+  } catch {
+    return undefined;
+  }
 }
 
 // bcrypt viene con n8n: se usa el suyo, así no hay que instalar nada
@@ -67,15 +77,26 @@ function cuenta() {
   const T = require('./textos_node.js').deVentana();
   fs.writeFileSync(ACCESO, T('ventana.acceso', { email: EMAIL, clave }).replace(/\r?\n/g, '\r\n') + '\r\n');
   if (claveGuardada() !== clave) throw new Error('acceso_n8n.txt quedó mal escrito');
-  return ['N8N_INSTANCE_OWNER_MANAGED_BY_ENV=true', `N8N_INSTANCE_OWNER_EMAIL=${EMAIL}`, 'N8N_INSTANCE_OWNER_FIRST_NAME=CV', 'N8N_INSTANCE_OWNER_LAST_NAME=Editor',
-    `N8N_INSTANCE_OWNER_PASSWORD_HASH=${hashSync(clave, 10)}`];
+  return [
+    'N8N_INSTANCE_OWNER_MANAGED_BY_ENV=true',
+    `N8N_INSTANCE_OWNER_EMAIL=${EMAIL}`,
+    'N8N_INSTANCE_OWNER_FIRST_NAME=CV',
+    'N8N_INSTANCE_OWNER_LAST_NAME=Editor',
+    `N8N_INSTANCE_OWNER_PASSWORD_HASH=${hashSync(clave, 10)}`,
+  ];
 }
 
-const abierto = (puerto = Number(process.env.N8N_PORT) || 5678) => new Promise(ok => {
-  const c = net.connect(puerto, '127.0.0.1');
-  const fin = r => { c.destroy(); ok(r); };
-  c.on('connect', () => fin(true)).on('error', () => fin(false)).setTimeout(1500, () => fin(false));
-});
+const abierto = (puerto = Number(process.env.N8N_PORT) || 5678) =>
+  new Promise(ok => {
+    const c = net.connect(puerto, '127.0.0.1');
+    const fin = r => {
+      c.destroy();
+      ok(r);
+    };
+    c.on('connect', () => fin(true))
+      .on('error', () => fin(false))
+      .setTimeout(1500, () => fin(false));
+  });
 
 module.exports = { flowCargado, sinCuenta, cuenta, abierto, nuevaClave, EMAIL };
 if (require.main === module) {
@@ -84,11 +105,19 @@ if (require.main === module) {
   (async () => {
     if (que === 'abierto') return (await abierto()) ? 0 : 1;
     if (que === 'flow') return flowCargado(archivo) ? 0 : 3;
-    if (que === 'cuenta') { for (const l of cuenta()) console.log(l); return 0; }
+    if (que === 'cuenta') {
+      for (const l of cuenta()) console.log(l);
+      return 0;
+    }
     return 1;
-  })().then(c => { process.exitCode = c; }, e => {
-    if (que === 'cuenta') console.error(require('./textos_node.js').deVentana()('ventana.sin_cuenta'));
-    if (process.env.CV_DETALLE) console.error(e);
-    process.exitCode = 1;
-  });
+  })().then(
+    c => {
+      process.exitCode = c;
+    },
+    e => {
+      if (que === 'cuenta') console.error(require('./textos_node.js').deVentana()('ventana.sin_cuenta'));
+      if (process.env.CV_DETALLE) console.error(e);
+      process.exitCode = 1;
+    },
+  );
 }

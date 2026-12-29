@@ -24,9 +24,12 @@ function siguiente(anterior, tipo) {
 }
 
 function calcular() {
-  const etiquetas = git('tag --list "v*"').split(/\r?\n/).filter(t => /^v\d+\.\d+\.\d+$/.test(t));
+  const etiquetas = git('tag --list "v*"')
+    .split(/\r?\n/)
+    .filter(t => /^v\d+\.\d+\.\d+$/.test(t));
   etiquetas.sort((a, b) => {
-    const x = a.slice(1).split('.').map(Number); const y = b.slice(1).split('.').map(Number);
+    const x = a.slice(1).split('.').map(Number);
+    const y = b.slice(1).split('.').map(Number);
     return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
   });
   const anterior = etiquetas.pop();

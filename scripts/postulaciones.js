@@ -21,19 +21,37 @@ const diasEntre = (desde, hasta) => Math.round((Date.parse(hasta) - Date.parse(d
 function listar(salidas, hoy = fechaLocal(new Date())) {
   const postulaciones = [];
   const avisos = [];
-  const carpetas = fs.existsSync(salidas) ? fs.readdirSync(salidas, { withFileTypes: true }).filter(d => d.isDirectory() && CARPETA.test(d.name)) : [];
+  const carpetas = fs.existsSync(salidas)
+    ? fs.readdirSync(salidas, { withFileTypes: true }).filter(d => d.isDirectory() && CARPETA.test(d.name))
+    : [];
   for (const { name } of carpetas) {
     const archivo = path.join(salidas, name, 'postulacion.json');
     if (!fs.existsSync(archivo)) continue;
     let p;
-    try { p = JSON.parse(fs.readFileSync(archivo, 'utf8')); } catch { avisos.push(T('postu.rota', { carpeta: name })); continue; }
+    try {
+      p = JSON.parse(fs.readFileSync(archivo, 'utf8'));
+    } catch {
+      avisos.push(T('postu.rota', { carpeta: name }));
+      continue;
+    }
     const texto = k => (typeof p[k] === 'string' ? p[k] : '');
     const estado = ESTADOS.includes(p.estado) ? p.estado : 'generada';
     const enviada = /^\d{4}-\d{2}-\d{2}$/.test(p.enviada) ? p.enviada : '';
     const dias = enviada ? Math.max(0, diasEntre(enviada, hoy)) : null;
-    postulaciones.push({ carpeta: name, empresa: texto('empresa'), puesto: texto('puesto'), url: /^https?:\/\//i.test(texto('url')) ? p.url : '', ats: texto('ats'),
-      fecha: name.slice(0, 10), estado, enviada, dias, sinRespuesta: estado === 'enviada' && dias >= DIAS_SIN_RESPUESTA,
-      cv: fs.existsSync(path.join(salidas, name, texto('cv') || '-')) ? p.cv : '', aviso: fs.existsSync(path.join(salidas, name, 'aviso.txt')) });
+    postulaciones.push({
+      carpeta: name,
+      empresa: texto('empresa'),
+      puesto: texto('puesto'),
+      url: /^https?:\/\//i.test(texto('url')) ? p.url : '',
+      ats: texto('ats'),
+      fecha: name.slice(0, 10),
+      estado,
+      enviada,
+      dias,
+      sinRespuesta: estado === 'enviada' && dias >= DIAS_SIN_RESPUESTA,
+      cv: fs.existsSync(path.join(salidas, name, texto('cv') || '-')) ? p.cv : '',
+      aviso: fs.existsSync(path.join(salidas, name, 'aviso.txt')),
+    });
   }
   postulaciones.sort((a, b) => b.carpeta.localeCompare(a.carpeta));
   return { ok: true, postulaciones, avisos };
@@ -59,6 +77,10 @@ if (typeof module !== 'undefined') module.exports = { listar, cambiar, ESTADOS }
 if (require.main === module) {
   const [salidas, accion, carpeta, estado] = process.argv.slice(2);
   let r;
-  try { r = accion === 'cambiar' ? cambiar(salidas, carpeta, estado) : listar(salidas); } catch (e) { r = { ok: false, message: e.message }; }
+  try {
+    r = accion === 'cambiar' ? cambiar(salidas, carpeta, estado) : listar(salidas);
+  } catch (e) {
+    r = { ok: false, message: e.message };
+  }
   process.stdout.write(JSON.stringify(r));
 }

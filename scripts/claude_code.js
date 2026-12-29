@@ -11,7 +11,10 @@ const { textosDe, idiomaPedido } = require('./textos_node.js');
 
 const T = textosDe(idiomaPedido());
 
-const salir = obj => { process.stdout.write(JSON.stringify(obj)); process.exit(0); };
+const salir = obj => {
+  process.stdout.write(JSON.stringify(obj));
+  process.exit(0);
+};
 
 const archivo = process.argv[2];
 let pedido;
@@ -20,7 +23,11 @@ try {
 } catch (e) {
   salir({ ok: false, message: T('claude.pedido', { motivo: e.message }) });
 } finally {
-  try { fs.unlinkSync(archivo); } catch { /* ya no está */ }
+  try {
+    fs.unlinkSync(archivo);
+  } catch {
+    /* ya no está */
+  }
 }
 
 // Carpeta vacía como directorio de trabajo: así no carga el CLAUDE.md ni la configuración de ningún proyecto
@@ -30,19 +37,22 @@ const archivoSistema = path.join(dir, 'sistema.txt');
 fs.writeFileSync(archivoSistema, pedido.system, 'utf8');
 const args = [
   '-p',
-  '--output-format', 'json',
-  '--system-prompt-file', archivoSistema,
-  '--tools', '',                // sin herramientas: solo lee el pedido y responde
-  '--restricted',               // ignora la configuración del usuario y del proyecto
-  '--safe-mode',                // sin CLAUDE.md, memoria, skills, plugins ni hooks (mantiene el login)
-  '--strict-mcp-config',        // sin servidores MCP
-  '--disable-slash-commands',   // sin skills
-  '--no-session-persistence',   // no guarda la sesión
+  '--output-format',
+  'json',
+  '--system-prompt-file',
+  archivoSistema,
+  '--tools',
+  '', // sin herramientas: solo lee el pedido y responde
+  '--restricted', // ignora la configuración del usuario y del proyecto
+  '--safe-mode', // sin CLAUDE.md, memoria, skills, plugins ni hooks (mantiene el login)
+  '--strict-mcp-config', // sin servidores MCP
+  '--disable-slash-commands', // sin skills
+  '--no-session-persistence', // no guarda la sesión
 ];
 const claude = buscarClaude();
 // Con un .cmd (Claude Code instalado por npm en Windows) hace falta cmd.exe, que necesita las comillas a mano.
 // El schema no tiene caracteres especiales de cmd (& | < > ^ %), así que alcanza con escapar las comillas.
-const citar = x => claude.shell ? `"${String(x).replace(/"/g, '\\"')}"` : x;
+const citar = x => (claude.shell ? `"${String(x).replace(/"/g, '\\"')}"` : x);
 if (pedido.schema) args.push('--json-schema', citar(JSON.stringify(pedido.schema)));
 if (pedido.model) args.push('--model', pedido.model);
 
@@ -57,23 +67,36 @@ try {
 } catch (e) {
   salir({ ok: false, message: noEncontrado(e) });
 }
-const limite = setTimeout(() => { hijo.kill(); }, 6 * 60 * 1000);
-hijo.stdout.on('data', d => { out += d; });
-hijo.stderr.on('data', d => { err += d; });
-hijo.on('error', e => { clearTimeout(limite); limpiar(); salir({ ok: false, message: noEncontrado(e) }); });
+const limite = setTimeout(
+  () => {
+    hijo.kill();
+  },
+  6 * 60 * 1000,
+);
+hijo.stdout.on('data', d => {
+  out += d;
+});
+hijo.stderr.on('data', d => {
+  err += d;
+});
+hijo.on('error', e => {
+  clearTimeout(limite);
+  limpiar();
+  salir({ ok: false, message: noEncontrado(e) });
+});
 hijo.on('close', codigo => {
   clearTimeout(limite);
   limpiar();
   let r;
-  try { r = JSON.parse(out); } catch {
+  try {
+    r = JSON.parse(out);
+  } catch {
     salir({ ok: false, message: T('claude.sin_json', { codigo, motivo: (err || out).trim().slice(0, 400) }) });
   }
   if (r.is_error || r.subtype !== 'success') {
     const motivo = String(r.result || r.subtype || T('error.desconocido'));
-    if (/authenticat|oauth|log ?in|credential/i.test(motivo))
-      salir({ ok: false, message: T('claude.sesion', { motivo }) });
-    if (/usage limit|rate limit|limit reached/i.test(motivo))
-      salir({ ok: false, message: T('claude.limite', { motivo }) });
+    if (/authenticat|oauth|log ?in|credential/i.test(motivo)) salir({ ok: false, message: T('claude.sesion', { motivo }) });
+    if (/usage limit|rate limit|limit reached/i.test(motivo)) salir({ ok: false, message: T('claude.limite', { motivo }) });
     salir({ ok: false, message: T('claude.fallo', { motivo: motivo.slice(0, 400) }) });
   }
   const texto = r.structured_output ? JSON.stringify(r.structured_output) : String(r.result || '');
@@ -102,9 +125,13 @@ function buscarClaude() {
   }
   return { ruta: 'claude', shell: false };
 }
-function limpiar() { try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* no importa */ } }
+function limpiar() {
+  try {
+    fs.rmSync(dir, { recursive: true, force: true });
+  } catch {
+    /* no importa */
+  }
+}
 function noEncontrado(e) {
-  return e && e.code === 'ENOENT'
-    ? T('claude.no_esta')
-    : T('claude.no_corre', { motivo: e && e.message });
+  return e && e.code === 'ENOENT' ? T('claude.no_esta') : T('claude.no_corre', { motivo: e && e.message });
 }

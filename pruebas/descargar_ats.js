@@ -7,11 +7,16 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 (async () => {
   for (const linea of fs.readFileSync(path.join(dir, 'urls.tsv'), 'utf8').trim().split(/\r?\n/)) {
     const [nombre, url] = linea.split('\t');
-    if (!/^https?:/.test(url)) { console.log(`${nombre}: sin URL, se usa la copia local si existe`); continue; }
+    if (!/^https?:/.test(url)) {
+      console.log(`${nombre}: sin URL, se usa la copia local si existe`);
+      continue;
+    }
     try {
       const r = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'es-AR,es;q=0.9,en;q=0.8' } });
       fs.writeFileSync(path.join(dir, nombre + '.html'), await r.text());
       console.log(`${nombre}: ${r.status}`);
-    } catch (e) { console.log(`${nombre}: error ${e.message}`); }
+    } catch (e) {
+      console.log(`${nombre}: error ${e.message}`);
+    }
   }
 })();

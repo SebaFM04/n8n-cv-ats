@@ -2,6 +2,7 @@
 Uso: python assemble.py salida.json [url_api_anthropic]
 La ruta del proyecto (__CARPETA_PROYECTO__) se completa con la carpeta donde está este repo.
 """
+
 import hashlib
 import itertools
 import json
@@ -21,7 +22,6 @@ numeros = itertools.count()
 
 def nuevo_id():
     return str(uuid.uuid5(uuid.NAMESPACE_URL, f"n8n-cv-ats/{next(numeros)}"))
-
 
 
 def modulo(nombre):
@@ -72,7 +72,12 @@ def con_textos(s):
         return s
     claves = claves_de(s)
     catalogos = {i: {k: v for k, v in c.items() if k in claves} for i, c in CATALOGOS.items()}
-    return s.replace("/*TEXTOS*/", textos_nodo.replace("/*TEXTOS_LIB*/", textos_lib.strip()).replace("/*CATALOGOS*/", json.dumps(catalogos, ensure_ascii=False)).strip())
+    return s.replace(
+        "/*TEXTOS*/",
+        textos_nodo.replace("/*TEXTOS_LIB*/", textos_lib.strip())
+        .replace("/*CATALOGOS*/", json.dumps(catalogos, ensure_ascii=False))
+        .strip(),
+    )
 
 
 def code(f):
@@ -88,8 +93,7 @@ x = iter(range(0, 100000, 240))
 
 
 def node(name, type_, version, params, y=0, **extra):
-    n = {"parameters": params, "id": nuevo_id(), "name": name, "type": type_,
-         "typeVersion": version, "position": [next(x), y]}
+    n = {"parameters": params, "id": nuevo_id(), "name": name, "type": type_, "typeVersion": version, "position": [next(x), y]}
     n.update(extra)
     return n
 
@@ -98,15 +102,25 @@ def code_node(name, f, y=0):
     return node(name, "n8n-nodes-base.code", 2, {"jsCode": code(f)}, y)
 
 
-
 def webhook(name, method, path, y=0, options=None):
-    return node(name, "n8n-nodes-base.webhook", 2, {
-        "httpMethod": method, "path": path, "responseMode": "responseNode", "options": options or {}}, y, webhookId=nuevo_id())
+    return node(
+        name,
+        "n8n-nodes-base.webhook",
+        2,
+        {"httpMethod": method, "path": path, "responseMode": "responseNode", "options": options or {}},
+        y,
+        webhookId=nuevo_id(),
+    )
 
 
 def responder_json(name, expr, y=0):
-    return node(name, "n8n-nodes-base.respondToWebhook", 1.1, {
-        "respondWith": "json", "responseBody": "={{ JSON.stringify(" + expr + ") }}", "options": {}}, y)
+    return node(
+        name,
+        "n8n-nodes-base.respondToWebhook",
+        1.1,
+        {"respondWith": "json", "responseBody": "={{ JSON.stringify(" + expr + ") }}", "options": {}},
+        y,
+    )
 
 
 def leer(name, ruta, y=0):
@@ -114,9 +128,17 @@ def leer(name, ruta, y=0):
 
 
 def responder_binario(name, headers, y=0):
-    return node(name, "n8n-nodes-base.respondToWebhook", 1.1, {
-        "respondWith": "binary", "inputDataFieldName": "data",
-        "options": {"responseHeaders": {"entries": [{"name": k, "value": v} for k, v in headers]}}}, y)
+    return node(
+        name,
+        "n8n-nodes-base.respondToWebhook",
+        1.1,
+        {
+            "respondWith": "binary",
+            "inputDataFieldName": "data",
+            "options": {"responseHeaders": {"entries": [{"name": k, "value": v} for k, v in headers]}},
+        },
+        y,
+    )
 
 
 # Página web: GET /webhook/cv
@@ -132,9 +154,17 @@ x = iter(range(0, 100000, 240))
 archivo = webhook("Pedido de archivo", "GET", "cv/archivo", -300)
 validar_archivo = code_node("Validar archivo pedido", "07_archivo.js", -300)
 leer_archivo = leer("Leer archivo", "={{ $json.ruta }}", -300)
-resp_archivo = responder_binario("Descargar archivo", [
-    ("Content-Type", "={{ $('Validar archivo pedido').first().json.tipo }}"),
-    ("Content-Disposition", "={{ $('Validar archivo pedido').first().json.disposicion }}; filename=\"{{ $('Validar archivo pedido').first().json.nombre }}\"")], -300)
+resp_archivo = responder_binario(
+    "Descargar archivo",
+    [
+        ("Content-Type", "={{ $('Validar archivo pedido').first().json.tipo }}"),
+        (
+            "Content-Disposition",
+            "={{ $('Validar archivo pedido').first().json.disposicion }}; filename=\"{{ $('Validar archivo pedido').first().json.nombre }}\"",
+        ),
+    ],
+    -300,
+)
 x = iter(range(0, 100000, 240))
 
 # Editor del CV maestro: GET /webhook/cv/maestro lee, POST /webhook/cv/maestro (multipart: md) guarda
@@ -146,11 +176,21 @@ resp_maestro = responder_json("Mandar CV al editor", "$json", -660)
 x = iter(range(0, 100000, 240))
 maestro_post = webhook("Guardar CV maestro", "POST", "cv/maestro", -900)
 validar_maestro = code_node("Validar CV nuevo", "13_maestro_validar.js", -900)
-respaldar = node("Respaldar CV anterior", "n8n-nodes-base.executeCommand", 1,
-                 {"executeOnce": True, "command": "={{ $('Validar CV nuevo').first().json.comando }}"}, -900)
+respaldar = node(
+    "Respaldar CV anterior",
+    "n8n-nodes-base.executeCommand",
+    1,
+    {"executeOnce": True, "command": "={{ $('Validar CV nuevo').first().json.comando }}"},
+    -900,
+)
 archivo_maestro = code_node("Preparar cv_maestro.md", "14_maestro_archivo.js", -900)
-escribir_maestro = node("Escribir cv_maestro.md", "n8n-nodes-base.readWriteFile", 1.1, {
-    "operation": "write", "fileName": "={{ $json.ruta }}", "dataPropertyName": "data", "options": {}}, -900)
+escribir_maestro = node(
+    "Escribir cv_maestro.md",
+    "n8n-nodes-base.readWriteFile",
+    1.1,
+    {"operation": "write", "fileName": "={{ $json.ruta }}", "dataPropertyName": "data", "options": {}},
+    -900,
+)
 resp_guardado = responder_json("Responder guardado", "{ ok: true, respaldo: $('Preparar cv_maestro.md').first().json.respaldo }", -900)
 x = iter(range(0, 100000, 240))
 
@@ -163,23 +203,54 @@ x = iter(range(0, 100000, 240))
 ats_post = webhook("Pedido de mi lista de ATS", "POST", "cv/ats", -1380)
 leer_lista_post = leer("Leer ATS propios (cambiar)", proyecto + "/ats_propios.json", -1380)
 agregar_ats = code_node("Actualizar mi lista de ATS", "10_agregar_ats.js", -1380)
-escribir_ats = node("Escribir ats_propios.json", "n8n-nodes-base.readWriteFile", 1.1, {
-    "operation": "write", "fileName": "={{ $json.ruta }}", "dataPropertyName": "data", "options": {}}, -1380)
-resp_ats = responder_json("Responder lista de ATS", "{ ok: true, mensaje: $('Actualizar mi lista de ATS').first().json.mensaje, propios: $('Actualizar mi lista de ATS').first().json.propios }", -1380)
+escribir_ats = node(
+    "Escribir ats_propios.json",
+    "n8n-nodes-base.readWriteFile",
+    1.1,
+    {"operation": "write", "fileName": "={{ $json.ruta }}", "dataPropertyName": "data", "options": {}},
+    -1380,
+)
+resp_ats = responder_json(
+    "Responder lista de ATS",
+    "{ ok: true, mensaje: $('Actualizar mi lista de ATS').first().json.mensaje, propios: $('Actualizar mi lista de ATS').first().json.propios }",
+    -1380,
+)
 x = iter(range(0, 100000, 240))
 
 # Importar un CV sin IA: POST /webhook/cv/importar (multipart: archivo .md, .txt, .tex, .docx o .pdf) -> { ok, md, texto, avisos }
 importar = webhook("Pedido de importar CV", "POST", "cv/importar", -1620)
 validar_importar = code_node("Validar CV a importar", "16_importar.js", -1620)
-mkdir_importar = node("Crear carpeta importados", "n8n-nodes-base.executeCommand", 1,
-                      {"executeOnce": True, "command": "={{ $('Validar CV a importar').first().json.comandoMkdir }}"}, -1620)
-archivo_importar = node("Preparar copia del CV", "n8n-nodes-base.code", 2, {"jsCode":
-    "// Execute Command descarta los ítems: se vuelve a tomar el archivo subido\nconst v = $('Validar CV a importar').first();\n"
-    "return [{ json: { ruta: v.json.ruta }, binary: v.binary }];"}, -1620)
-escribir_importar = node("Guardar copia del CV", "n8n-nodes-base.readWriteFile", 1.1, {
-    "operation": "write", "fileName": "={{ $json.ruta }}", "dataPropertyName": "data", "options": {}}, -1620)
-correr_importar = node("Convertir a Markdown", "n8n-nodes-base.executeCommand", 1,
-                       {"executeOnce": True, "command": "={{ $('Validar CV a importar').first().json.comando }}"}, -1620)
+mkdir_importar = node(
+    "Crear carpeta importados",
+    "n8n-nodes-base.executeCommand",
+    1,
+    {"executeOnce": True, "command": "={{ $('Validar CV a importar').first().json.comandoMkdir }}"},
+    -1620,
+)
+archivo_importar = node(
+    "Preparar copia del CV",
+    "n8n-nodes-base.code",
+    2,
+    {
+        "jsCode": "// Execute Command descarta los ítems: se vuelve a tomar el archivo subido\nconst v = $('Validar CV a importar').first();\n"
+        "return [{ json: { ruta: v.json.ruta }, binary: v.binary }];"
+    },
+    -1620,
+)
+escribir_importar = node(
+    "Guardar copia del CV",
+    "n8n-nodes-base.readWriteFile",
+    1.1,
+    {"operation": "write", "fileName": "={{ $json.ruta }}", "dataPropertyName": "data", "options": {}},
+    -1620,
+)
+correr_importar = node(
+    "Convertir a Markdown",
+    "n8n-nodes-base.executeCommand",
+    1,
+    {"executeOnce": True, "command": "={{ $('Validar CV a importar').first().json.comando }}"},
+    -1620,
+)
 leer_importado = code_node("CV importado", "18_importado.js", -1620)
 resp_importado = responder_json("Mandar CV importado", "$json", -1620)
 x = iter(range(0, 100000, 240))
@@ -187,8 +258,13 @@ x = iter(range(0, 100000, 240))
 # Tema e idioma de la página: POST /webhook/cv/tema (multipart: tema, idioma)
 tema_post = webhook("Elegir el tema", "POST", "cv/tema", -2100)
 validar_tema = code_node("Validar tema", "22_tema.js", -2100)
-escribir_tema = node("Escribir preferencias.json", "n8n-nodes-base.readWriteFile", 1.1, {
-    "operation": "write", "fileName": "={{ $json.ruta }}", "dataPropertyName": "data", "options": {}}, -2100)
+escribir_tema = node(
+    "Escribir preferencias.json",
+    "n8n-nodes-base.readWriteFile",
+    1.1,
+    {"operation": "write", "fileName": "={{ $json.ruta }}", "dataPropertyName": "data", "options": {}},
+    -2100,
+)
 resp_tema = responder_json("Responder tema", "{ ok: true, tema: $('Validar tema').first().json.tema }", -2100)
 x = iter(range(0, 100000, 240))
 
@@ -196,7 +272,9 @@ x = iter(range(0, 100000, 240))
 postu_get = webhook("Pedido de mis postulaciones", "GET", "cv/postulaciones", -1860)
 postu_post = webhook("Cambiar una postulación", "POST", "cv/postulaciones", -1980)
 validar_postu = code_node("Validar postulación", "20_postulaciones.js", -1860)
-correr_postu = node("Leer postulaciones", "n8n-nodes-base.executeCommand", 1, {"executeOnce": True, "command": "={{ $json.comando }}"}, -1860)
+correr_postu = node(
+    "Leer postulaciones", "n8n-nodes-base.executeCommand", 1, {"executeOnce": True, "command": "={{ $json.comando }}"}, -1860
+)
 leer_postu = code_node("Lista de postulaciones", "21_postulaciones_leer.js", -1860)
 resp_postu = responder_json("Mandar postulaciones", "$json", -1860)
 x = iter(range(0, 100000, 240))
@@ -205,102 +283,316 @@ x = iter(range(0, 100000, 240))
 procesar = webhook("Pedido de la página", "POST", "cv/procesar")
 entradas = code_node("Obtener entradas", "01_entradas.js")
 # Sin página subida: baja la oferta de la URL (directo o con el navegador sin ventana)
-hay_descarga = node("¿Descargar la oferta?", "n8n-nodes-base.if", 2.2, {
-    "conditions": {
-        "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 2},
-        "conditions": [{"id": nuevo_id(), "leftValue": "={{ $json.comandoDescarga }}", "rightValue": "",
-                        "operator": {"type": "string", "operation": "notEquals"}}],
-        "combinator": "and"},
-    "options": {}})
-descargar = node("Descargar oferta", "n8n-nodes-base.executeCommand", 1,
-                 {"executeOnce": True, "command": "={{ $('Obtener entradas').first().json.comandoDescarga }}"}, -180)
+hay_descarga = node(
+    "¿Descargar la oferta?",
+    "n8n-nodes-base.if",
+    2.2,
+    {
+        "conditions": {
+            "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 2},
+            "conditions": [
+                {
+                    "id": nuevo_id(),
+                    "leftValue": "={{ $json.comandoDescarga }}",
+                    "rightValue": "",
+                    "operator": {"type": "string", "operation": "notEquals"},
+                }
+            ],
+            "combinator": "and",
+        },
+        "options": {},
+    },
+)
+descargar = node(
+    "Descargar oferta",
+    "n8n-nodes-base.executeCommand",
+    1,
+    {"executeOnce": True, "command": "={{ $('Obtener entradas').first().json.comandoDescarga }}"},
+    -180,
+)
 descargada = code_node("Oferta descargada", "11_descarga.js", -180)
 leer_cv = leer("Leer cv_maestro.md", "={{ $json.proyecto }}/cv_maestro.md")
 fuente = code_node("Preparar CV fuente", "02_fuente.js")
 # Traducir el CV entero u ordenar un CV importado (sin oferta): va directo a "Armar pedido a Claude"
-traducir = node("¿Sin oferta con Claude?", "n8n-nodes-base.if", 2.2, {
-    "conditions": {
-        "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 2},
-        "conditions": [{"id": nuevo_id(), "leftValue": "={{ ['traducir', 'ordenar'].includes($('Obtener entradas').first().json.modo) ? 'si' : 'no' }}",
-                        "rightValue": "si", "operator": {"type": "string", "operation": "equals"}}],
-        "combinator": "and"},
-    "options": {}})
-si = node("¿Hay oferta?", "n8n-nodes-base.if", 2.2, {
-    "conditions": {
-        "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 2},
-        "conditions": [{"id": nuevo_id(), "leftValue": "={{ ['convertir', 'regenerar'].includes($('Obtener entradas').first().json.modo) ? 'no' : 'si' }}", "rightValue": "si",
-                        "operator": {"type": "string", "operation": "equals"}}],
-        "combinator": "and"},
-    "options": {}})
+traducir = node(
+    "¿Sin oferta con Claude?",
+    "n8n-nodes-base.if",
+    2.2,
+    {
+        "conditions": {
+            "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 2},
+            "conditions": [
+                {
+                    "id": nuevo_id(),
+                    "leftValue": "={{ ['traducir', 'ordenar'].includes($('Obtener entradas').first().json.modo) ? 'si' : 'no' }}",
+                    "rightValue": "si",
+                    "operator": {"type": "string", "operation": "equals"},
+                }
+            ],
+            "combinator": "and",
+        },
+        "options": {},
+    },
+)
+si = node(
+    "¿Hay oferta?",
+    "n8n-nodes-base.if",
+    2.2,
+    {
+        "conditions": {
+            "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 2},
+            "conditions": [
+                {
+                    "id": nuevo_id(),
+                    "leftValue": "={{ ['convertir', 'regenerar'].includes($('Obtener entradas').first().json.modo) ? 'no' : 'si' }}",
+                    "rightValue": "si",
+                    "operator": {"type": "string", "operation": "equals"},
+                }
+            ],
+            "combinator": "and",
+        },
+        "options": {},
+    },
+)
 pos_if = next(x)
 # Lista propia de ATS: si el archivo no existe, la salida de error sigue igual hacia "Detectar ATS"
 leer_propios = leer("Leer ATS propios", "={{ $('Obtener entradas').first().json.proyecto }}/ats_propios.json", -120)
 ats = code_node("Detectar ATS y extraer oferta", "03_ats.js", -120)
-solo = node("¿Solo detectar?", "n8n-nodes-base.if", 2.2, {
-    "conditions": {
-        "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 2},
-        "conditions": [{"id": nuevo_id(), "leftValue": "={{ $('Obtener entradas').first().json.modo }}", "rightValue": "detectar",
-                        "operator": {"type": "string", "operation": "equals"}}],
-        "combinator": "and"},
-    "options": {}}, -120)
+solo = node(
+    "¿Solo detectar?",
+    "n8n-nodes-base.if",
+    2.2,
+    {
+        "conditions": {
+            "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 2},
+            "conditions": [
+                {
+                    "id": nuevo_id(),
+                    "leftValue": "={{ $('Obtener entradas').first().json.modo }}",
+                    "rightValue": "detectar",
+                    "operator": {"type": "string", "operation": "equals"},
+                }
+            ],
+            "combinator": "and",
+        },
+        "options": {},
+    },
+    -120,
+)
 resp_deteccion = responder_json("Responder detección", "$json.respuesta", -240)
 resp_deteccion["position"] = [solo["position"][0] + 240, -300]
 prompt = code_node("Armar pedido a Claude", "04_prompt.js", -120)
-claude = node("Claude API", "n8n-nodes-base.httpRequest", 4.2, {
-    "method": "POST", "url": anthropic_url,
-    "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth",
-    "sendHeaders": True,
-    "headerParameters": {"parameters": [{"name": "anthropic-version", "value": "2023-06-01"}]},
-    "sendBody": True, "specifyBody": "json", "jsonBody": "={{ JSON.stringify($json.body) }}",
-    "options": {"timeout": 300000},
-}, -120, credentials={"httpHeaderAuth": {"id": "anthropicHeaderAuth", "name": "Anthropic API"}},
-    retryOnFail=True, maxTries=2, waitBetweenTries=5000)
+claude = node(
+    "Claude API",
+    "n8n-nodes-base.httpRequest",
+    4.2,
+    {
+        "method": "POST",
+        "url": anthropic_url,
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": True,
+        "headerParameters": {"parameters": [{"name": "anthropic-version", "value": "2023-06-01"}]},
+        "sendBody": True,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {"timeout": 300000},
+    },
+    -120,
+    credentials={"httpHeaderAuth": {"id": "anthropicHeaderAuth", "name": "Anthropic API"}},
+    retryOnFail=True,
+    maxTries=2,
+    waitBetweenTries=5000,
+)
 # Claude Code (suscripción): guarda el pedido, corre claude -p y deja la respuesta con el formato de la API
-con_cc = node("¿Con Claude Code?", "n8n-nodes-base.if", 2.2, {
-    "conditions": {
-        "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 2},
-        "conditions": [{"id": nuevo_id(), "leftValue": "={{ $json.motor }}", "rightValue": "claude_code",
-                        "operator": {"type": "string", "operation": "equals"}}],
-        "combinator": "and"},
-    "options": {}}, -120)
-guardar_pedido = node("Guardar pedido para Claude Code", "n8n-nodes-base.readWriteFile", 1.1, {
-    "operation": "write", "fileName": "={{ $json.ruta }}", "dataPropertyName": "data", "options": {}}, -300)
-correr_cc = node("Claude Code", "n8n-nodes-base.executeCommand", 1,
-                 {"executeOnce": True, "command": "={{ $('Armar pedido a Claude').first().json.comando }}"}, -300)
+con_cc = node(
+    "¿Con Claude Code?",
+    "n8n-nodes-base.if",
+    2.2,
+    {
+        "conditions": {
+            "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 2},
+            "conditions": [
+                {
+                    "id": nuevo_id(),
+                    "leftValue": "={{ $json.motor }}",
+                    "rightValue": "claude_code",
+                    "operator": {"type": "string", "operation": "equals"},
+                }
+            ],
+            "combinator": "and",
+        },
+        "options": {},
+    },
+    -120,
+)
+guardar_pedido = node(
+    "Guardar pedido para Claude Code",
+    "n8n-nodes-base.readWriteFile",
+    1.1,
+    {"operation": "write", "fileName": "={{ $json.ruta }}", "dataPropertyName": "data", "options": {}},
+    -300,
+)
+correr_cc = node(
+    "Claude Code",
+    "n8n-nodes-base.executeCommand",
+    1,
+    {"executeOnce": True, "command": "={{ $('Armar pedido a Claude').first().json.comando }}"},
+    -300,
+)
 leer_cc = code_node("Leer respuesta de Claude Code", "09_claude_code.js", -300)
 claude["position"] = [correr_cc["position"][0], -120]
 validar = code_node("Validar respuesta de Claude", "05_validar.js", -120)
 convertir = code_node("Convertir MD sin cambios", "06_convertir.js", 120)
 convertir["position"] = [ats["position"][0], 120]
 unificar = node("Unificar", "n8n-nodes-base.code", 2, {"jsCode": "// Junta las dos ramas (adaptar o convertir)\nreturn $input.all();"})
-mkdir = node("Crear carpeta de salida", "n8n-nodes-base.executeCommand", 1,
-             {"executeOnce": True, "command": "={{ " + U + ".comandoMkdir }}"})
+mkdir = node(
+    "Crear carpeta de salida", "n8n-nodes-base.executeCommand", 1, {"executeOnce": True, "command": "={{ " + U + ".comandoMkdir }}"}
+)
 archivos = code_node("Preparar archivos", "08_archivos.js")
-guardar = node("Guardar cv.json e informe.md", "n8n-nodes-base.readWriteFile", 1.1, {
-    "operation": "write", "fileName": "={{ $json.ruta }}", "dataPropertyName": "data", "options": {}})
-render = node("Generar PDF y DOCX", "n8n-nodes-base.executeCommand", 1,
-              {"executeOnce": True, "command": "={{ " + U + ".comando }}"})
+guardar = node(
+    "Guardar cv.json e informe.md",
+    "n8n-nodes-base.readWriteFile",
+    1.1,
+    {"operation": "write", "fileName": "={{ $json.ruta }}", "dataPropertyName": "data", "options": {}},
+)
+render = node("Generar PDF y DOCX", "n8n-nodes-base.executeCommand", 1, {"executeOnce": True, "command": "={{ " + U + ".comando }}"})
 vista = code_node("Agregar vista previa", "17_vista.js")
 listo = responder_json("Responder resultado", "$json.respuesta")
 listo["executeOnce"] = True
 
 # Si falla un paso, la página recibe el motivo en vez de "Error in workflow"
-error_resp = node("Responder error", "n8n-nodes-base.respondToWebhook", 1.1, {
-    "respondWith": "json",
-    "responseBody": "={{ JSON.stringify({ ok: false, paso: $prevNode.name, message: String((typeof $json.error === 'string' ? $json.error"
-                    " : ($json.error && ($json.error.message || JSON.stringify($json.error)))) || 'Error').replace(/ \\[line \\d+\\]$/, '') }) }}",
-    "options": {"responseCode": 500}}, 300)
+error_resp = node(
+    "Responder error",
+    "n8n-nodes-base.respondToWebhook",
+    1.1,
+    {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, paso: $prevNode.name, message: String((typeof $json.error === 'string' ? $json.error"
+        " : ($json.error && ($json.error.message || JSON.stringify($json.error)))) || 'Error').replace(/ \\[line \\d+\\]$/, '') }) }}",
+        "options": {"responseCode": 500},
+    },
+    300,
+)
 error_resp["executeOnce"] = True
-con_error = [validar_tema, escribir_tema, validar_postu, correr_postu, leer_postu, preparar_pagina, validar_archivo, maestro_json, lista_ats, validar_importar, mkdir_importar, archivo_importar, escribir_importar, correr_importar, leer_importado, agregar_ats, escribir_ats, leer_maestro, validar_maestro, respaldar, archivo_maestro, escribir_maestro, entradas, descargar, descargada, leer_cv, fuente, ats, claude, guardar_pedido, correr_cc, leer_cc, validar, convertir, mkdir, render]
+con_error = [
+    validar_tema,
+    escribir_tema,
+    validar_postu,
+    correr_postu,
+    leer_postu,
+    preparar_pagina,
+    validar_archivo,
+    maestro_json,
+    lista_ats,
+    validar_importar,
+    mkdir_importar,
+    archivo_importar,
+    escribir_importar,
+    correr_importar,
+    leer_importado,
+    agregar_ats,
+    escribir_ats,
+    leer_maestro,
+    validar_maestro,
+    respaldar,
+    archivo_maestro,
+    escribir_maestro,
+    entradas,
+    descargar,
+    descargada,
+    leer_cv,
+    fuente,
+    ats,
+    claude,
+    guardar_pedido,
+    correr_cc,
+    leer_cc,
+    validar,
+    convertir,
+    mkdir,
+    render,
+]
 for n in con_error:
     n["onError"] = "continueErrorOutput"
 
-nodes = [tema_post, validar_tema, escribir_tema, resp_tema, postu_get, postu_post, validar_postu, correr_postu, leer_postu, resp_postu, pagina, leer_pagina, preparar_pagina, resp_pagina, importar, validar_importar, mkdir_importar, archivo_importar, escribir_importar, correr_importar, leer_importado, resp_importado, ats_get, leer_lista_get, lista_ats, resp_lista,
-         ats_post, leer_lista_post, agregar_ats, escribir_ats, resp_ats, leer_propios, maestro_get, leer_maestro, leer_ejemplo, maestro_json, resp_maestro,
-         maestro_post, validar_maestro, respaldar, archivo_maestro, escribir_maestro, resp_guardado, archivo, validar_archivo, leer_archivo, resp_archivo,
-         procesar, entradas, hay_descarga, descargar, descargada, leer_cv, fuente, traducir, si, ats, solo, resp_deteccion, prompt, con_cc, guardar_pedido, correr_cc,
-         leer_cc, claude, validar, convertir,
-         unificar, mkdir, archivos, guardar, render, vista, listo, error_resp]
+nodes = [
+    tema_post,
+    validar_tema,
+    escribir_tema,
+    resp_tema,
+    postu_get,
+    postu_post,
+    validar_postu,
+    correr_postu,
+    leer_postu,
+    resp_postu,
+    pagina,
+    leer_pagina,
+    preparar_pagina,
+    resp_pagina,
+    importar,
+    validar_importar,
+    mkdir_importar,
+    archivo_importar,
+    escribir_importar,
+    correr_importar,
+    leer_importado,
+    resp_importado,
+    ats_get,
+    leer_lista_get,
+    lista_ats,
+    resp_lista,
+    ats_post,
+    leer_lista_post,
+    agregar_ats,
+    escribir_ats,
+    resp_ats,
+    leer_propios,
+    maestro_get,
+    leer_maestro,
+    leer_ejemplo,
+    maestro_json,
+    resp_maestro,
+    maestro_post,
+    validar_maestro,
+    respaldar,
+    archivo_maestro,
+    escribir_maestro,
+    resp_guardado,
+    archivo,
+    validar_archivo,
+    leer_archivo,
+    resp_archivo,
+    procesar,
+    entradas,
+    hay_descarga,
+    descargar,
+    descargada,
+    leer_cv,
+    fuente,
+    traducir,
+    si,
+    ats,
+    solo,
+    resp_deteccion,
+    prompt,
+    con_cc,
+    guardar_pedido,
+    correr_cc,
+    leer_cc,
+    claude,
+    validar,
+    convertir,
+    unificar,
+    mkdir,
+    archivos,
+    guardar,
+    render,
+    vista,
+    listo,
+    error_resp,
+]
 
 
 def link(*names):
@@ -308,22 +600,63 @@ def link(*names):
 
 
 conn = {}
-for a, b in [(tema_post, validar_tema), (validar_tema, escribir_tema), (escribir_tema, resp_tema),
-             (postu_get, validar_postu), (postu_post, validar_postu), (validar_postu, correr_postu), (correr_postu, leer_postu), (leer_postu, resp_postu),
-             (pagina, leer_pagina), (leer_pagina, preparar_pagina), (preparar_pagina, resp_pagina),
-             (importar, validar_importar), (validar_importar, mkdir_importar), (mkdir_importar, archivo_importar),
-             (archivo_importar, escribir_importar), (escribir_importar, correr_importar), (correr_importar, leer_importado),
-             (leer_importado, resp_importado),
-             (ats_get, leer_lista_get), (lista_ats, resp_lista), (ats_post, leer_lista_post),
-             (agregar_ats, escribir_ats), (escribir_ats, resp_ats),
-             (maestro_get, leer_maestro), (leer_maestro, maestro_json), (leer_ejemplo, maestro_json), (maestro_json, resp_maestro),
-             (maestro_post, validar_maestro), (validar_maestro, respaldar), (respaldar, archivo_maestro),
-             (archivo_maestro, escribir_maestro), (escribir_maestro, resp_guardado),
-             (archivo, validar_archivo), (validar_archivo, leer_archivo), (leer_archivo, resp_archivo),
-             (procesar, entradas), (entradas, hay_descarga), (descargar, descargada), (descargada, leer_cv), (leer_cv, fuente), (fuente, traducir), (ats, solo), (prompt, con_cc),
-             (guardar_pedido, correr_cc), (correr_cc, leer_cc), (leer_cc, validar),
-             (claude, validar), (validar, unificar), (convertir, unificar), (unificar, mkdir), (mkdir, archivos),
-             (archivos, guardar), (guardar, render), (render, vista), (vista, listo)]:
+for a, b in [
+    (tema_post, validar_tema),
+    (validar_tema, escribir_tema),
+    (escribir_tema, resp_tema),
+    (postu_get, validar_postu),
+    (postu_post, validar_postu),
+    (validar_postu, correr_postu),
+    (correr_postu, leer_postu),
+    (leer_postu, resp_postu),
+    (pagina, leer_pagina),
+    (leer_pagina, preparar_pagina),
+    (preparar_pagina, resp_pagina),
+    (importar, validar_importar),
+    (validar_importar, mkdir_importar),
+    (mkdir_importar, archivo_importar),
+    (archivo_importar, escribir_importar),
+    (escribir_importar, correr_importar),
+    (correr_importar, leer_importado),
+    (leer_importado, resp_importado),
+    (ats_get, leer_lista_get),
+    (lista_ats, resp_lista),
+    (ats_post, leer_lista_post),
+    (agregar_ats, escribir_ats),
+    (escribir_ats, resp_ats),
+    (maestro_get, leer_maestro),
+    (leer_maestro, maestro_json),
+    (leer_ejemplo, maestro_json),
+    (maestro_json, resp_maestro),
+    (maestro_post, validar_maestro),
+    (validar_maestro, respaldar),
+    (respaldar, archivo_maestro),
+    (archivo_maestro, escribir_maestro),
+    (escribir_maestro, resp_guardado),
+    (archivo, validar_archivo),
+    (validar_archivo, leer_archivo),
+    (leer_archivo, resp_archivo),
+    (procesar, entradas),
+    (entradas, hay_descarga),
+    (descargar, descargada),
+    (descargada, leer_cv),
+    (leer_cv, fuente),
+    (fuente, traducir),
+    (ats, solo),
+    (prompt, con_cc),
+    (guardar_pedido, correr_cc),
+    (correr_cc, leer_cc),
+    (leer_cc, validar),
+    (claude, validar),
+    (validar, unificar),
+    (convertir, unificar),
+    (unificar, mkdir),
+    (mkdir, archivos),
+    (archivos, guardar),
+    (guardar, render),
+    (render, vista),
+    (vista, listo),
+]:
     conn[a["name"]] = {"main": link(b["name"])}
 conn[hay_descarga["name"]] = {"main": link(descargar["name"], leer_cv["name"])}
 conn[traducir["name"]] = {"main": link(prompt["name"], si["name"])}
@@ -338,8 +671,14 @@ for n in con_error:
     destino = leer_ejemplo if n is leer_maestro else error_resp
     conn[n["name"]]["main"].append([{"node": destino["name"], "type": "main", "index": 0}])
 
-wf = {"id": "cvAtsWorkflow001", "name": "CV adaptado a ATS", "nodes": nodes, "connections": conn,
-      "settings": {"executionOrder": "v1"}, "pinData": {}}
+wf = {
+    "id": "cvAtsWorkflow001",
+    "name": "CV adaptado a ATS",
+    "nodes": nodes,
+    "connections": conn,
+    "settings": {"executionOrder": "v1"},
+    "pinData": {},
+}
 # scripts/estado_n8n.js compara esta huella con la del flow que tiene cargado n8n
 wf["meta"] = {"huella": hashlib.sha256(json.dumps(wf, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()}
 Path(out).write_text(json.dumps(wf, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -20,8 +20,7 @@ if (e.modo === 'ordenar') {
 }
 // Recién instalado, cv_maestro.md es una copia del CV de ejemplo: que nadie termine mandando el CV de Juana.
 // Subiendo cv_ejemplo.md a mano sí se puede, para probar.
-if (!e.md && ['adaptar', 'traducir'].includes(e.modo) && /^JUANA EJEMPLO/i.test(cv.name))
-  throw new Error(T('error.cv_ejemplo'));
+if (!e.md && ['adaptar', 'traducir'].includes(e.modo) && /^JUANA EJEMPLO/i.test(cv.name)) throw new Error(T('error.cv_ejemplo'));
 // Texto fuente sin comentarios HTML (la lista NO_TENGO no cuenta como hecho)
 const fuenteTexto = md.replace(/<!--[\s\S]*?-->/g, '');
 return [{ json: { modo: e.modo, cvBase: cv, noTengo, fuenteTexto, origenCv } }];

@@ -5,30 +5,35 @@
 // Cada ATS: dominios propios (se comparan con el host completo o como subdominio), rutas (host + ruta),
 // marcadores en el HTML (código que solo pone ese ATS) y parámetros de URL que lo delatan.
 const ATS_LISTA = [
-  { nombre: 'Avature', perfil: 'literal', dominios: ['avature.net', 'avacdn.net'], marcadores: ['avature.portal'],
-    tips: 'tips.avature' },
-  { nombre: 'Teamtailor', perfil: 'reclutador', dominios: ['teamtailor.com', 'teamtailor-cdn.com'],
-    tips: 'tips.teamtailor' },
-  { nombre: 'Eightfold AI', perfil: 'semantico', dominios: ['eightfold.ai'],
-    tips: 'tips.eightfold_ai' },
-  { nombre: 'Workday', perfil: 'literal', dominios: ['myworkdayjobs.com', 'myworkdaysite.com', 'myworkday.com'],
-    tips: 'tips.workday' },
-  { nombre: 'SAP SuccessFactors', perfil: 'literal', dominios: ['successfactors.com', 'successfactors.eu', 'sapsf.com', 'sapsf.eu'],
-    tips: 'tips.sap_successfactors' },
-  { nombre: 'Greenhouse', perfil: 'reclutador', dominios: ['greenhouse.io', 'grnh.se'], marcadores: ['grnhse_app', 'grnhse_iframe'], parametros: ['gh_jid', 'gh_src'],
-    tips: 'tips.greenhouse' },
-  { nombre: 'Lever', perfil: 'reclutador', dominios: ['lever.co'], parametros: ['lever-source', 'lever-origin'],
-    tips: 'tips.lever' },
-  { nombre: 'SmartRecruiters', perfil: 'reclutador', dominios: ['smartrecruiters.com'],
-    tips: 'tips.smartrecruiters' },
-  { nombre: 'iCIMS', perfil: 'literal', dominios: ['icims.com'],
-    tips: 'tips.icims' },
-  { nombre: 'Oracle Taleo', perfil: 'literal', dominios: ['taleo.net'],
-    tips: 'tips.oracle_taleo' },
-  { nombre: 'Oracle Recruiting Cloud', perfil: 'literal', rutas: ['oraclecloud.com/hcmui/candidateexperience'],
-    tips: 'tips.oracle_recruiting_cloud' },
-  { nombre: 'Workable', perfil: 'reclutador', dominios: ['workable.com'],
-    tips: 'tips.workable' },
+  { nombre: 'Avature', perfil: 'literal', dominios: ['avature.net', 'avacdn.net'], marcadores: ['avature.portal'], tips: 'tips.avature' },
+  { nombre: 'Teamtailor', perfil: 'reclutador', dominios: ['teamtailor.com', 'teamtailor-cdn.com'], tips: 'tips.teamtailor' },
+  { nombre: 'Eightfold AI', perfil: 'semantico', dominios: ['eightfold.ai'], tips: 'tips.eightfold_ai' },
+  { nombre: 'Workday', perfil: 'literal', dominios: ['myworkdayjobs.com', 'myworkdaysite.com', 'myworkday.com'], tips: 'tips.workday' },
+  {
+    nombre: 'SAP SuccessFactors',
+    perfil: 'literal',
+    dominios: ['successfactors.com', 'successfactors.eu', 'sapsf.com', 'sapsf.eu'],
+    tips: 'tips.sap_successfactors',
+  },
+  {
+    nombre: 'Greenhouse',
+    perfil: 'reclutador',
+    dominios: ['greenhouse.io', 'grnh.se'],
+    marcadores: ['grnhse_app', 'grnhse_iframe'],
+    parametros: ['gh_jid', 'gh_src'],
+    tips: 'tips.greenhouse',
+  },
+  { nombre: 'Lever', perfil: 'reclutador', dominios: ['lever.co'], parametros: ['lever-source', 'lever-origin'], tips: 'tips.lever' },
+  { nombre: 'SmartRecruiters', perfil: 'reclutador', dominios: ['smartrecruiters.com'], tips: 'tips.smartrecruiters' },
+  { nombre: 'iCIMS', perfil: 'literal', dominios: ['icims.com'], tips: 'tips.icims' },
+  { nombre: 'Oracle Taleo', perfil: 'literal', dominios: ['taleo.net'], tips: 'tips.oracle_taleo' },
+  {
+    nombre: 'Oracle Recruiting Cloud',
+    perfil: 'literal',
+    rutas: ['oraclecloud.com/hcmui/candidateexperience'],
+    tips: 'tips.oracle_recruiting_cloud',
+  },
+  { nombre: 'Workable', perfil: 'reclutador', dominios: ['workable.com'], tips: 'tips.workable' },
   { nombre: 'Recruitee', perfil: 'reclutador', dominios: ['recruitee.com'], tips: 'tips.recruitee' },
   { nombre: 'BambooHR', perfil: 'reclutador', dominios: ['bamboohr.com'], tips: 'tips.bamboohr' },
   { nombre: 'Ashby', perfil: 'reclutador', dominios: ['ashbyhq.com', 'ashbyprd.com'], tips: 'tips.ashby' },
@@ -41,26 +46,28 @@ const ATS_LISTA = [
   { nombre: 'Rippling', perfil: 'reclutador', rutas: ['ats.rippling.com'], tips: 'tips.parsea' },
   { nombre: 'Comeet', perfil: 'reclutador', dominios: ['comeet.com', 'comeet.co'], tips: 'tips.parsea' },
   { nombre: 'Zoho Recruit', perfil: 'reclutador', dominios: ['zohorecruit.com', 'zohorecruit.eu'], tips: 'tips.parsea' },
-  { nombre: 'UKG (UltiPro)', perfil: 'literal', rutas: ['recruiting.ultipro.com', 'recruiting2.ultipro.com'], tips: 'tips.oracle_recruiting_cloud' },
+  {
+    nombre: 'UKG (UltiPro)',
+    perfil: 'literal',
+    rutas: ['recruiting.ultipro.com', 'recruiting2.ultipro.com'],
+    tips: 'tips.oracle_recruiting_cloud',
+  },
   { nombre: 'Gupy', perfil: 'semantico', dominios: ['gupy.io'], tips: 'tips.gupy' },
   { nombre: 'HiringRoom', perfil: 'reclutador', dominios: ['hiringroom.com'], tips: 'tips.hiringroom' },
   { nombre: 'Factorial', perfil: 'reclutador', dominios: ['factorialhr.com', 'factorialhr.es'], tips: 'tips.factorial' },
   { nombre: 'Manatal', perfil: 'semantico', dominios: ['manatal.com', 'careers-page.com'], tips: 'tips.manatal' },
-  { nombre: 'Orbio AI', perfil: 'semantico', dominios: ['orbioai.co'],
-    tips: 'tips.orbio_ai' },
+  { nombre: 'Orbio AI', perfil: 'semantico', dominios: ['orbioai.co'], tips: 'tips.orbio_ai' },
 ];
 
 // Portales de empleo: solo cuentan si la oferta ESTÁ en el portal (URL de la página), no por un enlace de "compartir".
 const PORTALES = [
-  { nombre: 'LinkedIn', perfil: 'portal', dominios: ['linkedin.com'],
-    tips: 'tips.linkedin' },
+  { nombre: 'LinkedIn', perfil: 'portal', dominios: ['linkedin.com'], tips: 'tips.linkedin' },
   { nombre: 'Computrabajo', perfil: 'portal', dominios: ['computrabajo.com'], tips: 'tips.computrabajo' },
   { nombre: 'Bumeran', perfil: 'portal', dominios: ['bumeran.com.ar', 'bumeran.com'], tips: 'tips.perfil_y_cv' },
   { nombre: 'ZonaJobs', perfil: 'portal', dominios: ['zonajobs.com.ar'], tips: 'tips.perfil_y_cv' },
   { nombre: 'Get on Board', perfil: 'portal', dominios: ['getonbrd.com', 'getonboard.com'], tips: 'tips.get_on_board' },
   { nombre: 'Indeed', perfil: 'portal', dominios: ['indeed.com'], tips: 'tips.indeed' },
-  { nombre: 'Universia', perfil: 'portal', dominios: ['universia.net', 'universia.es'],
-    tips: 'tips.universia' },
+  { nombre: 'Universia', perfil: 'portal', dominios: ['universia.net', 'universia.es'], tips: 'tips.universia' },
   { nombre: 'Glassdoor', perfil: 'portal', dominios: ['glassdoor.com', 'glassdoor.com.ar'], tips: 'tips.glassdoor' },
 ];
 
@@ -76,18 +83,31 @@ const PERFILES = {
 // Los textos están en idiomas/: perfil.<id>.nombre, .resumen, .archivo y .regla1, .regla2...
 function perfilDe(id, T) {
   const p = PERFILES[id] ? id : 'estandar';
-  return { id: p, nombre: T(`perfil.${p}.nombre`), resumen: T(`perfil.${p}.resumen`), formato: PERFILES[p].formato, aviso_formato: T(`perfil.${p}.archivo`),
-    reglas: Array.from({ length: PERFILES[p].reglas }, (_, i) => T(`perfil.${p}.regla${i + 1}`)) };
+  return {
+    id: p,
+    nombre: T(`perfil.${p}.nombre`),
+    resumen: T(`perfil.${p}.resumen`),
+    formato: PERFILES[p].formato,
+    aviso_formato: T(`perfil.${p}.archivo`),
+    reglas: Array.from({ length: PERFILES[p].reglas }, (_, i) => T(`perfil.${p}.regla${i + 1}`)),
+  };
 }
 
 // Peso de cada tipo de señal
 const PESO = { url: 10, postulacion: 10, embebido: 6, recurso: 4, marcador: 4, referencia: 2, texto: 1 };
-const decodificarHtml = s => String(s || '')
-  .replace(/&amp;/g, '&').replace(/&#x2F;/gi, '/').replace(/&#47;/g, '/').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+const decodificarHtml = s =>
+  String(s || '')
+    .replace(/&amp;/g, '&')
+    .replace(/&#x2F;/gi, '/')
+    .replace(/&#47;/g, '/')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
 
 // Devuelve { host, ruta, query } de una URL absoluta o que empieza con //. Sin la clase URL a propósito.
 function partirUrl(u) {
-  const m = decodificarHtml(u).trim().match(/^(?:https?:)?\/\/([^/?#:\s]+)(?::\d+)?([^?#\s]*)(\?[^#\s]*)?/i);
+  const m = decodificarHtml(u)
+    .trim()
+    .match(/^(?:https?:)?\/\/([^/?#:\s]+)(?::\d+)?([^?#\s]*)(\?[^#\s]*)?/i);
   if (!m) return null;
   return { host: m[1].toLowerCase().replace(/^www\./, ''), ruta: (m[2] || '').toLowerCase(), query: (m[3] || '').toLowerCase() };
 }
@@ -95,13 +115,58 @@ function partirUrl(u) {
 const hostCoincide = (host, dominio) => host === dominio || host.endsWith('.' + dominio);
 
 // Dominios que aparecen en casi cualquier página y no son un ATS: CDNs, analítica, fuentes, redes, cookies
-const IGNORAR = ['facebook.com', 'facebook.net', 'twitter.com', 'x.com', 'instagram.com', 'tiktok.com', 'youtube.com', 'whatsapp.com',
-  'google.com', 'googleapis.com', 'gstatic.com', 'googletagmanager.com', 'google-analytics.com', 'doubleclick.net', 'recaptcha.net',
-  'apple.com', 'onetrust.com', 'cookielaw.org', 'cookiebot.com', 'cloudflare.com', 'cloudflareinsights.com', 'jsdelivr.net',
-  'unpkg.com', 'jquery.com', 'bootstrapcdn.com', 'fontawesome.com', 'typekit.net', 'hotjar.com', 'clarity.ms', 'bing.com',
-  'licdn.com', 'sentry.io', 'sentry-cdn.com', 'newrelic.com', 'nr-data.net', 'segment.com', 'segment.io', 'intercom.io',
-  'gravatar.com', 'polyfill.io', 'cloudfront.net', 'amazonaws.com', 'azureedge.net', 'akamaihd.net', 'w3.org', 'schema.org',
-  'adoberesources.net', 'adobedtm.com', 'omtrdc.net', 'demdex.net'];
+const IGNORAR = [
+  'facebook.com',
+  'facebook.net',
+  'twitter.com',
+  'x.com',
+  'instagram.com',
+  'tiktok.com',
+  'youtube.com',
+  'whatsapp.com',
+  'google.com',
+  'googleapis.com',
+  'gstatic.com',
+  'googletagmanager.com',
+  'google-analytics.com',
+  'doubleclick.net',
+  'recaptcha.net',
+  'apple.com',
+  'onetrust.com',
+  'cookielaw.org',
+  'cookiebot.com',
+  'cloudflare.com',
+  'cloudflareinsights.com',
+  'jsdelivr.net',
+  'unpkg.com',
+  'jquery.com',
+  'bootstrapcdn.com',
+  'fontawesome.com',
+  'typekit.net',
+  'hotjar.com',
+  'clarity.ms',
+  'bing.com',
+  'licdn.com',
+  'sentry.io',
+  'sentry-cdn.com',
+  'newrelic.com',
+  'nr-data.net',
+  'segment.com',
+  'segment.io',
+  'intercom.io',
+  'gravatar.com',
+  'polyfill.io',
+  'cloudfront.net',
+  'amazonaws.com',
+  'azureedge.net',
+  'akamaihd.net',
+  'w3.org',
+  'schema.org',
+  'adoberesources.net',
+  'adobedtm.com',
+  'omtrdc.net',
+  'demdex.net',
+];
 const ignorado = host => IGNORAR.some(d => hostCoincide(host, d));
 
 // Dominio base para la lista: empresa.com, empresa.com.ar
@@ -113,9 +178,15 @@ function dominioBase(host) {
 
 // Lista propia del usuario (ats_propios.json): [{ nombre, dominios: [...], tips }]
 function normalizarPropios(propios) {
-  return (Array.isArray(propios) ? propios : []).filter(a => a && typeof a.nombre === 'string' && Array.isArray(a.dominios))
-    .map(a => ({ nombre: a.nombre.trim(), dominios: a.dominios.map(d => String(d).toLowerCase().trim()).filter(Boolean), propio: true,
-      tips: String(a.tips || '').trim(), perfil: PERFILES[a.perfil] ? a.perfil : 'estandar' }))
+  return (Array.isArray(propios) ? propios : [])
+    .filter(a => a && typeof a.nombre === 'string' && Array.isArray(a.dominios))
+    .map(a => ({
+      nombre: a.nombre.trim(),
+      dominios: a.dominios.map(d => String(d).toLowerCase().trim()).filter(Boolean),
+      propio: true,
+      tips: String(a.tips || '').trim(),
+      perfil: PERFILES[a.perfil] ? a.perfil : 'estandar',
+    }))
     .filter(a => a.nombre && a.dominios.length);
 }
 
@@ -133,7 +204,9 @@ function buscarEnLista(lista, partes) {
 function urlsDeLaPagina(url, html, T) {
   const out = [];
   if (url) out.push({ url, origen: T('senal.url_pegada') });
-  const canon = html.match(/<link[^>]+rel=["']canonical["'][^>]*href=["']([^"']+)["']/i) || html.match(/<link[^>]+href=["']([^"']+)["'][^>]*rel=["']canonical["']/i);
+  const canon =
+    html.match(/<link[^>]+rel=["']canonical["'][^>]*href=["']([^"']+)["']/i) ||
+    html.match(/<link[^>]+href=["']([^"']+)["'][^>]*rel=["']canonical["']/i);
   if (canon) out.push({ url: canon[1], origen: T('senal.canonical') });
   const og = html.match(/<meta[^>]+property=["']og:url["'][^>]*content=["']([^"']+)["']/i);
   if (og) out.push({ url: og[1], origen: 'og:url' });
@@ -152,7 +225,8 @@ function detectarAts({ url = '', html = '', propios = [], T }) {
   const low = html.toLowerCase();
   const evidencia = []; // { nombre, tipo, detalle }
   const agregar = (a, tipo, detalle) => {
-    if (!evidencia.some(e => e.nombre === a.nombre && e.tipo === tipo && e.detalle === detalle)) evidencia.push({ nombre: a.nombre, tipo, detalle });
+    if (!evidencia.some(e => e.nombre === a.nombre && e.tipo === tipo && e.detalle === detalle))
+      evidencia.push({ nombre: a.nombre, tipo, detalle });
   };
 
   // 1) URL de la página
@@ -164,9 +238,10 @@ function detectarAts({ url = '', html = '', propios = [], T }) {
     hostsPagina.add(partes.host);
     const a = buscarEnLista(lista, partes);
     if (a) agregar(a, 'url', `${p.origen}: ${partes.host}${partes.ruta.slice(0, 40)}`);
-    for (const ats of lista) for (const q of ats.parametros || []) {
-      if (new RegExp(`[?&]${q}=`).test(partes.query)) agregar(ats, 'url', `${p.origen}: ${T('senal.parametro', { nombre: q })}`);
-    }
+    for (const ats of lista)
+      for (const q of ats.parametros || []) {
+        if (new RegExp(`[?&]${q}=`).test(partes.query)) agregar(ats, 'url', `${p.origen}: ${T('senal.parametro', { nombre: q })}`);
+      }
     portal = portal || buscarEnLista(PORTALES, partes);
   }
 
@@ -205,22 +280,30 @@ function detectarAts({ url = '', html = '', propios = [], T }) {
   for (const a of lista) {
     for (const mk of a.marcadores || []) if (low.includes(mk.toLowerCase())) agregar(a, 'marcador', mk);
   }
-  const visible = html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ');
+  const visible = html
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ');
   for (const a of lista) {
     const nombreCorto = a.nombre.split(/[ (]/)[0];
-    if (nombreCorto.length > 3 && new RegExp(`\\b${nombreCorto}\\b`, 'i').test(visible)) agregar(a, 'texto', T('senal.en_texto', { nombre: nombreCorto }));
+    if (nombreCorto.length > 3 && new RegExp(`\\b${nombreCorto}\\b`, 'i').test(visible))
+      agregar(a, 'texto', T('senal.en_texto', { nombre: nombreCorto }));
   }
 
   // Puntaje por ATS: suma de la señal más fuerte de cada tipo
   const porAts = {};
   for (const e of evidencia) {
     const x = porAts[e.nombre] || (porAts[e.nombre] = { nombre: e.nombre, puntaje: 0, tipos: {}, evidencia: [] });
-    if (!x.tipos[e.tipo]) { x.tipos[e.tipo] = []; x.puntaje += PESO[e.tipo]; }
+    if (!x.tipos[e.tipo]) {
+      x.tipos[e.tipo] = [];
+      x.puntaje += PESO[e.tipo];
+    }
     x.tipos[e.tipo].push(e.detalle);
   }
   // Una línea de evidencia por tipo de señal, de la más fuerte a la más débil
   for (const x of Object.values(porAts)) {
-    x.evidencia = Object.keys(x.tipos).sort((a, b) => PESO[b] - PESO[a])
+    x.evidencia = Object.keys(x.tipos)
+      .sort((a, b) => PESO[b] - PESO[a])
       .map(t => `${T(`senal.${t}`)}: ${x.tipos[t][0]}${x.tipos[t].length > 1 ? ` ${T('senal.mas', { n: x.tipos[t].length - 1 })}` : ''}`);
   }
   const ranking = Object.values(porAts).sort((a, b) => b.puntaje - a.puntaje);
@@ -229,30 +312,55 @@ function detectarAts({ url = '', html = '', propios = [], T }) {
 
   const avisos = [];
   if (portal && portal.nombre === 'LinkedIn') {
-    if (/apply-link-offsite|offsite-apply/i.test(html))
-      avisos.push(T('detectar.linkedin_afuera'));
-    else if (/apply-link-onsite|easy-apply|jobs-apply-button--top-card/i.test(html))
-      avisos.push(T('detectar.linkedin_adentro'));
+    if (/apply-link-offsite|offsite-apply/i.test(html)) avisos.push(T('detectar.linkedin_afuera'));
+    else if (/apply-link-onsite|easy-apply|jobs-apply-button--top-card/i.test(html)) avisos.push(T('detectar.linkedin_adentro'));
     if (/authwall|login-form|sign-in-form/i.test(html) && !/jobs-guest|top-card-layout__title/i.test(html))
       avisos.push(T('detectar.linkedin_login'));
   }
   const soloMenciones = mejor && confianza === 'baja' ? T('detectar.solo_menciones', { nombre: mejor.nombre }) : '';
   if (soloMenciones) avisos.push(soloMenciones);
 
-  let nombre, tips, tipo, claveTips = '';
-  let propio = false, perfil = 'estandar';
-  if (mejor && confianza !== 'baja') { nombre = mejor.nombre; tipo = 'ats'; const a = lista.find(x => x.nombre === nombre); propio = !!a.propio;
-    perfil = a.perfil || 'estandar'; claveTips = a.propio ? (a.tips ? '' : 'tips.propio') : a.tips; tips = claveTips ? T(claveTips) : a.tips; }
-  else if (portal) { nombre = portal.nombre; tipo = 'portal'; claveTips = portal.tips; tips = T(claveTips); perfil = 'portal'; }
-  else { nombre = T('detectar.no_identificado'); tipo = 'ninguno'; claveTips = 'tips.ninguno'; tips = T(claveTips); }
+  let nombre,
+    tips,
+    tipo,
+    claveTips = '';
+  let propio = false,
+    perfil = 'estandar';
+  if (mejor && confianza !== 'baja') {
+    nombre = mejor.nombre;
+    tipo = 'ats';
+    const a = lista.find(x => x.nombre === nombre);
+    propio = !!a.propio;
+    perfil = a.perfil || 'estandar';
+    claveTips = a.propio ? (a.tips ? '' : 'tips.propio') : a.tips;
+    tips = claveTips ? T(claveTips) : a.tips;
+  } else if (portal) {
+    nombre = portal.nombre;
+    tipo = 'portal';
+    claveTips = portal.tips;
+    tips = T(claveTips);
+    perfil = 'portal';
+  } else {
+    nombre = T('detectar.no_identificado');
+    tipo = 'ninguno';
+    claveTips = 'tips.ninguno';
+    tips = T(claveTips);
+  }
 
   return {
-    nombre, tipo, confianza: tipo === 'ats' ? confianza : 'ninguna',
+    nombre,
+    tipo,
+    confianza: tipo === 'ats' ? confianza : 'ninguna',
     puntaje: mejor ? mejor.puntaje : 0,
     evidencia: mejor && tipo === 'ats' ? mejor.evidencia : [],
     portal: portal ? portal.nombre : '',
     otros: ranking.filter(r => r !== mejor || tipo !== 'ats').map(r => ({ nombre: r.nombre, puntaje: r.puntaje })),
-    tips, claveTips, avisos, soloMenciones, propio, perfil: perfilDe(perfil, T),
+    tips,
+    claveTips,
+    avisos,
+    soloMenciones,
+    propio,
+    perfil: perfilDe(perfil, T),
     enlacePostulacion: buscarEnlacePostulacion(html, hostsPagina),
     candidatos: tipo === 'ats' ? [] : buscarCandidatos(paginas, html, hostsPagina, T),
   };
@@ -286,7 +394,8 @@ function buscarEnlacePostulacion(html, hostsPagina) {
     if (!partes || (hostsPagina && hostsPagina.has(partes.host))) continue;
     if (ignorado(partes.host) || buscarEnLista(PORTALES, partes)) continue;
     const texto = m[2].replace(/<[^>]+>/g, ' ');
-    if (PALABRAS_POSTULAR.test(texto) || /apply|postul/i.test(m[1].replace(/\bhref\s*=\s*["'][^"']*["']/i, ''))) return decodificarHtml(href);
+    if (PALABRAS_POSTULAR.test(texto) || /apply|postul/i.test(m[1].replace(/\bhref\s*=\s*["'][^"']*["']/i, '')))
+      return decodificarHtml(href);
   }
   return '';
 }
@@ -294,7 +403,9 @@ function buscarEnlacePostulacion(html, hostsPagina) {
 // El enlace "Postularme" lo escribe quien publicó la oferta: solo se abre si apunta a un sitio público con nombre.
 // Afuera quedan las IP en cualquier formato, los nombres de la red local y las direcciones con usuario ("https://x.com@127.0.0.1").
 function esSitioPublico(url) {
-  const m = String(url || '').trim().match(/^https?:\/\/([^/?#\\@:\s]+)(?::\d+)?(?:[/?#]|$)/i);
+  const m = String(url || '')
+    .trim()
+    .match(/^https?:\/\/([^/?#\\@:\s]+)(?::\d+)?(?:[/?#]|$)/i);
   if (!m || !/^(?:[a-z0-9_-]+\.)+[a-z][a-z0-9-]*$/i.test(m[1])) return false;
   return !/\.(?:localhost|local|localdomain|internal|intranet|lan|home|corp|private|test|arpa)$/i.test(m[1]);
 }
@@ -312,7 +423,9 @@ async function detectarSiguiendoEnlace({ url = '', html = '', propios = [], T },
   }
   let r2;
   try {
-    r2 = directo ? detectarAts({ url: destino, html: '', propios, T }) : detectarAts({ url: destino, html: await descargar(destino), propios, T });
+    r2 = directo
+      ? detectarAts({ url: destino, html: '', propios, T })
+      : detectarAts({ url: destino, html: await descargar(destino), propios, T });
   } catch (e) {
     r.avisos.push(T('detectar.error_enlace', { enlace: destino, motivo: String(e.message || e).slice(0, 120) }));
     return r;

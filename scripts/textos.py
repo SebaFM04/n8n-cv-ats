@@ -1,4 +1,5 @@
 """Textos en el idioma pedido, de idiomas/. Lo que falta sale en inglés y, si no, en español (igual que scripts/textos.js)."""
+
 import json
 import os
 import re

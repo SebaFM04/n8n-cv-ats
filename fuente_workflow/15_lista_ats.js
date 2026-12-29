@@ -13,6 +13,18 @@ try {
   aviso = T('mis_ats.archivo_roto', { motivo: String(e.message).slice(0, 120) });
 }
 // Perfiles para el selector de "Mis ATS" (el portal no se ofrece: es para LinkedIn, Computrabajo y parecidos)
-const perfiles = Object.keys(PERFILES).filter(id => id !== 'portal').map(id => perfilDe(id, T)).map(({ id, nombre, resumen }) => ({ id, nombre, resumen }));
-return [{ json: { ok: true, propios: normalizarPropios(propios).map(({ nombre, dominios, tips, perfil }) => ({ nombre, dominios, tips, perfil })),
-  conocidos: ATS_LISTA.map(a => a.nombre), perfiles, aviso } }];
+const perfiles = Object.keys(PERFILES)
+  .filter(id => id !== 'portal')
+  .map(id => perfilDe(id, T))
+  .map(({ id, nombre, resumen }) => ({ id, nombre, resumen }));
+return [
+  {
+    json: {
+      ok: true,
+      propios: normalizarPropios(propios).map(({ nombre, dominios, tips, perfil }) => ({ nombre, dominios, tips, perfil })),
+      conocidos: ATS_LISTA.map(a => a.nombre),
+      perfiles,
+      aviso,
+    },
+  },
+];

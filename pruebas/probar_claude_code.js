@@ -8,7 +8,10 @@ const { execFileSync } = require('child_process');
 const script = path.join(__dirname, '..', 'scripts', 'claude_code.js');
 const falso = path.join(__dirname, 'claude_falso', process.platform === 'win32' ? 'claude.cmd' : 'claude');
 let fallas = 0;
-const revisar = (ok, texto) => { console.log(`${ok ? 'OK   ' : 'FALLA'} ${texto}`); if (!ok) fallas++; };
+const revisar = (ok, texto) => {
+  console.log(`${ok ? 'OK   ' : 'FALLA'} ${texto}`);
+  if (!ok) fallas++;
+};
 
 function correr(bin, pedido) {
   const archivo = path.join(os.tmpdir(), `pedido_prueba_${process.pid}_${Date.now()}.json`);
@@ -27,7 +30,11 @@ const pedido = {
 const a = correr(falso, pedido);
 revisar(a.r.ok === true, `responde ok con el Claude falso${a.r.ok ? '' : ': ' + a.r.message}`);
 let datos = {};
-try { datos = JSON.parse(a.r.texto || ''); } catch { /* lo marca abajo */ }
+try {
+  datos = JSON.parse(a.r.texto || '');
+} catch {
+  /* lo marca abajo */
+}
 revisar(Boolean(datos.cv && datos.informe), 'el texto trae cv e informe');
 revisar(!a.quedoArchivo, 'borra el archivo del pedido');
 

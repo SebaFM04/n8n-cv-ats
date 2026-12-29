@@ -8,15 +8,21 @@ const T = validarToken($('Pedido de mi lista de ATS').first().json);
 
 const form = $('Pedido de mi lista de ATS').first().json.body || {};
 const accion = String(form.accion || 'agregar').toLowerCase();
-const nombre = String(form.nombre || '').replace(/\s+/g, ' ').trim();
-const tips = String(form.tips || '').replace(/\s+/g, ' ').trim();
+const nombre = String(form.nombre || '')
+  .replace(/\s+/g, ' ')
+  .trim();
+const tips = String(form.tips || '')
+  .replace(/\s+/g, ' ')
+  .trim();
 const perfil = PERFILES[form.perfil] && form.perfil !== 'portal' ? form.perfil : 'estandar';
 
 let lista = [];
 try {
   const it = $input.first();
   if (it.binary && it.binary.data) lista = JSON.parse((await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8'));
-} catch (e) { lista = []; }
+} catch (e) {
+  lista = [];
+}
 lista = normalizarPropios(lista).map(({ nombre, dominios, tips, perfil }) => ({ nombre, dominios, tips, perfil }));
 const mismoNombre = a => a.nombre.toLowerCase() === nombre.toLowerCase();
 
@@ -27,7 +33,9 @@ if (accion === 'borrar') {
   mensaje = T('mis_ats.saque', { nombre });
 } else {
   // Acepta "dominio.com", "https://jobs.dominio.com/oferta" o "www.dominio.com"
-  const crudo = String(form.dominio || '').trim().toLowerCase();
+  const crudo = String(form.dominio || '')
+    .trim()
+    .toLowerCase();
   const partes = partirUrl(/^[a-z]+:\/\//.test(crudo) ? crudo : `https://${crudo}`);
   // Si pegó una URL entera, se guarda el dominio base (jobs.empresa-ats.com -> empresa-ats.com)
   const dominio = !partes ? '' : /[:/]/.test(crudo) ? dominioBase(partes.host) : partes.host;
@@ -53,5 +61,11 @@ if (accion === 'borrar') {
   }
 }
 lista.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-const binary = { data: await this.helpers.prepareBinaryData(Buffer.from(JSON.stringify(lista, null, 2) + '\n', 'utf8'), 'ats_propios.json', 'application/json') };
+const binary = {
+  data: await this.helpers.prepareBinaryData(
+    Buffer.from(JSON.stringify(lista, null, 2) + '\n', 'utf8'),
+    'ats_propios.json',
+    'application/json',
+  ),
+};
 return [{ json: { ruta: `${config.proyecto.replace(/[\\/]+$/, '')}/ats_propios.json`, mensaje, propios: lista }, binary }];

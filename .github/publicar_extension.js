@@ -13,8 +13,11 @@ function publicar(sitio, gh = args => execFileSync('gh', args, { encoding: 'utf8
   fs.mkdirSync(carpeta, { recursive: true });
   const n = v => v.split('.').map(Number);
   // Las dos últimas: la anterior queda por si alguien la está bajando justo ahora
-  const versiones = JSON.parse(gh(['release', 'list', '--limit', '1000', '--exclude-drafts', '--json', 'tagName'])).map(r => (/^firefox-v(\d+\.\d+\.\d+)$/.exec(r.tagName) || [])[1]).filter(Boolean)
-    .sort((a, b) => n(b)[0] - n(a)[0] || n(b)[1] - n(a)[1] || n(b)[2] - n(a)[2]).slice(0, 2)
+  const versiones = JSON.parse(gh(['release', 'list', '--limit', '1000', '--exclude-drafts', '--json', 'tagName']))
+    .map(r => (/^firefox-v(\d+\.\d+\.\d+)$/.exec(r.tagName) || [])[1])
+    .filter(Boolean)
+    .sort((a, b) => n(b)[0] - n(a)[0] || n(b)[1] - n(a)[1] || n(b)[2] - n(a)[2])
+    .slice(0, 2)
     .map(version => {
       const archivo = `cv-postulaciones-${version}.xpi`;
       gh(['release', 'download', `firefox-v${version}`, '--pattern', archivo, '--dir', carpeta]);
@@ -27,4 +30,11 @@ function publicar(sitio, gh = args => execFileSync('gh', args, { encoding: 'utf8
 }
 
 module.exports = { publicar };
-if (require.main === module) console.log(`Extensión para Firefox: ${publicar(process.argv[2]).map(v => v.version).join(', ') || 'todavía no hay ninguna firmada'}`);
+if (require.main === module)
+  console.log(
+    `Extensión para Firefox: ${
+      publicar(process.argv[2])
+        .map(v => v.version)
+        .join(', ') || 'todavía no hay ninguna firmada'
+    }`,
+  );

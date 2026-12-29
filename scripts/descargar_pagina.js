@@ -23,9 +23,15 @@ const MINIMO_VISIBLE = 1500;
 const ESPERA_NAVEGADOR_MS = 45000;
 const HEADERS = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Accept-Language': 'es-AR,es;q=0.9,en;q=0.8' };
 
-const textoVisible = h => String(h || '')
-  .replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<noscript[\s\S]*?<\/noscript>/gi, ' ')
-  .replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+const textoVisible = h =>
+  String(h || '')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<noscript[\s\S]*?<\/noscript>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 const tieneJobPosting = h => /<script[^>]*application\/ld\+json[^>]*>[\s\S]*?JobPosting/i.test(String(h || ''));
 const pareceVacia = h => !tieneJobPosting(h) && textoVisible(h).length < MINIMO_VISIBLE;
 
@@ -34,11 +40,14 @@ const pareceVacia = h => !tieneJobPosting(h) && textoVisible(h).length < MINIMO_
 function bloqueo(h) {
   if (!pareceVacia(h)) return '';
   const t = textoVisible(h);
-  if (/security check|enable javascript and cookies|verify you are (a )?human|checking your browser|are you a robot|captcha|access denied/i.test(t)
-    || /cf-challenge|challenge-platform|cf_chl_|px-captcha/i.test(String(h || '').slice(0, 200000)))
+  if (
+    /security check|enable javascript and cookies|verify you are (a )?human|checking your browser|are you a robot|captcha|access denied/i.test(
+      t,
+    ) ||
+    /cf-challenge|challenge-platform|cf_chl_|px-captcha/i.test(String(h || '').slice(0, 200000))
+  )
     return T('descarga.antibots');
-  if (/authwall|sign in to (view|see)|inici(a|á) sesi(o|ó)n para (ver|continuar)/i.test(t))
-    return T('descarga.login');
+  if (/authwall|sign in to (view|see)|inici(a|á) sesi(o|ó)n para (ver|continuar)/i.test(t)) return T('descarga.login');
   return '';
 }
 
@@ -46,24 +55,48 @@ function bloqueo(h) {
 // devuelve nada (por ejemplo, Edge con una actualización a medio instalar se cierra enseguida), sigue el próximo.
 function buscarNavegadores() {
   const propio = process.env.CV_NAVEGADOR ? [process.env.CV_NAVEGADOR] : [];
-  const candidatos = process.platform === 'win32'
-    ? [
-      path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Microsoft\\Edge\\Application\\msedge.exe'),
-      path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Microsoft\\Edge\\Application\\msedge.exe'),
-      path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Google\\Chrome\\Application\\chrome.exe'),
-      path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Google\\Chrome\\Application\\chrome.exe'),
-      path.join(process.env.LOCALAPPDATA || '', 'Google\\Chrome\\Application\\chrome.exe'),
-    ]
-    : (process.env.PATH || '').split(':').flatMap(d =>
-      ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge'].map(n => path.join(d, n)));
+  const candidatos =
+    process.platform === 'win32'
+      ? [
+          path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Microsoft\\Edge\\Application\\msedge.exe'),
+          path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Microsoft\\Edge\\Application\\msedge.exe'),
+          path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Google\\Chrome\\Application\\chrome.exe'),
+          path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Google\\Chrome\\Application\\chrome.exe'),
+          path.join(process.env.LOCALAPPDATA || '', 'Google\\Chrome\\Application\\chrome.exe'),
+        ]
+      : (process.env.PATH || '')
+          .split(':')
+          .flatMap(d =>
+            ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge'].map(n => path.join(d, n)),
+          );
   return [...new Set([...propio, ...candidatos.filter(c => c && fs.existsSync(c))])];
 }
 
 // Direcciones que no son de internet: esta PC, la red local y rangos reservados
 const INTERNAS = new net.BlockList();
-for (const [red, bits] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12],
-  ['192.0.0.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['224.0.0.0', 4], ['240.0.0.0', 4]]) INTERNAS.addSubnet(red, bits, 'ipv4');
-for (const [red, bits] of [['::', 128], ['::1', 128], ['64:ff9b::', 96], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8]]) INTERNAS.addSubnet(red, bits, 'ipv6');
+for (const [red, bits] of [
+  ['0.0.0.0', 8],
+  ['10.0.0.0', 8],
+  ['100.64.0.0', 10],
+  ['127.0.0.0', 8],
+  ['169.254.0.0', 16],
+  ['172.16.0.0', 12],
+  ['192.0.0.0', 24],
+  ['192.168.0.0', 16],
+  ['198.18.0.0', 15],
+  ['224.0.0.0', 4],
+  ['240.0.0.0', 4],
+])
+  INTERNAS.addSubnet(red, bits, 'ipv4');
+for (const [red, bits] of [
+  ['::', 128],
+  ['::1', 128],
+  ['64:ff9b::', 96],
+  ['fc00::', 7],
+  ['fe80::', 10],
+  ['ff00::', 8],
+])
+  INTERNAS.addSubnet(red, bits, 'ipv6');
 const permitido = process.env.CV_PERMITIR_LOCAL || '';
 
 class DireccionInterna extends Error {}
@@ -72,8 +105,7 @@ async function exigirPublica(url) {
   const host = new URL(url).hostname.replace(/^\[|\]$/g, '');
   const ips = net.isIP(host) ? [{ address: host, family: net.isIP(host) }] : await dns.lookup(host, { all: true });
   // BlockList reconoce sola las IPv4 escritas como IPv6 (::ffff:127.0.0.1)
-  if (ips.some(ip => INTERNAS.check(ip.address, ip.family === 6 ? 'ipv6' : 'ipv4')))
-    throw new DireccionInterna(T('descarga.interna'));
+  if (ips.some(ip => INTERNAS.check(ip.address, ip.family === 6 ? 'ipv6' : 'ipv4'))) throw new DireccionInterna(T('descarga.interna'));
 }
 
 // Sigue las redirecciones a mano para revisar cada destino antes de abrirlo
@@ -90,32 +122,72 @@ async function descargaDirecta(url) {
 }
 
 // El navegador sigue solo las redirecciones hechas con JavaScript: se le cierran los nombres y direcciones locales
-const REGLAS_NAVEGADOR = ['localhost', '*.localhost', '*.local', '0.*', '10.*', '127.*', '169.254.*', '192.168.*', '[::*', '[fc*', '[fd*', '[fe80*',
-  ...Array.from({ length: 16 }, (_, i) => `172.${16 + i}.*`)].map(h => `MAP ${h} ~NOTFOUND`)
-  .concat(permitido ? [`EXCLUDE ${permitido.split(':')[0]}`] : []).join(' , ');
+const REGLAS_NAVEGADOR = [
+  'localhost',
+  '*.localhost',
+  '*.local',
+  '0.*',
+  '10.*',
+  '127.*',
+  '169.254.*',
+  '192.168.*',
+  '[::*',
+  '[fc*',
+  '[fd*',
+  '[fe80*',
+  ...Array.from({ length: 16 }, (_, i) => `172.${16 + i}.*`),
+]
+  .map(h => `MAP ${h} ~NOTFOUND`)
+  .concat(permitido ? [`EXCLUDE ${permitido.split(':')[0]}`] : [])
+  .join(' , ');
 
 function conNavegador(url, navegador) {
   return new Promise(resolve => {
     const perfil = fs.mkdtempSync(path.join(os.tmpdir(), 'cv-navegador-'));
-    const args = ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
-      `--user-data-dir=${perfil}`, '--virtual-time-budget=15000', `--host-resolver-rules=${REGLAS_NAVEGADOR}`,
-      '--dump-dom', url];
+    const args = [
+      '--headless=new',
+      '--disable-gpu',
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--disable-extensions',
+      `--user-data-dir=${perfil}`,
+      '--virtual-time-budget=15000',
+      `--host-resolver-rules=${REGLAS_NAVEGADOR}`,
+      '--dump-dom',
+      url,
+    ];
     let out = '';
     let err = '';
     let hijo;
     const terminar = res => {
       clearTimeout(limite);
-      setTimeout(() => { try { fs.rmSync(perfil, { recursive: true, force: true }); } catch { /* queda en temp */ } }, 500);
+      setTimeout(() => {
+        try {
+          fs.rmSync(perfil, { recursive: true, force: true });
+        } catch {
+          /* queda en temp */
+        }
+      }, 500);
       resolve(res);
     };
-    const limite = setTimeout(() => { try { hijo.kill(); } catch { /* ya terminó */ } }, ESPERA_NAVEGADOR_MS);
+    const limite = setTimeout(() => {
+      try {
+        hijo.kill();
+      } catch {
+        /* ya terminó */
+      }
+    }, ESPERA_NAVEGADOR_MS);
     try {
       hijo = spawn(navegador, args, { windowsHide: true });
     } catch (e) {
       return terminar({ html: '', error: e.message });
     }
-    hijo.stdout.on('data', d => { out += d; });
-    hijo.stderr.on('data', d => { err += d; });
+    hijo.stdout.on('data', d => {
+      out += d;
+    });
+    hijo.stderr.on('data', d => {
+      err += d;
+    });
     hijo.on('error', e => terminar({ html: '', error: e.message }));
     hijo.on('close', () => terminar({ html: out, error: out ? '' : err.trim().slice(0, 300) }));
   });
@@ -124,16 +196,22 @@ function conNavegador(url, navegador) {
 (async () => {
   let url;
   try {
-    url = Buffer.from(String(process.argv[2] || ''), 'base64').toString('utf8').trim();
-  } catch { url = ''; }
+    url = Buffer.from(String(process.argv[2] || ''), 'base64')
+      .toString('utf8')
+      .trim();
+  } catch {
+    url = '';
+  }
   if (!/^https?:\/\/[^\s/]+/i.test(url)) return salir({ ok: false, message: T('error.url_oferta') });
 
   const avisos = [];
   let directa = { html: '', estado: 0 };
   let errorDirecta = '';
-  try { directa = await descargaDirecta(url); } catch (e) {
+  try {
+    directa = await descargaDirecta(url);
+  } catch (e) {
     if (e instanceof DireccionInterna) return salir({ ok: false, message: e.message });
-    errorDirecta = String(e.cause && e.cause.message || e.message);
+    errorDirecta = String((e.cause && e.cause.message) || e.message);
   }
 
   let html = directa.html;
@@ -142,7 +220,11 @@ function conNavegador(url, navegador) {
     const navegadores = buscarNavegadores();
     for (const navegador of navegadores) {
       const r = await conNavegador(url, navegador);
-      if (r.html && textoVisible(r.html).length > textoVisible(html).length) { html = r.html; metodo = 'navegador'; break; }
+      if (r.html && textoVisible(r.html).length > textoVisible(html).length) {
+        html = r.html;
+        metodo = 'navegador';
+        break;
+      }
       if (!html && r.error) errorDirecta = errorDirecta || r.error;
       if (r.html) break; // abrió bien pero no había más texto: no tiene sentido probar otro
     }

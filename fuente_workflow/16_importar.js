@@ -20,10 +20,10 @@ const sello = ahora.slice(0, 10) + '_' + ahora.slice(11, 19).replace(/:/g, '') +
 const p = config.proyecto.replace(/[\\/]+$/, '');
 const win = s => s.replace(/\//g, '\\');
 const ruta = `${p}/importados/${sello}.${ext}`;
-const comandoMkdir = config.sistema === 'windows'
-  ? `if not exist "${win(p)}\\importados" mkdir "${win(p)}\\importados"`
-  : `mkdir -p "${p}/importados"`;
-const comando = config.sistema === 'windows'
-  ? `"${win(p)}\\importar.bat" "${win(ruta)}" ${T.idioma}`
-  : `python3 "${p}/scripts/importar_cv.py" "${ruta}" --borrar --idioma ${T.idioma}`;
+const comandoMkdir =
+  config.sistema === 'windows' ? `if not exist "${win(p)}\\importados" mkdir "${win(p)}\\importados"` : `mkdir -p "${p}/importados"`;
+const comando =
+  config.sistema === 'windows'
+    ? `"${win(p)}\\importar.bat" "${win(ruta)}" ${T.idioma}`
+    : `python3 "${p}/scripts/importar_cv.py" "${ruta}" --borrar --idioma ${T.idioma}`;
 return [{ json: { lang: T.idioma, ruta, nombre, ext, comandoMkdir, comando }, binary: { data: item.binary[clave] } }];

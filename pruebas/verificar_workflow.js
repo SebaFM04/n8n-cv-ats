@@ -12,22 +12,29 @@ const nombres = new Set(w.nodes.map(n => n.name));
 
 for (const n of w.nodes) {
   if (n.type === 'n8n-nodes-base.code') {
-    try { new AsyncFunction('$', '$input', '$json', n.parameters.jsCode); }
-    catch (e) { errores.push(`El código de "${n.name}" no compila: ${e.message}`); }
+    try {
+      new AsyncFunction('$', '$input', '$json', n.parameters.jsCode);
+    } catch (e) {
+      errores.push(`El código de "${n.name}" no compila: ${e.message}`);
+    }
   }
   if (JSON.stringify(n.parameters).includes('__CARPETA_PROYECTO__')) errores.push(`"${n.name}" quedó sin la ruta del proyecto`);
 }
 const conEntrada = new Set();
 for (const [origen, salidas] of Object.entries(w.connections)) {
   if (!nombres.has(origen)) errores.push(`Conexión desde un nodo que no existe: "${origen}"`);
-  for (const salida of salidas.main || []) for (const c of salida || []) {
-    if (!nombres.has(c.node)) errores.push(`"${origen}" apunta a un nodo que no existe: "${c.node}"`);
-    conEntrada.add(c.node);
-  }
+  for (const salida of salidas.main || [])
+    for (const c of salida || []) {
+      if (!nombres.has(c.node)) errores.push(`"${origen}" apunta a un nodo que no existe: "${c.node}"`);
+      conEntrada.add(c.node);
+    }
 }
 for (const n of w.nodes) {
   if (!n.type.endsWith('.webhook') && !conEntrada.has(n.name)) errores.push(`"${n.name}" no recibe ninguna conexión`);
 }
 
-if (errores.length) { errores.forEach(e => console.log('ERROR ' + e)); process.exit(1); }
+if (errores.length) {
+  errores.forEach(e => console.log('ERROR ' + e));
+  process.exit(1);
+}
 console.log(`Workflow OK: ${w.nodes.length} nodos, ${w.nodes.filter(n => n.type === 'n8n-nodes-base.code').length} nodos Code.`);

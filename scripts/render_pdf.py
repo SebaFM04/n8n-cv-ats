@@ -1,6 +1,7 @@
 """Genera el CV en PDF (apto ATS) a partir de cv.json.
 Uso: python render_pdf.py cv.json salida.pdf
 """
+
 import json
 import os
 import sys
@@ -18,9 +19,11 @@ from reportlab.platypus.flowables import HRFlowable
 
 FONT_SETS = [
     ("C:/Windows/Fonts/arial.ttf", "C:/Windows/Fonts/arialbd.ttf", "C:/Windows/Fonts/ariali.ttf"),
-    ("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-     "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
-     "/usr/share/fonts/truetype/liberation/LiberationSans-Italic.ttf"),
+    (
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Italic.ttf",
+    ),
 ]
 
 
@@ -55,8 +58,7 @@ def main(src, out):
     story += [Paragraph(e(c), s_cont) for c in cv["contact"]]
 
     for title, items in cv["sections"]:
-        pending = [Paragraph(e(title), s_sec),
-                   HRFlowable(width="100%", thickness=0.7, color="#444444", spaceBefore=0, spaceAfter=2)]
+        pending = [Paragraph(e(title), s_sec), HRFlowable(width="100%", thickness=0.7, color="#444444", spaceBefore=0, spaceAfter=2)]
         for it in items:
             k = it[0]
             if k == "p":
@@ -85,10 +87,19 @@ def main(src, out):
             else:
                 story += f
 
-    doc = SimpleDocTemplate(out, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm,
-                            topMargin=15 * mm, bottomMargin=15 * mm,
-                            title=f"{cv['name']} - CV", author=cv["name"], subject="Resume" if cv.get("lang") == "en" else "Currículum Vitae",
-                            keywords=cv.get("keywords", ""), creator="CV")
+    doc = SimpleDocTemplate(
+        out,
+        pagesize=A4,
+        leftMargin=18 * mm,
+        rightMargin=18 * mm,
+        topMargin=15 * mm,
+        bottomMargin=15 * mm,
+        title=f"{cv['name']} - CV",
+        author=cv["name"],
+        subject="Resume" if cv.get("lang") == "en" else "Currículum Vitae",
+        keywords=cv.get("keywords", ""),
+        creator="CV",
+    )
     doc.build(story)
     print("PDF OK:", out)
 

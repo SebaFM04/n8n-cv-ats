@@ -7,6 +7,7 @@ Uso: python vista_pdf.py cv.pdf
 Crea cv_p1.png, cv_p2.png... al lado del PDF e imprime "PAGINAS: n".
 Si falta pypdfium2 no falla: avisa y sale con código 0 (no hay vista previa, el resto sigue).
 """
+
 import sys
 from pathlib import Path
 

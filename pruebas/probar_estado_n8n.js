@@ -10,7 +10,10 @@ const { DatabaseSync } = require('node:sqlite');
 
 const RAIZ = path.join(__dirname, '..');
 let fallas = 0;
-const ver = (nombre, ok, detalle = '') => { console.log(`${ok ? 'OK   ' : 'FALLA'} ${nombre}${ok ? '' : `  ${String(detalle).slice(0, 300)}`}`); if (!ok) fallas++; };
+const ver = (nombre, ok, detalle = '') => {
+  console.log(`${ok ? 'OK   ' : 'FALLA'} ${nombre}${ok ? '' : `  ${String(detalle).slice(0, 300)}`}`);
+  if (!ok) fallas++;
+};
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cv estado ')); // con un espacio, como puede tener la carpeta de cualquiera
 
 // Cada caso usa su copia del proyecto con lo justo: acceso_n8n.txt se escribe ahí y no en la carpeta de quien corre la prueba
@@ -18,7 +21,8 @@ let numero = 0;
 function proyecto() {
   const dir = path.join(tmp, `proyecto ${++numero}`);
   fs.mkdirSync(path.join(dir, 'scripts'), { recursive: true });
-  for (const f of ['estado_n8n.js', 'textos.js', 'textos_node.js']) fs.copyFileSync(path.join(RAIZ, 'scripts', f), path.join(dir, 'scripts', f));
+  for (const f of ['estado_n8n.js', 'textos.js', 'textos_node.js'])
+    fs.copyFileSync(path.join(RAIZ, 'scripts', f), path.join(dir, 'scripts', f));
   fs.mkdirSync(path.join(dir, 'idiomas'));
   for (const f of ['es.json', 'en.json']) fs.copyFileSync(path.join(RAIZ, 'idiomas', f), path.join(dir, 'idiomas', f));
   return { dir, acceso: path.join(dir, 'acceso_n8n.txt') };
@@ -27,7 +31,10 @@ function proyecto() {
 const bin = path.join(tmp, 'npm');
 fs.mkdirSync(path.join(bin, 'node_modules', 'n8n', 'node_modules', 'bcryptjs'), { recursive: true });
 fs.writeFileSync(path.join(bin, 'node_modules', 'n8n', 'package.json'), '{"name":"n8n"}');
-fs.writeFileSync(path.join(bin, 'node_modules', 'n8n', 'node_modules', 'bcryptjs', 'index.js'), 'exports.hashSync = (c, n) => `$2b$${n}$DE-${Buffer.from(c).toString("hex")}`;');
+fs.writeFileSync(
+  path.join(bin, 'node_modules', 'n8n', 'node_modules', 'bcryptjs', 'index.js'),
+  'exports.hashSync = (c, n) => `$2b$${n}$DE-${Buffer.from(c).toString("hex")}`;',
+);
 
 const CON_CUENTA = { email: 'alguien@ejemplo.com', password: '$2b$10$x' };
 function base(nombre, { email = null, password = null, flow } = {}) {
@@ -46,8 +53,22 @@ const entorno = (datos, extra = {}) => {
   return { ...e, PATH: bin, ...extra };
 };
 function correr(p, datos, args, extra) {
-  const r = spawnSync(process.execPath, [path.join(p.dir, 'scripts', 'estado_n8n.js'), ...args], { env: entorno(datos, extra), encoding: 'utf8' });
-  return { codigo: r.status, texto: r.stdout, error: r.stderr, vars: Object.fromEntries(r.stdout.trim().split(/\r?\n/).filter(Boolean).map(l => [l.split('=')[0], l.slice(l.indexOf('=') + 1)])) };
+  const r = spawnSync(process.execPath, [path.join(p.dir, 'scripts', 'estado_n8n.js'), ...args], {
+    env: entorno(datos, extra),
+    encoding: 'utf8',
+  });
+  return {
+    codigo: r.status,
+    texto: r.stdout,
+    error: r.stderr,
+    vars: Object.fromEntries(
+      r.stdout
+        .trim()
+        .split(/\r?\n/)
+        .filter(Boolean)
+        .map(l => [l.split('=')[0], l.slice(l.indexOf('=') + 1)]),
+    ),
+  };
 }
 const hashDe = clave => `$2b$10$DE-${Buffer.from(clave).toString('hex')}`;
 const leerClave = p => (/(?:Clave|Password): (\S+)/.exec(fs.readFileSync(p.acceso, 'utf8')) || [])[1];
@@ -58,16 +79,34 @@ const leerClave = p => (/(?:Clave|Password): (\S+)/.exec(fs.readFileSync(p.acces
   let p = proyecto();
   let r = correr(p, datos, ['cuenta']);
   const clave = fs.existsSync(p.acceso) ? leerClave(p) : '';
-  ver('sin cuenta: pide que n8n la cree', r.codigo === 0 && r.vars.N8N_INSTANCE_OWNER_MANAGED_BY_ENV === 'true' && r.vars.N8N_INSTANCE_OWNER_EMAIL === 'editor@cv.local', r.texto + r.error);
-  ver('la clave cumple lo que pide n8n y es la del archivo', /^[\w-]{24}$/.test(clave) && /\d/.test(clave) && /[A-Z]/.test(clave) && r.vars.N8N_INSTANCE_OWNER_PASSWORD_HASH === hashDe(clave), r.texto);
+  ver(
+    'sin cuenta: pide que n8n la cree',
+    r.codigo === 0 && r.vars.N8N_INSTANCE_OWNER_MANAGED_BY_ENV === 'true' && r.vars.N8N_INSTANCE_OWNER_EMAIL === 'editor@cv.local',
+    r.texto + r.error,
+  );
+  ver(
+    'la clave cumple lo que pide n8n y es la del archivo',
+    /^[\w-]{24}$/.test(clave) && /\d/.test(clave) && /[A-Z]/.test(clave) && r.vars.N8N_INSTANCE_OWNER_PASSWORD_HASH === hashDe(clave),
+    r.texto,
+  );
   ver('a n8n solo le llega el hash, no la clave', Boolean(clave) && !r.texto.includes(clave));
   ver('no avisa nada de más', r.error === '', r.error);
   r = correr(p, datos, ['cuenta']);
-  ver('si n8n no llegó a crearla, la próxima vez usa la misma clave', leerClave(p) === clave && r.vars.N8N_INSTANCE_OWNER_PASSWORD_HASH === hashDe(clave));
+  ver(
+    'si n8n no llegó a crearla, la próxima vez usa la misma clave',
+    leerClave(p) === clave && r.vars.N8N_INSTANCE_OWNER_PASSWORD_HASH === hashDe(clave),
+  );
   p = proyecto();
   correr(p, datos, ['cuenta'], { CV_IDIOMA: 'en' });
-  ver('otra instalación: otra clave, y el archivo en inglés', leerClave(p) !== clave && /Password: /.test(fs.readFileSync(p.acceso, 'utf8')));
-  for (const [nombre, d] of [['con cuenta', CON_CUENTA], ['con mail y sin clave (SSO)', { ...CON_CUENTA, password: null }], ['con clave y sin mail', { ...CON_CUENTA, email: null }]]) {
+  ver(
+    'otra instalación: otra clave, y el archivo en inglés',
+    leerClave(p) !== clave && /Password: /.test(fs.readFileSync(p.acceso, 'utf8')),
+  );
+  for (const [nombre, d] of [
+    ['con cuenta', CON_CUENTA],
+    ['con mail y sin clave (SSO)', { ...CON_CUENTA, password: null }],
+    ['con clave y sin mail', { ...CON_CUENTA, email: null }],
+  ]) {
     p = proyecto();
     r = correr(p, base(nombre, d), ['cuenta']);
     ver(`${nombre}: no toca nada`, r.codigo === 0 && r.texto === '' && !fs.existsSync(p.acceso), r.texto + r.error);
@@ -75,10 +114,18 @@ const leerClave = p => (/(?:Clave|Password): (\S+)/.exec(fs.readFileSync(p.acces
   const rota = path.join(tmp, 'rota');
   fs.mkdirSync(path.join(rota, '.n8n'), { recursive: true });
   fs.writeFileSync(path.join(rota, '.n8n', 'database.sqlite'), 'esto no es una base');
-  for (const [nombre, d, extra] of [['base ilegible', rota], ['sin base', path.join(tmp, 'nada')], ['sin n8n', datos, { PATH: tmp }]]) {
+  for (const [nombre, d, extra] of [
+    ['base ilegible', rota],
+    ['sin base', path.join(tmp, 'nada')],
+    ['sin n8n', datos, { PATH: tmp }],
+  ]) {
     p = proyecto();
     r = correr(p, d, ['cuenta'], extra);
-    ver(`${nombre}: no crea nada y avisa`, r.codigo === 1 && r.texto === '' && !fs.existsSync(p.acceso) && /No pude crear la cuenta/.test(r.error), r.texto + r.error);
+    ver(
+      `${nombre}: no crea nada y avisa`,
+      r.codigo === 1 && r.texto === '' && !fs.existsSync(p.acceso) && /No pude crear la cuenta/.test(r.error),
+      r.texto + r.error,
+    );
   }
   p = proyecto();
   fs.mkdirSync(p.acceso); // hay una carpeta con ese nombre: no se puede escribir
@@ -101,10 +148,15 @@ const leerClave = p => (/(?:Clave|Password): (\S+)/.exec(fs.readFileSync(p.acces
   const s = net.createServer().listen(0, '127.0.0.1');
   await new Promise(ok => s.on('listening', ok));
   const puerto = s.address().port;
-  const abierto = () => new Promise(ok => spawn(process.execPath, [path.join(p.dir, 'scripts', 'estado_n8n.js'), 'abierto'], { env: entorno(datos, { N8N_PORT: String(puerto) }) }).on('exit', ok));
-  ver('puerto ocupado: ya está abierto', await abierto() === 0);
+  const abierto = () =>
+    new Promise(ok =>
+      spawn(process.execPath, [path.join(p.dir, 'scripts', 'estado_n8n.js'), 'abierto'], {
+        env: entorno(datos, { N8N_PORT: String(puerto) }),
+      }).on('exit', ok),
+    );
+  ver('puerto ocupado: ya está abierto', (await abierto()) === 0);
   await new Promise(ok => s.close(ok));
-  ver('puerto libre: no está abierto', await abierto() === 1);
+  ver('puerto libre: no está abierto', (await abierto()) === 1);
 
   console.log(fallas ? `${fallas} falla(s)` : 'Todo OK');
   process.exit(fallas ? 1 : 0);

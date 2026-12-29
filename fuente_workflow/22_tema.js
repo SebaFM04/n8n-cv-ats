@@ -9,5 +9,11 @@ const tema = String((pedido.body || {}).tema || '');
 if (!['auto', 'claro', 'oscuro'].includes(tema)) throw new Error(T('error.tema'));
 const idioma = String((pedido.body || {}).idioma || 'auto');
 if (!/^(auto|[a-z]{2,3}(-[A-Za-z0-9]{2,8})?)$/.test(idioma)) throw new Error(T('error.idioma'));
-const binary = { data: await this.helpers.prepareBinaryData(Buffer.from(JSON.stringify({ tema, idioma }, null, 2) + '\n', 'utf8'), 'preferencias.json', 'application/json') };
+const binary = {
+  data: await this.helpers.prepareBinaryData(
+    Buffer.from(JSON.stringify({ tema, idioma }, null, 2) + '\n', 'utf8'),
+    'preferencias.json',
+    'application/json',
+  ),
+};
 return [{ json: { ruta: `${config.proyecto.replace(/[\\/]+$/, '')}/preferencias.json`, tema, idioma }, binary }];
