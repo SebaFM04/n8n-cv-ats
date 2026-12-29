@@ -393,6 +393,7 @@ How the pieces fit together, and why, is in [ARQUITECTURA.md](ARQUITECTURA.md) (
 | `scripts\importar_cv.py`, `importar.bat` | Turn a PDF, DOCX, TeX or TXT resume into Markdown, without AI |
 | `render.bat`, `convertir_md.bat` | Shortcuts to generate the files |
 | `scripts\postulaciones.js` | Lists your applications and changes their status |
+| `scripts\comunes.js` | Shared helpers: local time, Windows paths, accents and application statuses |
 | `scripts\claude_code.js` | Calls Claude Code (`claude -p`) with your subscription |
 | `scripts\descargar_pagina.js` | Downloads the posting from the URL; if it loads with JavaScript, opens it with headless Edge or Chrome |
 | `instalar.bat`, `instalar.ps1`, `iniciar_n8n.bat` | Installation and startup |

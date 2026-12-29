@@ -4,6 +4,7 @@ const f = $('Preparar CV fuente').first().json;
 const e = $('Obtener entradas').first().json;
 /*TEXTOS*/
 const T = textosDe(e.lang);
+/*COMUNES*/
 /*IDIOMA*/
 /*TEXTO_OFERTA*/
 const traducir = e.modo === 'traducir';
@@ -12,14 +13,12 @@ const ordenar = e.modo === 'ordenar';
 // Contexto que usan este nodo y "Validar respuesta": al adaptar sale de "Detectar ATS"; al traducir se arma acá
 let o;
 if (traducir || ordenar) {
-  const ahora = new Date(Date.now() - 3 * 3600 * 1000).toISOString();
-  const sello = ahora.slice(0, 10) + '_' + ahora.slice(11, 19).replace(/:/g, '');
+  const sello = selloLocal(new Date());
   // Al ordenar, el CV queda en el idioma en que está escrito
   const idiomaTexto = detectarIdioma(f.fuenteTexto).idioma || 'es';
   o = {
     proyecto: e.proyecto,
     modelo: e.modelo,
-    sistema: e.sistema,
     notas: e.notas,
     url: '',
     origen: traducir ? T('origen.traduccion') : T('origen.importado'),
@@ -179,11 +178,8 @@ ${f.noTengo.length ? f.noTengo.map(x => '- ' + x).join('\n') : '- (sin lista)'}
 CV FUENTE EN MARKDOWN (única fuente de verdad):
 ${f.fuenteTexto}`;
 }
-const body = { model: o.modelo, max_tokens: 8000, system, messages: [{ role: 'user', content: user }] };
-const contexto = traducir || ordenar ? o : null;
-if (e.motor !== 'claude_code') return [{ json: { motor: 'api', body, contexto } }];
 
-// Claude Code (suscripción): el pedido viaja en un archivo que scripts/claude_code.js lee y borra
+// Esquema de la respuesta: se le exige a los dos motores
 const lista = { type: 'array', items: { type: 'string' } };
 const item = { type: 'array', items: { type: 'string' }, minItems: 2 };
 const schema = {
@@ -220,12 +216,31 @@ const schema = {
     },
   },
 };
+const contexto = traducir || ordenar ? o : null;
+if (e.motor !== 'claude_code') {
+  // La API rechaza con un error 400 los topes de las listas (minItems mayor que 1 y maxItems): van sin eso, "Validar respuesta" revisa la forma
+  const paraApi = x => {
+    if (Array.isArray(x)) return x.map(paraApi);
+    if (!x || typeof x !== 'object') return x;
+    return Object.fromEntries(
+      Object.entries(x)
+        .filter(([k]) => k !== 'maxItems')
+        .map(([k, v]) => [k, k === 'minItems' ? Math.min(v, 1) : paraApi(v)]),
+    );
+  };
+  const body = {
+    model: o.modelo,
+    max_tokens: 8000,
+    system,
+    messages: [{ role: 'user', content: user }],
+    output_config: { format: { type: 'json_schema', schema: paraApi(schema) } },
+  };
+  return [{ json: { motor: 'api', body, contexto } }];
+}
+
+// Claude Code (suscripción): el pedido viaja en un archivo que scripts/claude_code.js lee y borra
 const ruta = `${o.proyecto}/salidas/.pedido_${Date.now()}.json`;
-const win = x => x.replace(/\//g, '\\');
-const comando =
-  o.sistema === 'windows'
-    ? `node "${win(o.proyecto)}\\scripts\\claude_code.js" "${win(ruta)}" --idioma ${T.idioma}`
-    : `node "${o.proyecto}/scripts/claude_code.js" "${ruta}" --idioma ${T.idioma}`;
+const comando = `node "${rutaWindows(`${o.proyecto}/scripts/claude_code.js`)}" "${rutaWindows(ruta)}" --idioma ${T.idioma}`;
 const pedido = JSON.stringify({ system, user, schema, model: o.modelo });
 return [
   {

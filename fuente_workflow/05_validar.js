@@ -12,6 +12,7 @@ const o = traducir || ordenar ? $('Armar pedido a Claude').first().json.contexto
 
 /*TEXTOS*/
 const T = textosDe($('Obtener entradas').first().json.lang);
+/*COMUNES*/
 /*COMANDOS*/
 /*COBERTURA*/
 /*IDIOMA*/
@@ -28,7 +29,7 @@ if (!texto) throw new Error(T('error.claude_sin_texto', { motivo: JSON.stringify
 let r;
 try {
   r = JSON.parse(texto.slice(texto.indexOf('{'), texto.lastIndexOf('}') + 1));
-} catch (err) {
+} catch {
   throw new Error(T('error.claude_json', { inicio: texto.slice(0, 300) }));
 }
 
@@ -83,7 +84,7 @@ const motorTexto = $('Obtener entradas').first().json.motor === 'claude_code' ? 
 
 if (ordenar) {
   // El texto importado no tiene entradas para comparar: se controla término por término, y que las empresas existan
-  const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const norm = s => sinAcentos(s).toLowerCase();
   const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const textos = [cv.name, ...cv.contact, cv.headline, ...cv.sections.flatMap(([, items]) => items.flatMap(it => it.slice(1)))];
   const sospechosos = terminosAjenos({ textos, fuente: f.fuenteTexto, mirarMayusculas: lang === 'es', terminosEn }).map(x => x.palabra);
@@ -102,7 +103,7 @@ if (ordenar) {
     if (!new RegExp(`(^|[^a-z0-9])${escRe(w)}($|[^a-z0-9])`).test(resultado)) perdidas.push(m[0]);
   }
   const base = `${slugArchivo(nombrePropio(cv.name))}_${o.base}`;
-  const c = comandos(o.sistema, o.proyecto, o.carpeta, base);
+  const c = comandos(o.proyecto, o.carpeta, base);
   const md = aMarkdown(cv);
   const informe = `# ${T('informe.titulo_ordenar')}
 
@@ -213,7 +214,7 @@ ${T('informe.limite')}`;
 
 if (traducir) {
   const base = `${slugArchivo(nombrePropio(cv.name))}_${o.base}${L.sufijo}`;
-  const c = comandos(o.sistema, o.proyecto, o.carpeta, base);
+  const c = comandos(o.proyecto, o.carpeta, base);
   const hoy = o.carpeta.split('/salidas/')[1].slice(0, 10);
   const informe = `# ${T('informe.titulo_traducir')}
 
@@ -270,7 +271,7 @@ const perfil = o.perfil;
 
 const empresa = o.oferta.empresa || inf.empresa || T('campo.empresa');
 const base = `${slugArchivo(nombrePropio(cv.name))}_${o.base}${L.sufijo}`;
-const c = comandos(o.sistema, o.proyecto, o.carpeta, base);
+const c = comandos(o.proyecto, o.carpeta, base);
 const hoy = o.carpeta.split('/salidas/')[1].slice(0, 10);
 
 const informe = `# ${T('informe.titulo')}

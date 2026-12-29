@@ -105,7 +105,7 @@ const B = '2026-01-12_100000_Otra_Dev';
     const web = fs.readFileSync(path.join(RAIZ, 'web', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
     const csv = new Function(
       'T',
-      `${web.match(/^const ESTADOS = .*$/m)[0]}\n${web.match(/^const fechaCorta = .*$/m)[0]}\n${web.match(/^function postulacionesACsv[\s\S]*?^}$/m)[0]}\nreturn postulacionesACsv;`,
+      `${web.match(/^const fechaCorta = .*$/m)[0]}\n${web.match(/^function postulacionesACsv[\s\S]*?^}$/m)[0]}\nreturn postulacionesACsv;`,
     )(require('../scripts/textos_node.js').textosDe('es'));
     const filas = csv([{ ...base, puesto: '=HYPERLINK("x")', fecha: '2026-01-10', enviada: '2026-01-15', estado: 'enviada' }]).split(
       '\r\n',

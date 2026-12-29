@@ -1,64 +1,6 @@
 {
-  "fuente_workflow/01_entradas.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
   "fuente_workflow/03_ats.js": {
-    "no-unused-vars": {
-      "count": 1
-    },
     "prefer-const": {
-      "count": 1
-    }
-  },
-  "fuente_workflow/05_validar.js": {
-    "no-unused-vars": {
-      "count": 1
-    },
-    "preserve-caught-error": {
-      "count": 1
-    }
-  },
-  "fuente_workflow/09_claude_code.js": {
-    "no-unused-vars": {
-      "count": 1
-    },
-    "preserve-caught-error": {
-      "count": 1
-    }
-  },
-  "fuente_workflow/10_agregar_ats.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "fuente_workflow/11_descarga.js": {
-    "no-unused-vars": {
-      "count": 1
-    },
-    "preserve-caught-error": {
-      "count": 1
-    }
-  },
-  "fuente_workflow/18_importado.js": {
-    "no-unused-vars": {
-      "count": 1
-    },
-    "preserve-caught-error": {
-      "count": 1
-    }
-  },
-  "fuente_workflow/19_pagina.js": {
-    "no-unused-vars": {
-      "count": 2
-    }
-  },
-  "fuente_workflow/21_postulaciones_leer.js": {
-    "no-unused-vars": {
-      "count": 1
-    },
-    "preserve-caught-error": {
       "count": 1
     }
   },

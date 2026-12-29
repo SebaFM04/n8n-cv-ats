@@ -25,8 +25,10 @@ def nuevo_id():
 
 
 def modulo(nombre):
-    """Código de scripts/<nombre>, sin la línea que lo exporta para Node."""
-    return re.sub(r"\nif \(typeof module.*\n?$", "\n", (B.parent / "scripts" / nombre).read_text(encoding="utf-8")).strip()
+    """Código de scripts/<nombre>, sin la línea que lo exporta para Node ni la que trae comunes.js, que en el nodo va aparte."""
+    codigo = (B.parent / "scripts" / nombre).read_text(encoding="utf-8")
+    codigo = re.sub(r"^const \{.*\} = require\('\./comunes\.js'\);\n", "", codigo, flags=re.M)
+    return re.sub(r"\nif \(typeof module.*\n?$", "\n", codigo).strip()
 
 
 # Clave local de esta PC: se crea una vez y no va a git (ver token.js)
@@ -36,6 +38,8 @@ if not archivo_token.exists() or len(archivo_token.read_text(encoding="utf-8").s
 token = (B / "token.js").read_text(encoding="utf-8").replace("__TOKEN_LOCAL__", archivo_token.read_text(encoding="utf-8").strip())
 # Módulos que se pegan en los nodos: donde el código dice /*NOMBRE*/ va el archivo. Para sumar uno alcanza con agregarlo acá
 MODULOS = {
+    # Va antes que los demás en el nodo: varios lo usan
+    "COMUNES": modulo("comunes.js"),
     "PARSER": modulo("md_parser.js"),
     # Los nodos que generan archivos también pasan cv.json a MD, TXT y TeX
     "COMANDOS": (B / "comandos.js").read_text(encoding="utf-8") + "\n" + modulo("cv_a_texto.js"),
@@ -455,7 +459,10 @@ guardar = node(
     "n8n-nodes-base.readWriteFile",
     1.1,
     {"operation": "write", "fileName": "={{ $json.ruta }}", "dataPropertyName": "data", "options": {}},
+    # Escribe varios archivos: si uno falla sigue con los demás, y "Revisar archivos guardados" corta y avisa
+    onError="continueRegularOutput",
 )
+guardados = code_node("Revisar archivos guardados", "23_guardados.js")
 render = node("Generar PDF y DOCX", "n8n-nodes-base.executeCommand", 1, {"executeOnce": True, "command": "={{ " + U + ".comando }}"})
 vista = code_node("Agregar vista previa", "17_vista.js")
 listo = responder_json("Responder resultado", "$json.respuesta")
@@ -475,7 +482,16 @@ error_resp = node(
     300,
 )
 error_resp["executeOnce"] = True
+# Todos los que pueden fallar van acá (lo controla pruebas/verificar_workflow.js). Los que leen ats_propios.json tienen su propia salida
 con_error = [
+    leer_pagina,
+    leer_archivo,
+    leer_ejemplo,
+    archivos,
+    guardados,
+    vista,
+    prompt,
+    unificar,
     validar_tema,
     escribir_tema,
     validar_postu,
@@ -588,6 +604,7 @@ nodes = [
     mkdir,
     archivos,
     guardar,
+    guardados,
     render,
     vista,
     listo,
@@ -653,7 +670,8 @@ for a, b in [
     (unificar, mkdir),
     (mkdir, archivos),
     (archivos, guardar),
-    (guardar, render),
+    (guardar, guardados),
+    (guardados, render),
     (render, vista),
     (vista, listo),
 ]:

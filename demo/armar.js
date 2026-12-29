@@ -12,9 +12,11 @@ const { catalogos } = require('../scripts/textos_node.js');
 const { clavesDe } = require('../scripts/idiomas.js');
 
 // Cada script queda en su propia función, con sus nombres aislados
-const modulo = ruta => `(() => { const module = { exports: {} };\n${leer(ruta)}\nreturn module.exports; })()`;
+// Lo de comunes.js lo traen con require, que en el navegador no existe: va una sola vez, al principio del motor
+const sinRequire = ruta => leer(ruta).replace(/^const \{.*\} = require\('\.\/comunes\.js'\);\n/m, '');
+const modulo = ruta => `(() => { const module = { exports: {} };\n${sinRequire(ruta)}\nreturn module.exports; })()`;
 // Este pide T en cada llamada: acá no se puede leer idiomas/ del disco, como hace al usarlo desde Node
-const validador = `(() => { ${leer('scripts/validador.js').replace(/\nif \(typeof module[^]*$/, '')}\nreturn { validarCv }; })()`;
+const validador = `(() => { ${sinRequire('scripts/validador.js').replace(/\nif \(typeof module[^]*$/, '')}\nreturn { validarCv }; })()`;
 // Las tarjetas de resultados son las de la página real: si cambian de nombre, esto corta y avisa
 const funcion = nombre => {
   const m = web.match(new RegExp(`^function ${nombre}\\([\\s\\S]*?^}$`, 'm')) || web.match(new RegExp(`^const ${nombre} = .*;$`, 'm'));
@@ -25,6 +27,7 @@ const estilos = web.match(/<style>([\s\S]*?)<\/style>/)[1];
 
 const datos = { md: leer('cv_ejemplo.md'), aviso: leer('demo/aviso.txt').trim(), adaptado: JSON.parse(leer('demo/cv_adaptado.json')) };
 const motor = `
+const { sinAcentos } = ${modulo('scripts/comunes.js')};
 const { mdACv } = ${modulo('scripts/md_parser.js')};
 const { cobertura, terminosEn, textoDeCv } = ${modulo('scripts/cobertura.js')};
 const { validarCv } = ${validador};

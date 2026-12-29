@@ -11,7 +11,7 @@ try {
       .split(/\r?\n/)
       .pop(),
   );
-} catch (e) {
+} catch {
   throw new Error(T('importar.error_convertir', { motivo: String(r.stderr || r.stdout || T('error.sin_respuesta')).slice(0, 300) }));
 }
 if (!salida.ok) throw new Error(salida.message || T('importar.error_convertir', { motivo: T('error.sin_respuesta') }));

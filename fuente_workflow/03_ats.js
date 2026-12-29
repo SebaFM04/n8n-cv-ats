@@ -24,6 +24,7 @@ const html = d.html || htmlDeSenales(senales);
 
 /*TEXTOS*/
 const T = textosDe($('Obtener entradas').first().json.lang);
+/*COMUNES*/
 /*ATS*/
 /*TEXTO_OFERTA*/
 /*COBERTURA*/
@@ -71,7 +72,7 @@ for (const m of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)
       posting = jp;
       break;
     }
-  } catch (e) {
+  } catch {
     /* JSON-LD inválido: se ignora */
   }
 }
@@ -131,16 +132,13 @@ const palabrasPosting = descripcionPosting.split(/\s+/).filter(Boolean).length;
 if (descripcionPosting.length >= 300 && descripcionPosting.length < 800) avisos.push(T('aviso.corto', { n: palabrasPosting }));
 else if (!pegado && descripcion.replace(separador, '').trim().length < 800) avisos.push(T('aviso.poco_texto'));
 
-// Carpeta de salida (fecha y hora de Argentina para no pisar corridas anteriores)
+// Carpeta de salida (con fecha y hora, para no pisar corridas anteriores)
 const slug = s =>
-  String(s || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
+  sinAcentos(s)
     .replace(/[^A-Za-z0-9]+/g, '_')
     .replace(/^_|_$/g, '')
     .slice(0, 40);
-const ahora = new Date(Date.now() - 3 * 3600 * 1000).toISOString();
-const sello = ahora.slice(0, 10) + '_' + ahora.slice(11, 19).replace(/:/g, '');
+const sello = selloLocal(new Date());
 // El título del JSON-LD es solo el puesto; el de la página a veces empieza con la empresa
 const puestoCorto = tituloPosting || titulo.split(/\s[-|–]\s/).find(p => !empresa || !p.includes(empresa)) || titulo;
 const carpeta = `${d.proyecto}/salidas/${sello}_${slug(empresa) || 'Empresa'}_${slug(puestoCorto) || 'Puesto'}`;
@@ -201,7 +199,6 @@ return [
       base,
       proyecto: d.proyecto,
       modelo: d.modelo,
-      sistema: d.sistema,
       notas: d.notas,
       url: d.url,
       origen: d.origen,

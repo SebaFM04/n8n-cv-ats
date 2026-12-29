@@ -2,19 +2,17 @@
 // Uso: node postulaciones.js <carpeta salidas> listar
 //      node postulaciones.js <carpeta salidas> cambiar <carpeta> <estado>
 //      --idioma en: idioma de los mensajes (por defecto, español)
-// Imprime un JSON: { ok, postulaciones, avisos } o { ok: false, message }. Siempre sale con código 0, así la página recibe el motivo.
+// Imprime un JSON: { ok, postulaciones, avisos, estados } o { ok: false, message }. Siempre sale con código 0, así la página recibe el motivo.
 const fs = require('fs');
 const path = require('path');
 const { textosDe, idiomaPedido } = require('./textos_node.js');
+const { fechaLocal, ESTADOS_POSTULACION: ESTADOS } = require('./comunes.js');
 
 const T = textosDe(idiomaPedido());
 
-const ESTADOS = ['generada', 'enviada', 'entrevista', 'oferta', 'rechazo'];
 const CARPETA = /^\d{4}-\d{2}-\d{2}_[A-Za-z0-9_-]+$/;
 const DIAS_SIN_RESPUESTA = 7;
 
-const dosCifras = n => String(n).padStart(2, '0');
-const fechaLocal = d => `${d.getFullYear()}-${dosCifras(d.getMonth() + 1)}-${dosCifras(d.getDate())}`;
 // Días de calendario entre dos fechas AAAA-MM-DD
 const diasEntre = (desde, hasta) => Math.round((Date.parse(hasta) - Date.parse(desde)) / 86400000);
 
@@ -54,7 +52,7 @@ function listar(salidas, hoy = fechaLocal(new Date())) {
     });
   }
   postulaciones.sort((a, b) => b.carpeta.localeCompare(a.carpeta));
-  return { ok: true, postulaciones, avisos };
+  return { ok: true, postulaciones, avisos, estados: ESTADOS };
 }
 
 function cambiar(salidas, carpeta, estado, hoy = fechaLocal(new Date())) {
@@ -73,7 +71,7 @@ function cambiar(salidas, carpeta, estado, hoy = fechaLocal(new Date())) {
   return listar(salidas, hoy);
 }
 
-if (typeof module !== 'undefined') module.exports = { listar, cambiar, ESTADOS };
+if (typeof module !== 'undefined') module.exports = { listar, cambiar };
 if (require.main === module) {
   const [salidas, accion, carpeta, estado] = process.argv.slice(2);
   let r;

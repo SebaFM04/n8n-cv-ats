@@ -5,7 +5,7 @@ const T = textosDe($('Obtener entradas').first().json.lang);
 let salida;
 try {
   salida = JSON.parse(String(r.stdout || '').trim());
-} catch (e) {
+} catch {
   throw new Error(T('error.cc_respuesta', { motivo: String(r.stdout || r.stderr || '').slice(0, 300) }));
 }
 if (!salida.ok) throw new Error(salida.message);

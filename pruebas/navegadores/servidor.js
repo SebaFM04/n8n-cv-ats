@@ -4,6 +4,7 @@ const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const { correrNodo, RAIZ } = require('../correr_nodo.js');
+const { ESTADOS_POSTULACION } = require('../../scripts/comunes.js');
 const { aplicar, LEGITIMOS } = require('../trampas.js');
 const { armarPagina } = require('../../scripts/idiomas.js');
 
@@ -25,7 +26,6 @@ async function respuestaAdaptar(puesto, empresa) {
   ).json;
   const o = {
     proyecto: 'C:/x',
-    sistema: 'windows',
     carpeta: 'C:/x/salidas/2026-01-01_000000_X',
     base: 'CV_X',
     origen: 'prueba',
@@ -130,7 +130,7 @@ async function levantar({ puerto = 0, demora = 1500, idioma = 'es', flowViejo = 
       const res = await respuestaAdaptar(p.puesto, p.empresa);
       return setTimeout(() => json(res), demora);
     }
-    json({ ok: true, postulaciones: [], avisos: [], md: '', propios: [], conocidos: [] });
+    json({ ok: true, postulaciones: [], avisos: [], estados: ESTADOS_POSTULACION, md: '', propios: [], conocidos: [] });
   });
   await new Promise(ok => servidor.listen(puerto, '127.0.0.1', ok));
   return {

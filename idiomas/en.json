@@ -246,7 +246,7 @@
   "mis_ats.actualice": "I updated {nombre} in your list.",
   "mis_ats.agregue": "I added {nombre} ({dominio}) to your list. The next detection will recognize it.",
   "mis_ats.archivo_roto": "ats_propios.json has an error: {motivo}. Until you fix it I can't use your list or save changes. If you don't need it, delete the file.",
-  "mis_ats.no_guarde": "I didn't save anything, to avoid erasing your list: ats_propios.json is in the program folder, but I couldn't read it ({motivo}). Fix it or, if you don't need it, delete it.",
+  "mis_ats.no_guarde": "I didn't save anything, to avoid erasing your list: ats_propios.json is in the program folder, but I couldn't read it ({motivo}). If it is open in another program, close it; if it is broken, fix it or delete it.",
   "mis_ats.otra_forma": "it is not a list of ATS with a name and domains",
 
   "problema.nombre": "Your name is missing.",
@@ -278,6 +278,7 @@
   "error.cv_ejemplo": "Your master resume is still the sample one (Juana Ejemplo Pérez). Load yours in \"Edit my resume\": you can import it from a PDF or a Word file.",
   "error.claude_sin_texto": "The Claude API did not return any text: {motivo}",
   "error.claude_json": "Claude's answer is not valid JSON. Try again. It starts with: {inicio}",
+  "error.guardar_archivos": "I couldn't save the resume files: {motivo}",
   "error.claude_forma": "The answer has no cv.sections.",
   "error.claude_nombre": "Claude didn't find the name in the resume. Check the file or fill it in by hand in the editor.",
   "error.archivo": "Invalid file.",

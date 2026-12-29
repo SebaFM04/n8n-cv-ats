@@ -6,6 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const { catalogos, textosDe, deVentana, CARPETA, CODIGO } = require('./textos_node.js');
+const { ESTADOS_POSTULACION } = require('./comunes.js');
 
 const RAIZ = path.join(__dirname, '..');
 const LOCALES = path.join(RAIZ, 'extension', '_locales');
@@ -273,6 +274,7 @@ function respuestaDe(ruta, metodo, campos, T) {
     return {
       ok: true,
       avisos: [T('postu.rota', { carpeta: '2026-01-01_100000_X' })],
+      estados: ESTADOS_POSTULACION,
       postulaciones: [
         una(1, 'Backend Developer', 'generada', null),
         una(2, 'Frontend Developer', 'enviada', 1),

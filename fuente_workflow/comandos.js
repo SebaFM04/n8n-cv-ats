@@ -1,25 +1,14 @@
-// Comandos de sistema para crear la carpeta y generar PDF y DOCX
-function comandos(sistema, proyecto, carpeta, base) {
-  const pdf = `${carpeta}/${base}.pdf`;
-  const docx = `${carpeta}/${base}.docx`;
-  const win = p => p.replace(/\//g, '\\');
-  if (sistema === 'windows') {
-    return {
-      comandoMkdir: `if not exist "${win(carpeta)}" mkdir "${win(carpeta)}"`,
-      comando: `"${win(proyecto)}\\render.bat" "${win(carpeta)}\\cv.json" "${win(pdf)}" "${win(docx)}"`,
-      carpetaVisible: win(carpeta),
-    };
-  }
+// Comandos de sistema para crear la carpeta y generar PDF y DOCX. El programa corre solo en Windows
+function comandos(proyecto, carpeta, base) {
+  const w = rutaWindows(carpeta);
   return {
-    comandoMkdir: `mkdir -p "${carpeta}"`,
-    comando: `sh "${proyecto}/render.sh" "${carpeta}/cv.json" "${pdf}" "${docx}"`,
-    carpetaVisible: carpeta,
+    comandoMkdir: `if not exist "${w}" mkdir "${w}"`,
+    comando: `"${rutaWindows(proyecto)}\\render.bat" "${w}\\cv.json" "${w}\\${base}.pdf" "${w}\\${base}.docx"`,
+    carpetaVisible: w,
   };
 }
 const slugArchivo = s =>
-  String(s || '')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+  sinAcentos(s)
     .replace(/[^A-Za-z0-9]+/g, '_')
     .replace(/^_|_$/g, '');
 const nombrePropio = s =>

@@ -1,5 +1,5 @@
 // Verifica el workflow armado por fuente_workflow/assemble.py: que el código de cada nodo Code compile,
-// que no quede el marcador de la carpeta y que las conexiones apunten a nodos que existen.
+// que no quede el marcador de la carpeta, que las conexiones apunten a nodos que existen y que todo lo que puede fallar avise el motivo.
 // Uso: node pruebas/verificar_workflow.js [workflow.json]
 const fs = require('fs');
 const path = require('path');
@@ -31,6 +31,22 @@ for (const [origen, salidas] of Object.entries(w.connections)) {
 }
 for (const n of w.nodes) {
   if (!n.type.endsWith('.webhook') && !conEntrada.has(n.name)) errores.push(`"${n.name}" no recibe ninguna conexión`);
+}
+// Lo de scripts/comunes.js solo está donde el nodo lo pide con /*COMUNES*/. Si falta, compila igual y falla recién al usarlo
+const comunes = Object.keys(require('../scripts/comunes.js'));
+for (const n of w.nodes) {
+  const codigo = n.type === 'n8n-nodes-base.code' ? n.parameters.jsCode : '';
+  const faltan = comunes.filter(c => new RegExp(`\\b${c}\\b`).test(codigo) && !codigo.includes(`const ${c} = `));
+  if (faltan.length) errores.push(`"${n.name}" usa ${faltan.join(', ')} y le falta /*COMUNES*/`);
+}
+// Un nodo que falla sin salida de error deja a la página con "Error in workflow" en vez del motivo
+const PUEDEN_FALLAR = ['code', 'readWriteFile', 'executeCommand', 'httpRequest'];
+for (const n of w.nodes) {
+  if (!PUEDEN_FALLAR.includes(n.type.replace('n8n-nodes-base.', ''))) continue;
+  const salidas = (w.connections[n.name] || {}).main || [];
+  // "Guardar cv.json e informe.md" pasa los errores al nodo siguiente, que los revisa
+  const avisa = n.onError === 'continueErrorOutput' ? (salidas[1] || []).length : n.onError === 'continueRegularOutput';
+  if (!avisa) errores.push(`"${n.name}" puede fallar y no va a "Responder error"`);
 }
 
 if (errores.length) {

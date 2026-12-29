@@ -5,6 +5,7 @@ const f = $('Preparar CV fuente').first().json;
 
 /*TEXTOS*/
 const T = textosDe(e.lang);
+/*COMUNES*/
 /*COMANDOS*/
 /*COBERTURA*/
 
@@ -17,12 +18,11 @@ if (regenerar) {
     .map(t => t.forma)
     .join(', ');
 }
-const ahora = new Date(Date.now() - 3 * 3600 * 1000).toISOString();
-const sello = ahora.slice(0, 10) + '_' + ahora.slice(11, 19).replace(/:/g, '');
+const sello = selloLocal(new Date());
 const nombreArchivo = slugArchivo(nombrePropio(cv.name));
 const carpeta = `${e.proyecto}/salidas/${regenerar ? e.carpeta : `${sello}_CV_convertido`}`;
 const base = regenerar ? e.base : `${nombreArchivo}_CV`;
-const c = comandos(e.sistema, e.proyecto, carpeta, base);
+const c = comandos(e.proyecto, carpeta, base);
 
 const resumen = cv.sections.map(([t, items]) => `- ${t}: ${T('informe.elementos', { n: items.length })}`).join('\n');
 const informe = `# ${T('informe.titulo_convertir')}

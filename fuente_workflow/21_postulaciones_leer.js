@@ -5,7 +5,7 @@ const T = textosDe($('Validar postulación').first().json.lang);
 let j;
 try {
   j = JSON.parse(r.stdout);
-} catch (e) {
+} catch {
   throw new Error(T('postu.error_leer', { motivo: String(r.stderr || r.stdout || T('error.sin_respuesta')).slice(0, 300) }));
 }
 if (!j.ok) throw new Error(j.message);

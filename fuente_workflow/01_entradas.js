@@ -3,11 +3,11 @@
 const config = {
   proyecto: '__CARPETA_PROYECTO__',
   modelo: 'claude-sonnet-5-5',
-  sistema: 'windows', // 'windows' o 'linux'
 };
 
 /*TEXTOS*/
 /*TOKEN*/
+/*COMUNES*/
 const item = $input.first();
 const T = validarToken(item.json);
 // Llega desde la página web (webhook POST multipart): los campos de texto vienen en body
@@ -52,7 +52,7 @@ let senales = [];
 if (avisoTexto && form.senales) {
   try {
     senales = JSON.parse(String(form.senales).slice(0, 60000));
-  } catch (e) {
+  } catch {
     /* cortadas o rotas: se sigue sin ellas */
   }
   senales = (Array.isArray(senales) ? senales : [])
@@ -95,9 +95,7 @@ let comandoDescarga = '';
 if (!sinOferta && url && !/^https?:\/\/[^\s/]+/i.test(url)) throw new Error(T('error.url_oferta'));
 if (!sinOferta && !html && !avisoTexto) {
   if (!url) throw new Error(T('error.falta_oferta'));
-  const sep = config.sistema === 'windows' ? '\\' : '/';
-  const script = [config.proyecto.replace(/[\\/]+$/, ''), 'scripts', 'descargar_pagina.js'].join(sep);
-  const ruta = config.sistema === 'windows' ? script.replace(/\//g, '\\') : script;
+  const ruta = rutaWindows(`${config.proyecto.replace(/[\\/]+$/, '')}/scripts/descargar_pagina.js`);
   comandoDescarga = `node "${ruta}" ${Buffer.from(url, 'utf8').toString('base64')} --idioma ${T.idioma}`;
 }
 

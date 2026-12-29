@@ -34,13 +34,13 @@ const conToken = json =>
 
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
-// extra: más ítems de entrada, cada uno con sus binarios
+// extra: más ítems de entrada, cada uno con su json y sus binarios
 async function correrNodo(nombre, { json = {}, binarios = {}, nodos = {}, extra = [] } = {}) {
   const nodo = armado().nodes.find(n => n.name === nombre);
   if (!nodo) throw new Error(`No existe el nodo "${nombre}"`);
-  const entradas = [binarios, ...extra.map(e => e.binarios)];
+  const entradas = [binarios, ...extra.map(e => e.binarios || {})];
   const items = entradas.map((bs, i) => ({
-    json: i ? {} : conToken(json),
+    json: i ? extra[i - 1].json || {} : conToken(json),
     binary: Object.fromEntries(
       Object.entries(bs).map(([k, b]) => [k, { fileName: b.fileName, fileSize: String(Buffer.byteLength(b.texto)) }]),
     ),

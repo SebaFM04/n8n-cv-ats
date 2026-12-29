@@ -3,12 +3,10 @@
 // Lo usan "Validar respuesta" (se inyecta en /*VALIDADOR*/), pruebas\probar_validador.js y la demo web.
 // Sin dependencias: corre en el nodo Code de n8n, en Node y en el navegador. Las funciones del diccionario
 // (terminosEn y textoDeCv, de cobertura.js) entran como parámetro.
+const { sinAcentos } = require('./comunes.js');
+
 const { validarCv, terminosAjenos } = (() => {
-  const norm = s =>
-    String(s == null ? '' : s)
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '');
+  const norm = s => sinAcentos(s).toLowerCase();
   const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   // Palabra completa (no substring): "Go" no matchea dentro de "código"; acepta plural simple (APIs -> API)
   const tienePalabra = (textoNorm, palabra) => {

@@ -6,7 +6,7 @@ const T = textosDe(e.lang);
 let salida;
 try {
   salida = JSON.parse(String(r.stdout || '').trim());
-} catch (e) {
+} catch {
   throw new Error(T('descarga.error', { motivo: String(r.stderr || r.stdout || T('error.sin_respuesta')).slice(0, 300) }));
 }
 if (!salida.ok) throw new Error(salida.message);

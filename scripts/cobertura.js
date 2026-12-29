@@ -1,6 +1,7 @@
 // Palabras clave de un aviso y cuántas cubre un CV, sin IA: un diccionario de términos con sus sinónimos y siglas.
 // Lo usan los nodos "Detectar ATS y extraer oferta" y "Validar respuesta" (se inyecta en /*COBERTURA*/)
 // y pruebas\probar_cobertura.js. Sin dependencias: tiene que correr dentro del sandbox del nodo Code.
+const { sinAcentos } = require('./comunes.js');
 
 // [nombre visible, categoría, ...formas]. Las formas se comparan sin mayúsculas ni tildes y como palabra completa.
 // Una forma que empieza con "=" se compara respetando mayúsculas: "Go", "REST" o "React" en minúscula son palabras comunes en inglés.
@@ -233,7 +234,7 @@ function normalizarCob(texto) {
   let norm = '';
   const mapa = [];
   for (let i = 0; i < orig.length; i++) {
-    const n = orig[i].normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const n = sinAcentos(orig[i]).toLowerCase();
     for (let k = 0; k < n.length; k++) {
       norm += n[k];
       mapa.push(i);

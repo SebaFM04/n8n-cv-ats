@@ -22,7 +22,7 @@ const buscar = nombre => leidos.findIndex(x => x.binary.data.fileName === nombre
 let preferencias = {};
 try {
   preferencias = JSON.parse(await leer(buscar('preferencias.json'))) || {};
-} catch (e) {
+} catch {
   /* sin archivo o roto: tema de Windows e idioma del navegador */
 }
 const tema = ['claro', 'oscuro'].includes(preferencias.tema) ? preferencias.tema : 'auto';
@@ -33,7 +33,7 @@ for (let i = 0; i < leidos.length; i++) {
   if (codigo)
     try {
       idiomas[codigo] = JSON.parse(await leer(i));
-    } catch (e) {
+    } catch {
       /* node scripts/idiomas.js revisar dice qué tiene mal */
     }
 }

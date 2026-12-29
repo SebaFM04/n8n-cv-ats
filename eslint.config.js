@@ -14,6 +14,11 @@ const PEGADOS = [
   'textosDe', // TEXTOS
   'TOKEN_LOCAL',
   'validarToken', // TOKEN
+  'sinAcentos',
+  'rutaWindows',
+  'fechaLocal',
+  'selloLocal',
+  'ESTADOS_POSTULACION', // COMUNES
   'mdACv', // PARSER
   'comandos',
   'slugArchivo',

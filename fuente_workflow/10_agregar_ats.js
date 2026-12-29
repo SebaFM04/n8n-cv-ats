@@ -27,7 +27,7 @@ try {
     throw new Error(String(leido.json.error.message || leido.json.error));
   }
 } catch (e) {
-  throw new Error(T('mis_ats.no_guarde', { motivo: String(e.message).slice(0, 120) }));
+  throw new Error(T('mis_ats.no_guarde', { motivo: String(e.message).slice(0, 120) }), { cause: e });
 }
 lista = normalizarPropios(lista).map(({ nombre, dominios, tips, perfil }) => ({ nombre, dominios, tips, perfil }));
 const mismoNombre = a => a.nombre.toLowerCase() === nombre.toLowerCase();

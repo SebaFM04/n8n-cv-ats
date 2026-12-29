@@ -393,6 +393,7 @@ Cómo encajan las piezas y por qué, en [ARQUITECTURA.md](ARQUITECTURA.md).
 | `scripts\importar_cv.py`, `importar.bat` | Pasan un CV en PDF, DOCX, TeX o TXT a Markdown, sin IA |
 | `render.bat`, `convertir_md.bat` | Atajos para generar los archivos |
 | `scripts\postulaciones.js` | Lista tus postulaciones y cambia su estado |
+| `scripts\comunes.js` | Lo que usan varios: hora de la PC, rutas de Windows, acentos y estados |
 | `scripts\claude_code.js` | Llama a Claude Code (`claude -p`) con tu suscripción |
 | `scripts\descargar_pagina.js` | Baja la oferta de la URL; si se carga con JavaScript, la abre con Edge o Chrome sin ventana |
 | `instalar.bat`, `instalar.ps1`, `iniciar_n8n.bat` | Instalación y arranque |

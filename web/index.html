@@ -951,8 +951,7 @@ $('idioma-pagina').addEventListener('change', () => { redibujar(); guardarPrefer
 $('idioma-pagina').options[0].textContent = T('idioma.auto');
 
 // ===================== Mis postulaciones =====================
-const ESTADOS = ['generada', 'enviada', 'entrevista', 'oferta', 'rechazo'];
-let postus = [];
+let postus = [], estados = [];   // los estados posibles vienen con la lista (scripts/comunes.js)
 const fechaCorta = f => new Date(`${f}T00:00:00Z`).toLocaleDateString(T.idioma, { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
 const haceDias = d => (d === 0 ? T('postu.hoy') : d === 1 ? T('postu.ayer') : T('postu.dias', { n: d }));
 async function pedirPostulaciones(cambio) {
@@ -975,17 +974,18 @@ async function abrirPostulaciones() {
 }
 function dibujarPostulaciones(j) {
   postus = j.postulaciones;
+  if (j.estados) estados = j.estados;
   $('postu-csv').hidden = !postus.length;
   const link = (p, n) => api(`archivo?carpeta=${encodeURIComponent(p.carpeta)}&nombre=${encodeURIComponent(n)}`);
   const cuando = p => esc(p.estado === 'enviada' ? T(p.sinRespuesta ? 'postu.sin_respuesta' : 'postu.enviada', { cuando: haceDias(p.dias) }) : p.enviada ? T('postu.enviada_el', { fecha: fechaCorta(p.enviada) }) : T('postu.generada_el', { fecha: fechaCorta(p.fecha) }));
-  const cuenta = ESTADOS.map(e => [e, postus.filter(p => p.estado === e).length]).filter(([, n]) => n).map(([e, n]) => `${TH(`estado.${e}`)}: ${n}`).join(' · ');
+  const cuenta = estados.map(e => [e, postus.filter(p => p.estado === e).length]).filter(([, n]) => n).map(([e, n]) => `${TH(`estado.${e}`)}: ${n}`).join(' · ');
   $('postu-lista').innerHTML = !postus.length
     ? '<p>' + TH('postu.ninguna') + '</p><p class="ayuda">' + TH('postu.ninguna_ayuda') + '</p>'
     : `<p class="ayuda">${cuenta}</p>` + (j.avisos || []).map(a => `<div class="aviso">${esc(a)}</div>`).join('') + postus.map(p => `<div class="postu"><div>
         <b>${esc(p.puesto || T('postu.sin_puesto'))}</b>${p.empresa ? ` · ${esc(p.empresa)}` : ''}
         <div class="ayuda">${p.sinRespuesta ? `<span class="pill media">${cuando(p)}</span>` : cuando(p)}${p.ats ? ` · ${esc(p.ats)}` : ''}</div>
         <div class="postu-links">${p.cv ? `<a href="${link(p, p.cv)}&ver=1" target="_blank" rel="noopener">${TH('postu.ver_cv')}</a>` : ''}${p.aviso ? `<a href="${link(p, 'aviso.txt')}&ver=1" target="_blank" rel="noopener">${TH('postu.ver_aviso')}</a>` : ''}${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${TH('postu.ver_oferta')}</a>` : ''}</div></div>
-        <select data-postu="${esc(p.carpeta)}" aria-label="${TH('postu.estado_de', { puesto: p.puesto || p.carpeta })}">${ESTADOS.map(e => `<option value="${e}"${e === p.estado ? ' selected' : ''}>${TH(`estado.${e}`)}</option>`).join('')}</select></div>`).join('');
+        <select data-postu="${esc(p.carpeta)}" aria-label="${TH('postu.estado_de', { puesto: p.puesto || p.carpeta })}">${estados.map(e => `<option value="${e}"${e === p.estado ? ' selected' : ''}>${TH(`estado.${e}`)}</option>`).join('')}</select></div>`).join('');
 }
 $('postu-lista').addEventListener('change', async e => {
   const carpeta = e.target.dataset.postu;
