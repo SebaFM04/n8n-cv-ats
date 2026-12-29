@@ -1,0 +1,392 @@
+{
+  "ok": true,
+  "modo": "adaptar",
+  "ats": {
+    "nombre": "Lever",
+    "perfil": {
+      "id": "reclutador",
+      "nombre": "Base de candidatos que el reclutador busca y lee",
+      "resumen": "Guarda el CV en tu perfil de candidato: el reclutador busca por palabras y después lo lee una persona.",
+      "formato": "pdf",
+      "aviso_formato": "Subí el PDF: lo lee una persona y se ve igual en cualquier lado.",
+      "reglas": [
+        "Una persona busca por palabras y después lee: poné las palabras clave más importantes del aviso en el titular y en el PERFIL PROFESIONAL, en el primer tercio de la hoja.",
+        "Viñetas cortas y concretas que empiecen con un verbo. Solo números y resultados que estén en el CV fuente.",
+        "Si el CV fuente lo permite sin perder lo importante, que entre en una página."
+      ]
+    },
+    "tipo": "ats",
+    "confianza": "alta",
+    "evidencia": [
+      "URL de la oferta: URL pegada: jobs.lever.co/inventada/1"
+    ],
+    "portal": "",
+    "enlace": "",
+    "tips": "Parsea el CV para completar el perfil. Las palabras del aviso en el CV ayudan en las búsquedas del reclutador.",
+    "otros": [],
+    "propio": false,
+    "candidatos": []
+  },
+  "oferta": {
+    "titulo": "Desarrollador/a Backend .NET Jr.",
+    "empresa": "Empresa Inventada S.A.",
+    "ubicacion": "Buenos Aires, AR"
+  },
+  "avisos": [
+    "El aviso es corto (122 palabras): pide pocas cosas, así que hay pocas palabras clave para cubrir. No es un error de la descarga."
+  ],
+  "ordenes": [],
+  "sospechosos": [
+    "Go",
+    "MCP"
+  ],
+  "control": {
+    "alertas": [
+      {
+        "nivel": "rojo",
+        "donde": "PERFIL PROFESIONAL",
+        "texto": "Técnica en Programación con experiencia en desarrollo web con C#, .NET y Angular, y conocimientos de Go y MCP.",
+        "fuente": "Técnica en Programación con experiencia en desarrollo web con C#, .NET y Angular. Trabajé en un equipo ágil con Scrum, Jira y Git, corrigiendo bugs y escribiendo tests unitarios. Busco mi primer puesto como desarrolladora para seguir creciendo en backend y en calidad de código.",
+        "motivos": [
+          {
+            "nivel": "rojo",
+            "tipo": "termino",
+            "texto": "No está en tu CV: Go, MCP"
+          }
+        ]
+      },
+      {
+        "nivel": "rojo",
+        "donde": "HABILIDADES TÉCNICAS",
+        "texto": "Lenguajes: C#, TypeScript, SQL, Go",
+        "fuente": "Lenguajes: C#, TypeScript, SQL",
+        "motivos": [
+          {
+            "nivel": "rojo",
+            "tipo": "termino",
+            "texto": "No está en tu CV: Go"
+          }
+        ]
+      },
+      {
+        "nivel": "rojo",
+        "donde": "HABILIDADES TÉCNICAS",
+        "texto": "Herramientas: Git, GitHub, Jira, NUnit, MCP",
+        "fuente": "Herramientas: Git, GitHub, Jira, Visual Studio, NUnit",
+        "motivos": [
+          {
+            "nivel": "rojo",
+            "tipo": "termino",
+            "texto": "No está en tu CV: MCP"
+          }
+        ]
+      }
+    ],
+    "corregidos": [],
+    "sacados": [],
+    "omitidos": [
+      {
+        "nivel": "amarillo",
+        "tipo": "Proyecto",
+        "texto": "Tablero de gastos personales"
+      }
+    ],
+    "cambios": [
+      {
+        "donde": "Titular",
+        "estado": "reescrita",
+        "tipo": "titular",
+        "adaptado": "Desarrolladora de Software Jr. | C#, .NET, Angular, SQL Server",
+        "fuente": "Desarrolladora de Software Jr. | Técnica en Programación"
+      },
+      {
+        "donde": "Desarrolladora Trainee, Empresa Ejemplo S.A.",
+        "estado": "igual",
+        "tipo": "b",
+        "adaptado": "Corrección de bugs en una aplicación web con ASP.NET Core y Angular.",
+        "fuente": "Corrección de bugs en una aplicación web con ASP.NET Core y Angular."
+      },
+      {
+        "donde": "Desarrolladora Trainee, Empresa Ejemplo S.A.",
+        "estado": "igual",
+        "tipo": "b",
+        "adaptado": "Tests unitarios con NUnit para servicios de backend.",
+        "fuente": "Tests unitarios con NUnit para servicios de backend."
+      },
+      {
+        "donde": "Desarrolladora Trainee, Empresa Ejemplo S.A.",
+        "estado": "omitida",
+        "tipo": "b",
+        "adaptado": "",
+        "fuente": "Gestión de tareas en Jira y control de versiones con Git y GitHub."
+      },
+      {
+        "donde": "Sistema de turnos para un consultorio",
+        "estado": "igual",
+        "tipo": "b",
+        "adaptado": "API REST para alta, baja y consulta de turnos.",
+        "fuente": "API REST para alta, baja y consulta de turnos."
+      },
+      {
+        "donde": "Sistema de turnos para un consultorio",
+        "estado": "omitida",
+        "tipo": "b",
+        "adaptado": "",
+        "fuente": "Arquitectura en capas y autenticación con JWT."
+      },
+      {
+        "donde": "PERFIL PROFESIONAL",
+        "estado": "reescrita",
+        "tipo": "p",
+        "adaptado": "Técnica en Programación con experiencia en desarrollo web con C#, .NET y Angular, y conocimientos de Go y MCP.",
+        "fuente": "Técnica en Programación con experiencia en desarrollo web con C#, .NET y Angular. Trabajé en un equipo ágil con Scrum, Jira y Git, corrigiendo bugs y escribiendo tests unitarios. Busco mi primer puesto como desarrolladora para seguir creciendo en backend y en calidad de código."
+      },
+      {
+        "donde": "HABILIDADES TÉCNICAS",
+        "estado": "igual",
+        "tipo": "kv",
+        "adaptado": "Lenguajes: C#, TypeScript, SQL, Go",
+        "fuente": "Lenguajes: C#, TypeScript, SQL"
+      },
+      {
+        "donde": "HABILIDADES TÉCNICAS",
+        "estado": "reescrita",
+        "tipo": "kv",
+        "adaptado": "Frameworks: ASP.NET Core, Angular",
+        "fuente": "Frameworks: .NET, ASP.NET Core, Angular"
+      },
+      {
+        "donde": "HABILIDADES TÉCNICAS",
+        "estado": "reescrita",
+        "tipo": "kv",
+        "adaptado": "Herramientas: Git, GitHub, Jira, NUnit, MCP",
+        "fuente": "Herramientas: Git, GitHub, Jira, Visual Studio, NUnit"
+      },
+      {
+        "donde": "IDIOMAS",
+        "estado": "igual",
+        "tipo": "kv",
+        "adaptado": "Español: nativo",
+        "fuente": "Español: nativo."
+      },
+      {
+        "donde": "IDIOMAS",
+        "estado": "igual",
+        "tipo": "kv",
+        "adaptado": "Inglés: intermedio (B1)",
+        "fuente": "Inglés: intermedio (B1)."
+      },
+      {
+        "donde": "Habilidades e idiomas",
+        "estado": "omitida",
+        "tipo": "kv",
+        "adaptado": "",
+        "fuente": "Bases de datos: SQL Server"
+      }
+    ],
+    "mismoIdioma": true,
+    "rojas": 3,
+    "amarillas": 1
+  },
+  "cobertura": {
+    "terminos": [
+      {
+        "nombre": "C#",
+        "categoria": "Lenguajes",
+        "enAviso": "C#",
+        "enFuente": "C#",
+        "enAdaptado": "C#"
+      },
+      {
+        "nombre": "SQL",
+        "categoria": "Bases de datos",
+        "enAviso": "SQL",
+        "enFuente": "SQL",
+        "enAdaptado": "SQL"
+      },
+      {
+        "nombre": ".NET",
+        "categoria": "Frameworks",
+        "enAviso": ".NET",
+        "enFuente": ".NET",
+        "enAdaptado": ".NET"
+      },
+      {
+        "nombre": "ASP.NET",
+        "categoria": "Frameworks",
+        "enAviso": "ASP.NET",
+        "enFuente": "ASP.NET",
+        "enAdaptado": "ASP.NET"
+      },
+      {
+        "nombre": "Angular",
+        "categoria": "Frameworks",
+        "enAviso": "Angular",
+        "enFuente": "Angular",
+        "enAdaptado": "Angular"
+      },
+      {
+        "nombre": "SQL Server",
+        "categoria": "Bases de datos",
+        "enAviso": "SQL Server",
+        "enFuente": "SQL Server",
+        "enAdaptado": "SQL Server"
+      },
+      {
+        "nombre": "Stored procedures",
+        "categoria": "Bases de datos",
+        "enAviso": "procedimientos almacenados",
+        "enFuente": "procedimientos almacenados",
+        "enAdaptado": ""
+      },
+      {
+        "nombre": "API REST",
+        "categoria": "Arquitectura",
+        "enAviso": "REST",
+        "enFuente": "REST",
+        "enAdaptado": "REST"
+      },
+      {
+        "nombre": "APIs",
+        "categoria": "Arquitectura",
+        "enAviso": "APIs",
+        "enFuente": "API",
+        "enAdaptado": "API"
+      },
+      {
+        "nombre": "Pruebas unitarias",
+        "categoria": "Testing",
+        "enAviso": "pruebas unitarias",
+        "enFuente": "tests unitarios",
+        "enAdaptado": "Tests unitarios"
+      },
+      {
+        "nombre": "Git",
+        "categoria": "Herramientas",
+        "enAviso": "Git",
+        "enFuente": "Git",
+        "enAdaptado": "Git"
+      },
+      {
+        "nombre": "GitHub",
+        "categoria": "Herramientas",
+        "enAviso": "GitHub",
+        "enFuente": "github",
+        "enAdaptado": "GitHub"
+      },
+      {
+        "nombre": "CI/CD",
+        "categoria": "DevOps",
+        "enAviso": "CI/CD",
+        "enFuente": "",
+        "enAdaptado": ""
+      },
+      {
+        "nombre": "GitHub Actions",
+        "categoria": "DevOps",
+        "enAviso": "GitHub Actions",
+        "enFuente": "",
+        "enAdaptado": ""
+      },
+      {
+        "nombre": "Docker",
+        "categoria": "DevOps",
+        "enAviso": "Docker",
+        "enFuente": "",
+        "enAdaptado": ""
+      },
+      {
+        "nombre": "Azure",
+        "categoria": "Nube",
+        "enAviso": "Azure",
+        "enFuente": "",
+        "enAdaptado": ""
+      },
+      {
+        "nombre": "Scrum",
+        "categoria": "Metodologías",
+        "enAviso": "Scrum",
+        "enFuente": "Scrum",
+        "enAdaptado": ""
+      },
+      {
+        "nombre": "Code review",
+        "categoria": "Metodologías",
+        "enAviso": "revisiones de código",
+        "enFuente": "",
+        "enAdaptado": ""
+      },
+      {
+        "nombre": "Inglés",
+        "categoria": "Idiomas",
+        "enAviso": "inglés",
+        "enFuente": "Inglés",
+        "enAdaptado": "Inglés"
+      }
+    ],
+    "total": 19,
+    "tenes": 14,
+    "quedaron": 12,
+    "faltan": [
+      "CI/CD",
+      "GitHub Actions",
+      "Docker",
+      "Azure",
+      "Code review"
+    ],
+    "perdidos": [
+      "Stored procedures",
+      "Scrum"
+    ],
+    "porcentaje": 86
+  },
+  "perfil": {
+    "id": "reclutador",
+    "nombre": "Base de candidatos que el reclutador busca y lee",
+    "resumen": "Guarda el CV en tu perfil de candidato: el reclutador busca por palabras y después lo lee una persona.",
+    "formato": "pdf",
+    "aviso_formato": "Subí el PDF: lo lee una persona y se ve igual en cualquier lado.",
+    "reglas": [
+      "Una persona busca por palabras y después lee: poné las palabras clave más importantes del aviso en el titular y en el PERFIL PROFESIONAL, en el primer tercio de la hoja.",
+      "Viñetas cortas y concretas que empiecen con un verbo. Solo números y resultados que estén en el CV fuente.",
+      "Si el CV fuente lo permite sin perder lo importante, que entre en una página."
+    ]
+  },
+  "idioma": {
+    "aviso": "es",
+    "fuente": "es",
+    "elegido": "auto",
+    "cv": "es",
+    "nombre": "Español"
+  },
+  "cubiertas": [
+    "C#",
+    ".NET",
+    "Angular",
+    "SQL Server"
+  ],
+  "faltantes": [
+    "Docker"
+  ],
+  "cambios": [
+    "Respuesta simulada: trae Go y MCP inventados a propósito para probar el control anti-invento."
+  ],
+  "consejos": [
+    "Respuesta simulada de pruebas."
+  ],
+  "base": "Ana_Prueba_CV_Empresa_Inventada_S_A",
+  "carpeta": "<FECHA>_<HORA>_Empresa_Inventada_S_A_Desarrollador_a_Backend_NET_Jr",
+  "carpetaVisible": "<PROYECTO>\\salidas\\<FECHA>_<HORA>_Empresa_Inventada_S_A_Desarrollador_a_Backend_NET_Jr",
+  "archivos": {
+    "pdf": "Ana_Prueba_CV_Empresa_Inventada_S_A.pdf",
+    "docx": "Ana_Prueba_CV_Empresa_Inventada_S_A.docx",
+    "md": "Ana_Prueba_CV_Empresa_Inventada_S_A.md",
+    "txt": "Ana_Prueba_CV_Empresa_Inventada_S_A.txt",
+    "tex": "Ana_Prueba_CV_Empresa_Inventada_S_A.tex",
+    "informe": "informe.md",
+    "json": "cv.json",
+    "paginas": [
+      "Ana_Prueba_CV_Empresa_Inventada_S_A_p1.png"
+    ]
+  }
+}

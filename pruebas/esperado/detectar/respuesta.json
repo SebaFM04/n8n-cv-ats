@@ -1,0 +1,194 @@
+{
+  "ok": true,
+  "modo": "detectar",
+  "ats": {
+    "nombre": "Lever",
+    "perfil": {
+      "id": "reclutador",
+      "nombre": "Base de candidatos que el reclutador busca y lee",
+      "resumen": "Guarda el CV en tu perfil de candidato: el reclutador busca por palabras y después lo lee una persona.",
+      "formato": "pdf",
+      "aviso_formato": "Subí el PDF: lo lee una persona y se ve igual en cualquier lado.",
+      "reglas": [
+        "Una persona busca por palabras y después lee: poné las palabras clave más importantes del aviso en el titular y en el PERFIL PROFESIONAL, en el primer tercio de la hoja.",
+        "Viñetas cortas y concretas que empiecen con un verbo. Solo números y resultados que estén en el CV fuente.",
+        "Si el CV fuente lo permite sin perder lo importante, que entre en una página."
+      ]
+    },
+    "tipo": "ats",
+    "confianza": "alta",
+    "evidencia": [
+      "URL de la oferta: URL pegada: jobs.lever.co/inventada/1"
+    ],
+    "portal": "",
+    "enlace": "",
+    "tips": "Parsea el CV para completar el perfil. Las palabras del aviso en el CV ayudan en las búsquedas del reclutador.",
+    "otros": [],
+    "propio": false,
+    "candidatos": []
+  },
+  "oferta": {
+    "titulo": "Desarrollador/a Backend .NET Jr.",
+    "empresa": "Empresa Inventada S.A.",
+    "ubicacion": "Buenos Aires, AR"
+  },
+  "avisos": [
+    "El aviso es corto (122 palabras): pide pocas cosas, así que hay pocas palabras clave para cubrir. No es un error de la descarga."
+  ],
+  "cobertura": {
+    "terminos": [
+      {
+        "nombre": "C#",
+        "categoria": "Lenguajes",
+        "enAviso": "C#",
+        "enFuente": "C#",
+        "enAdaptado": null
+      },
+      {
+        "nombre": "SQL",
+        "categoria": "Bases de datos",
+        "enAviso": "SQL",
+        "enFuente": "SQL",
+        "enAdaptado": null
+      },
+      {
+        "nombre": ".NET",
+        "categoria": "Frameworks",
+        "enAviso": ".NET",
+        "enFuente": ".NET",
+        "enAdaptado": null
+      },
+      {
+        "nombre": "ASP.NET",
+        "categoria": "Frameworks",
+        "enAviso": "ASP.NET",
+        "enFuente": "ASP.NET",
+        "enAdaptado": null
+      },
+      {
+        "nombre": "Angular",
+        "categoria": "Frameworks",
+        "enAviso": "Angular",
+        "enFuente": "Angular",
+        "enAdaptado": null
+      },
+      {
+        "nombre": "SQL Server",
+        "categoria": "Bases de datos",
+        "enAviso": "SQL Server",
+        "enFuente": "SQL Server",
+        "enAdaptado": null
+      },
+      {
+        "nombre": "Stored procedures",
+        "categoria": "Bases de datos",
+        "enAviso": "procedimientos almacenados",
+        "enFuente": "procedimientos almacenados",
+        "enAdaptado": null
+      },
+      {
+        "nombre": "API REST",
+        "categoria": "Arquitectura",
+        "enAviso": "REST",
+        "enFuente": "REST",
+        "enAdaptado": null
+      },
+      {
+        "nombre": "APIs",
+        "categoria": "Arquitectura",
+        "enAviso": "APIs",
+        "enFuente": "API",
+        "enAdaptado": null
+      },
+      {
+        "nombre": "Pruebas unitarias",
+        "categoria": "Testing",
+        "enAviso": "pruebas unitarias",
+        "enFuente": "tests unitarios",
+        "enAdaptado": null
+      },
+      {
+        "nombre": "Git",
+        "categoria": "Herramientas",
+        "enAviso": "Git",
+        "enFuente": "Git",
+        "enAdaptado": null
+      },
+      {
+        "nombre": "GitHub",
+        "categoria": "Herramientas",
+        "enAviso": "GitHub",
+        "enFuente": "github",
+        "enAdaptado": null
+      },
+      {
+        "nombre": "CI/CD",
+        "categoria": "DevOps",
+        "enAviso": "CI/CD",
+        "enFuente": "",
+        "enAdaptado": null
+      },
+      {
+        "nombre": "GitHub Actions",
+        "categoria": "DevOps",
+        "enAviso": "GitHub Actions",
+        "enFuente": "",
+        "enAdaptado": null
+      },
+      {
+        "nombre": "Docker",
+        "categoria": "DevOps",
+        "enAviso": "Docker",
+        "enFuente": "",
+        "enAdaptado": null
+      },
+      {
+        "nombre": "Azure",
+        "categoria": "Nube",
+        "enAviso": "Azure",
+        "enFuente": "",
+        "enAdaptado": null
+      },
+      {
+        "nombre": "Scrum",
+        "categoria": "Metodologías",
+        "enAviso": "Scrum",
+        "enFuente": "Scrum",
+        "enAdaptado": null
+      },
+      {
+        "nombre": "Code review",
+        "categoria": "Metodologías",
+        "enAviso": "revisiones de código",
+        "enFuente": "",
+        "enAdaptado": null
+      },
+      {
+        "nombre": "Inglés",
+        "categoria": "Idiomas",
+        "enAviso": "inglés",
+        "enFuente": "Inglés",
+        "enAdaptado": null
+      }
+    ],
+    "total": 19,
+    "tenes": 14,
+    "quedaron": null,
+    "faltan": [
+      "CI/CD",
+      "GitHub Actions",
+      "Docker",
+      "Azure",
+      "Code review"
+    ],
+    "perdidos": [],
+    "porcentaje": 74
+  },
+  "idioma": {
+    "aviso": "es",
+    "fuente": "es",
+    "elegido": "auto",
+    "cv": "es"
+  },
+  "ordenes": []
+}

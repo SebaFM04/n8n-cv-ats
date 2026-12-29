@@ -1,0 +1,206 @@
+{
+  "ok": true,
+  "modo": "traducir",
+  "idioma": {
+    "cv": "en",
+    "nombre": "Inglés"
+  },
+  "sospechosos": [],
+  "control": {
+    "alertas": [
+      {
+        "nivel": "amarillo",
+        "donde": "Trabajo: Trainee Developer, Empresa Ejemplo S.A.",
+        "texto": "Trainee Developer | Empresa Ejemplo S.A. | 03/2025 - 12/2025\nFixed bugs in a web application built with ASP.NET Core and Angular.\nWrote unit tests with NUnit for backend services.\nWrote queries and stored procedures in SQL Server.\nTracked tasks in Jira and used Git and GitHub for version control.",
+        "fuente": "Desarrolladora Trainee | Empresa Ejemplo S.A. | 03/2025 - 12/2025\nCorrección de bugs en una aplicación web con ASP.NET Core y Angular.\nTests unitarios con NUnit para servicios de backend.\nConsultas y procedimientos almacenados en SQL Server.\nGestión de tareas en Jira y control de versiones con Git y GitHub.",
+        "motivos": [
+          {
+            "nivel": "amarillo",
+            "tipo": "traducido",
+            "texto": "Confirmá el puesto traducido: \"Desarrolladora Trainee\" quedó \"Trainee Developer\""
+          }
+        ]
+      },
+      {
+        "nivel": "amarillo",
+        "donde": "Estudio: Higher Technical Degree in Programming (Técnica Superior en Programación), Instituto Ejemplo",
+        "texto": "Higher Technical Degree in Programming (Técnica Superior en Programación) | Instituto Ejemplo | 2022 - 2024",
+        "fuente": "Técnica Superior en Programación | Instituto Ejemplo | 2022 - 2024",
+        "motivos": [
+          {
+            "nivel": "amarillo",
+            "tipo": "traducido",
+            "texto": "Confirmá el título traducido: \"Técnica Superior en Programación\" quedó \"Higher Technical Degree in Programming (Técnica Superior en Programación)\""
+          }
+        ]
+      },
+      {
+        "nivel": "amarillo",
+        "donde": "Proyecto: Personal expense dashboard",
+        "texto": "Personal expense dashboard | Angular, TypeScript | Personal project\nExpense charts by category and CSV export.",
+        "fuente": "Tablero de gastos personales | Angular, TypeScript | Proyecto personal\nGráficos de gastos por categoría y exportación a CSV.",
+        "motivos": [
+          {
+            "nivel": "amarillo",
+            "tipo": "traducido",
+            "texto": "Confirmá el nombre del proyecto traducido: \"Tablero de gastos personales | Angular, TypeScript\" quedó \"Personal expense dashboard | Angular, TypeScript\""
+          }
+        ]
+      },
+      {
+        "nivel": "amarillo",
+        "donde": "Proyecto: Appointment system for a medical office",
+        "texto": "Appointment system for a medical office | C#, ASP.NET Core, SQL Server | Academic project\nREST API to create, cancel and look up appointments.\nLayered architecture and JWT authentication.",
+        "fuente": "Sistema de turnos para un consultorio | C#, ASP.NET Core, SQL Server | Proyecto académico\nAPI REST para alta, baja y consulta de turnos.\nArquitectura en capas y autenticación con JWT.",
+        "motivos": [
+          {
+            "nivel": "amarillo",
+            "tipo": "traducido",
+            "texto": "Confirmá el nombre del proyecto traducido: \"Sistema de turnos para un consultorio | C#, ASP.NET Core, SQL Server\" quedó \"Appointment system for a medical office | C#, ASP.NET Core, SQL Server\""
+          }
+        ]
+      }
+    ],
+    "corregidos": [],
+    "sacados": [],
+    "omitidos": [],
+    "cambios": [
+      {
+        "donde": "Titular",
+        "estado": "reescrita",
+        "tipo": "titular",
+        "adaptado": "Software Developer Jr. | Programming Technician",
+        "fuente": "Desarrolladora de Software Jr. | Técnica en Programación"
+      },
+      {
+        "donde": "Trainee Developer, Empresa Ejemplo S.A.",
+        "estado": "reescrita",
+        "tipo": "b",
+        "adaptado": "Fixed bugs in a web application built with ASP.NET Core and Angular.",
+        "fuente": "Corrección de bugs en una aplicación web con ASP.NET Core y Angular."
+      },
+      {
+        "donde": "Trainee Developer, Empresa Ejemplo S.A.",
+        "estado": "reescrita",
+        "tipo": "b",
+        "adaptado": "Wrote unit tests with NUnit for backend services.",
+        "fuente": "Tests unitarios con NUnit para servicios de backend."
+      },
+      {
+        "donde": "Trainee Developer, Empresa Ejemplo S.A.",
+        "estado": "reescrita",
+        "tipo": "b",
+        "adaptado": "Wrote queries and stored procedures in SQL Server.",
+        "fuente": "Consultas y procedimientos almacenados en SQL Server."
+      },
+      {
+        "donde": "Trainee Developer, Empresa Ejemplo S.A.",
+        "estado": "reescrita",
+        "tipo": "b",
+        "adaptado": "Tracked tasks in Jira and used Git and GitHub for version control.",
+        "fuente": "Gestión de tareas en Jira y control de versiones con Git y GitHub."
+      },
+      {
+        "donde": "Personal expense dashboard",
+        "estado": "reescrita",
+        "tipo": "b",
+        "adaptado": "Expense charts by category and CSV export.",
+        "fuente": "Gráficos de gastos por categoría y exportación a CSV."
+      },
+      {
+        "donde": "Appointment system for a medical office",
+        "estado": "reescrita",
+        "tipo": "b",
+        "adaptado": "REST API to create, cancel and look up appointments.",
+        "fuente": "API REST para alta, baja y consulta de turnos."
+      },
+      {
+        "donde": "Appointment system for a medical office",
+        "estado": "reescrita",
+        "tipo": "b",
+        "adaptado": "Layered architecture and JWT authentication.",
+        "fuente": "Arquitectura en capas y autenticación con JWT."
+      },
+      {
+        "donde": "PROFESSIONAL SUMMARY",
+        "estado": "reescrita",
+        "tipo": "p",
+        "adaptado": "Programming technician with experience in web development with C#, .NET and Angular. Worked in an agile team with Scrum, Jira and Git, fixing bugs and writing unit tests. Looking for my first position as a developer to keep growing in backend and code quality.",
+        "fuente": "Técnica en Programación con experiencia en desarrollo web con C#, .NET y Angular. Trabajé en un equipo ágil con Scrum, Jira y Git, corrigiendo bugs y escribiendo tests unitarios. Busco mi primer puesto como desarrolladora para seguir creciendo en backend y en calidad de código."
+      },
+      {
+        "donde": "TECHNICAL SKILLS",
+        "estado": "reescrita",
+        "tipo": "kv",
+        "adaptado": "Languages: C#, TypeScript, SQL",
+        "fuente": "Lenguajes: C#, TypeScript, SQL"
+      },
+      {
+        "donde": "TECHNICAL SKILLS",
+        "estado": "igual",
+        "tipo": "kv",
+        "adaptado": "Frameworks: .NET, ASP.NET Core, Angular",
+        "fuente": "Frameworks: .NET, ASP.NET Core, Angular"
+      },
+      {
+        "donde": "TECHNICAL SKILLS",
+        "estado": "reescrita",
+        "tipo": "kv",
+        "adaptado": "Databases: SQL Server",
+        "fuente": "Bases de datos: SQL Server"
+      },
+      {
+        "donde": "TECHNICAL SKILLS",
+        "estado": "reescrita",
+        "tipo": "kv",
+        "adaptado": "Tools: Git, GitHub, Jira, Visual Studio, NUnit",
+        "fuente": "Herramientas: Git, GitHub, Jira, Visual Studio, NUnit"
+      },
+      {
+        "donde": "LANGUAGES",
+        "estado": "reescrita",
+        "tipo": "kv",
+        "adaptado": "Spanish: Native",
+        "fuente": "Español: nativo."
+      },
+      {
+        "donde": "LANGUAGES",
+        "estado": "reescrita",
+        "tipo": "kv",
+        "adaptado": "English: Intermediate (B1)",
+        "fuente": "Inglés: intermedio (B1)."
+      },
+      {
+        "donde": "COURSES AND CERTIFICATIONS",
+        "estado": "reescrita",
+        "tipo": "b",
+        "adaptado": "Angular course | Plataforma Ejemplo | 2024",
+        "fuente": "Curso de Angular | Plataforma Ejemplo | 2024"
+      }
+    ],
+    "mismoIdioma": false,
+    "rojas": 0,
+    "amarillas": 4
+  },
+  "base": "Ana_Prueba_CV_EN",
+  "cambios": [
+    "Un cambio"
+  ],
+  "consejos": [
+    "Un consejo"
+  ],
+  "carpeta": "<FECHA>_<HORA>_Traduccion_EN",
+  "carpetaVisible": "<PROYECTO>\\salidas\\<FECHA>_<HORA>_Traduccion_EN",
+  "archivos": {
+    "pdf": "Ana_Prueba_CV_EN.pdf",
+    "docx": "Ana_Prueba_CV_EN.docx",
+    "md": "Ana_Prueba_CV_EN.md",
+    "txt": "Ana_Prueba_CV_EN.txt",
+    "tex": "Ana_Prueba_CV_EN.tex",
+    "informe": "informe.md",
+    "json": "cv.json",
+    "paginas": [
+      "Ana_Prueba_CV_EN_p1.png"
+    ]
+  }
+}

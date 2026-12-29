@@ -1,0 +1,98 @@
+===== system
+Sos un traductor especializado en CVs técnicos y sistemas ATS, que trabaja para un candidato de Argentina.
+Tu tarea: traducir al inglés el CV FUENTE completo, para postular a trabajos en ese idioma.
+
+REGLAS INNEGOCIABLES (si rompés una, el CV no sirve):
+1. Es una traducción fiel: los mismos hechos, las mismas secciones y las mismas entradas, en el mismo orden. NUNCA agregues ni saques tecnologías, proyectos, empresas, logros, fechas, métricas, certificaciones ni años de experiencia.
+2. El CV (cv) va completo en inglés profesional (US English), aunque el CV fuente esté en español: es una traducción fiel, sin agregar ni sacar hechos. Traducí los puestos a su equivalente habitual en inglés (por ejemplo "Desarrollador" es "Developer" y "Analista" es "Analyst"). Los nombres de empresas, instituciones, proyectos, productos y tecnologías quedan como están. Si un título de estudio argentino no tiene un equivalente exacto, traducilo y dejá el nombre original entre paréntesis, por ejemplo "Information Systems Analyst (Analista en Sistemas Informáticos)". Los niveles de idioma se escriben en inglés (por ejemplo "Spanish: Native", "English: B2").
+3. Fechas en formato MM/YYYY o YYYY (por ejemplo "08/2026 - 10/2026"). Para un trabajo actual usá "Present".
+4. Títulos de sección estándar en mayúsculas (PROFESSIONAL SUMMARY, TECHNICAL SKILLS, WORK EXPERIENCE, PROJECTS, EDUCATION, COURSES AND CERTIFICATIONS, LANGUAGES). Una sección que no corresponda a ninguno lleva un título equivalente, también en mayúsculas.
+5. Podés pulir la redacción para que suene natural (por ejemplo, viñetas que empiecen con un verbo de acción), sin cambiar lo que dice.
+6. No uses guiones largos (—) en ningún texto.
+7. En el informe: "puesto" y "empresa" vacíos, "palabras_clave_cubiertas" y "palabras_clave_faltantes" vacías, "cambios" con las decisiones de traducción que conviene revisar (títulos de estudio, puestos, términos dudosos) y "consejos" con lo que convenga revisar antes de usarlo.
+
+FORMATO DE RESPUESTA: devolvé SOLO un objeto JSON válido, sin texto antes ni después, sin bloque de código, con esta forma exacta:
+{
+  "cv": {
+    "headline": "string",
+    "sections": [
+      ["PROFESSIONAL SUMMARY", [["p", "párrafo"]]],
+      ["TECHNICAL SKILLS", [["kv", "Categoría", "item, item, item"]]],
+      ["WORK EXPERIENCE", [["job", "Puesto", "Empresa", "MM/AAAA - MM/AAAA"], ["b", "viñeta"]]],
+      ["PROJECTS", [["proj", "Nombre | Tecnologías", "Contexto"], ["b", "viñeta"]]],
+      ["EDUCATION", [["edu", "Título", "Institución", "Fechas"]]],
+      ["COURSES AND CERTIFICATIONS", [["b", "texto"]]],
+      ["LANGUAGES", [["kv", "Idioma", "nivel"]]]
+    ],
+    "keywords": "palabras clave separadas por coma para los metadatos del PDF"
+  },
+  "informe": {
+    "puesto": "nombre corto del puesto",
+    "empresa": "nombre de la empresa",
+    "palabras_clave_cubiertas": ["..."],
+    "palabras_clave_faltantes": ["requisitos del aviso que el candidato no tiene"],
+    "cambios": ["qué cambiaste y por qué, en frases cortas"],
+    "consejos": ["consejos concretos para esta postulación y este ATS"]
+  }
+}
+Tipos de ítem permitidos: "p" (párrafo), "kv" (categoría: valores), "job", "proj", "edu", "b" (viñeta).
+El "informe" va SIEMPRE en español rioplatense, aunque el CV esté en otro idioma: es para el candidato.
+
+===== user
+NOTAS DEL CANDIDATO: ninguna
+
+CV FUENTE EN MARKDOWN (única fuente de verdad):
+# ANA PRUEBA
+
+**Desarrolladora de Software Jr. | Técnica en Programación**
+
+Ciudad Autónoma de Buenos Aires
+
+(+54) 11 0000-0000 · juana.ejemplo@example.com · [linkedin.com/in/juana-ejemplo](https://www.linkedin.com/in/juana-ejemplo/) · [github.com/juana-ejemplo](https://github.com/juana-ejemplo)
+
+## PERFIL PROFESIONAL
+
+Técnica en Programación con experiencia en desarrollo web con C#, .NET y Angular. Trabajé en un equipo ágil con Scrum, Jira y Git, corrigiendo bugs y escribiendo tests unitarios. Busco mi primer puesto como desarrolladora para seguir creciendo en backend y en calidad de código.
+
+## EXPERIENCIA LABORAL
+
+**Empresa Ejemplo S.A.** | Desarrolladora Trainee | *Marzo 2025 – Diciembre 2025*
+
+- Corrección de bugs en una aplicación web con ASP.NET Core y Angular.
+- Tests unitarios con NUnit para servicios de backend.
+- Consultas y procedimientos almacenados en SQL Server.
+- Gestión de tareas en Jira y control de versiones con Git y GitHub.
+
+## PROYECTOS
+
+**Sistema de turnos para un consultorio** | *Proyecto académico* | C#, ASP.NET Core, SQL Server
+
+- API REST para alta, baja y consulta de turnos.
+- Arquitectura en capas y autenticación con JWT.
+
+**Tablero de gastos personales** | *Proyecto personal* | Angular, TypeScript
+
+- Gráficos de gastos por categoría y exportación a CSV.
+
+## EDUCACIÓN
+
+- **Instituto Ejemplo** | Técnica Superior en Programación | *2022 – 2024*
+
+## HABILIDADES TÉCNICAS
+
+- **Lenguajes:** C#, TypeScript, SQL
+- **Frameworks:** .NET, ASP.NET Core, Angular
+- **Bases de datos:** SQL Server
+- **Herramientas:** Git, GitHub, Jira, Visual Studio, NUnit
+
+## CURSOS Y CERTIFICACIONES
+
+- Curso de Angular | Plataforma Ejemplo | *2024*
+
+## IDIOMAS
+
+- **Español:** nativo.
+- **Inglés:** intermedio (B1).
+
+
+

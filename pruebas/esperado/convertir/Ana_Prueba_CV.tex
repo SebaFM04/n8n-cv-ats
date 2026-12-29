@@ -1,0 +1,68 @@
+% CV generado por n8n-ats-Passthrough. Compilalo con pdflatex (por ejemplo en Overleaf).
+% Una columna, sin tablas ni imágenes: apto para ATS. Las macros \cv... permiten volver a importarlo.
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1.8cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\ifdefined\pdfgentounicode\input{glyphtounicode}\pdfgentounicode=1\fi
+\setlist[itemize]{leftmargin=1.2em,itemsep=1pt,topsep=2pt}
+\setlength{\parindent}{0pt}
+\pagestyle{empty}
+\newcommand{\cvjob}[2]{\par\medskip\textbf{#1}\par #2\par}
+\newcommand{\cvproj}[2]{\par\medskip\textbf{#1}\par\textit{#2}\par}
+\newcommand{\cvedu}[3]{\par\smallskip\textbf{#1} #2 #3\par}
+\newcommand{\cvkv}[2]{\par\textbf{#1:} #2\par}
+\hypersetup{pdftitle={ANA PRUEBA - CV},pdfsubject={Curriculum Vitae}}
+\begin{document}
+\begin{center}
+{\LARGE\textbf{ANA PRUEBA}}\\[3pt]
+Desarrolladora de Software Jr. \textbar{} Técnica en Programación\\
+Ciudad Autónoma de Buenos Aires\\
+(+54) 11 0000-0000 \textbar{} \href{mailto:juana.ejemplo@example.com}{juana.ejemplo@example.com} \textbar{} \href{https://linkedin.com/in/juana-ejemplo}{linkedin.com/in/juana-ejemplo} \textbar{} \href{https://github.com/juana-ejemplo}{github.com/juana-ejemplo}\\
+\end{center}
+
+\section*{PERFIL PROFESIONAL}
+Técnica en Programación con experiencia en desarrollo web con C\#, .NET y Angular. Trabajé en un equipo ágil con Scrum, Jira y Git, corrigiendo bugs y escribiendo tests unitarios. Busco mi primer puesto como desarrolladora para seguir creciendo en backend y en calidad de código.\par
+
+\section*{EXPERIENCIA LABORAL}
+\cvjob{Desarrolladora Trainee}{Empresa Ejemplo S.A. \textbar{} 03/2025 - 12/2025}
+\begin{itemize}
+  \item Corrección de bugs en una aplicación web con ASP.NET Core y Angular.
+  \item Tests unitarios con NUnit para servicios de backend.
+  \item Consultas y procedimientos almacenados en SQL Server.
+  \item Gestión de tareas en Jira y control de versiones con Git y GitHub.
+\end{itemize}
+
+\section*{PROYECTOS}
+\cvproj{Sistema de turnos para un consultorio \textbar{} C\#, ASP.NET Core, SQL Server}{Proyecto académico}
+\begin{itemize}
+  \item API REST para alta, baja y consulta de turnos.
+  \item Arquitectura en capas y autenticación con JWT.
+\end{itemize}
+\cvproj{Tablero de gastos personales \textbar{} Angular, TypeScript}{Proyecto personal}
+\begin{itemize}
+  \item Gráficos de gastos por categoría y exportación a CSV.
+\end{itemize}
+
+\section*{EDUCACIÓN}
+\cvedu{Técnica Superior en Programación}{\textbar{} Instituto Ejemplo}{\textbar{} 2022 - 2024}
+
+\section*{HABILIDADES TÉCNICAS}
+\cvkv{Lenguajes}{C\#, TypeScript, SQL}
+\cvkv{Frameworks}{.NET, ASP.NET Core, Angular}
+\cvkv{Bases de datos}{SQL Server}
+\cvkv{Herramientas}{Git, GitHub, Jira, Visual Studio, NUnit}
+
+\section*{CURSOS Y CERTIFICACIONES}
+\begin{itemize}
+  \item Curso de Angular \textbar{} Plataforma Ejemplo \textbar{} 2024
+\end{itemize}
+
+\section*{IDIOMAS}
+\cvkv{Español}{nativo.}
+\cvkv{Inglés}{intermedio (B1).}
+
+\end{document}

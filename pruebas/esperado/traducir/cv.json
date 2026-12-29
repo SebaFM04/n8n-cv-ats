@@ -1,0 +1,135 @@
+{
+ "name": "ANA PRUEBA",
+ "headline": "Software Developer Jr. | Programming Technician",
+ "contact": [
+  "Ciudad Autónoma de Buenos Aires",
+  "(+54) 11 0000-0000 | juana.ejemplo@example.com | linkedin.com/in/juana-ejemplo | github.com/juana-ejemplo"
+ ],
+ "sections": [
+  [
+   "PROFESSIONAL SUMMARY",
+   [
+    [
+     "p",
+     "Programming technician with experience in web development with C#, .NET and Angular. Worked in an agile team with Scrum, Jira and Git, fixing bugs and writing unit tests. Looking for my first position as a developer to keep growing in backend and code quality."
+    ]
+   ]
+  ],
+  [
+   "WORK EXPERIENCE",
+   [
+    [
+     "job",
+     "Trainee Developer",
+     "Empresa Ejemplo S.A.",
+     "03/2025 - 12/2025"
+    ],
+    [
+     "b",
+     "Fixed bugs in a web application built with ASP.NET Core and Angular."
+    ],
+    [
+     "b",
+     "Wrote unit tests with NUnit for backend services."
+    ],
+    [
+     "b",
+     "Wrote queries and stored procedures in SQL Server."
+    ],
+    [
+     "b",
+     "Tracked tasks in Jira and used Git and GitHub for version control."
+    ]
+   ]
+  ],
+  [
+   "PROJECTS",
+   [
+    [
+     "proj",
+     "Appointment system for a medical office | C#, ASP.NET Core, SQL Server",
+     "Academic project"
+    ],
+    [
+     "b",
+     "REST API to create, cancel and look up appointments."
+    ],
+    [
+     "b",
+     "Layered architecture and JWT authentication."
+    ],
+    [
+     "proj",
+     "Personal expense dashboard | Angular, TypeScript",
+     "Personal project"
+    ],
+    [
+     "b",
+     "Expense charts by category and CSV export."
+    ]
+   ]
+  ],
+  [
+   "EDUCATION",
+   [
+    [
+     "edu",
+     "Higher Technical Degree in Programming (Técnica Superior en Programación)",
+     "Instituto Ejemplo",
+     "2022 - 2024"
+    ]
+   ]
+  ],
+  [
+   "TECHNICAL SKILLS",
+   [
+    [
+     "kv",
+     "Languages",
+     "C#, TypeScript, SQL"
+    ],
+    [
+     "kv",
+     "Frameworks",
+     ".NET, ASP.NET Core, Angular"
+    ],
+    [
+     "kv",
+     "Databases",
+     "SQL Server"
+    ],
+    [
+     "kv",
+     "Tools",
+     "Git, GitHub, Jira, Visual Studio, NUnit"
+    ]
+   ]
+  ],
+  [
+   "COURSES AND CERTIFICATIONS",
+   [
+    [
+     "b",
+     "Angular course | Plataforma Ejemplo | 2024"
+    ]
+   ]
+  ],
+  [
+   "LANGUAGES",
+   [
+    [
+     "kv",
+     "Spanish",
+     "Native"
+    ],
+    [
+     "kv",
+     "English",
+     "Intermediate (B1)"
+    ]
+   ]
+  ]
+ ],
+ "keywords": "C#, .NET, Angular, TypeScript, SQL, ASP.NET, SQL Server, stored procedures, REST, API, Layered architecture, unit tests, NUnit, Git, GitHub, Jira, Visual Studio, Scrum, agile, English",
+ "lang": "en"
+}

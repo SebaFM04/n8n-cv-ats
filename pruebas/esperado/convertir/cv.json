@@ -1,0 +1,134 @@
+{
+ "name": "ANA PRUEBA",
+ "headline": "Desarrolladora de Software Jr. | Técnica en Programación",
+ "contact": [
+  "Ciudad Autónoma de Buenos Aires",
+  "(+54) 11 0000-0000 | juana.ejemplo@example.com | linkedin.com/in/juana-ejemplo | github.com/juana-ejemplo"
+ ],
+ "sections": [
+  [
+   "PERFIL PROFESIONAL",
+   [
+    [
+     "p",
+     "Técnica en Programación con experiencia en desarrollo web con C#, .NET y Angular. Trabajé en un equipo ágil con Scrum, Jira y Git, corrigiendo bugs y escribiendo tests unitarios. Busco mi primer puesto como desarrolladora para seguir creciendo en backend y en calidad de código."
+    ]
+   ]
+  ],
+  [
+   "EXPERIENCIA LABORAL",
+   [
+    [
+     "job",
+     "Desarrolladora Trainee",
+     "Empresa Ejemplo S.A.",
+     "03/2025 - 12/2025"
+    ],
+    [
+     "b",
+     "Corrección de bugs en una aplicación web con ASP.NET Core y Angular."
+    ],
+    [
+     "b",
+     "Tests unitarios con NUnit para servicios de backend."
+    ],
+    [
+     "b",
+     "Consultas y procedimientos almacenados en SQL Server."
+    ],
+    [
+     "b",
+     "Gestión de tareas en Jira y control de versiones con Git y GitHub."
+    ]
+   ]
+  ],
+  [
+   "PROYECTOS",
+   [
+    [
+     "proj",
+     "Sistema de turnos para un consultorio | C#, ASP.NET Core, SQL Server",
+     "Proyecto académico"
+    ],
+    [
+     "b",
+     "API REST para alta, baja y consulta de turnos."
+    ],
+    [
+     "b",
+     "Arquitectura en capas y autenticación con JWT."
+    ],
+    [
+     "proj",
+     "Tablero de gastos personales | Angular, TypeScript",
+     "Proyecto personal"
+    ],
+    [
+     "b",
+     "Gráficos de gastos por categoría y exportación a CSV."
+    ]
+   ]
+  ],
+  [
+   "EDUCACIÓN",
+   [
+    [
+     "edu",
+     "Técnica Superior en Programación",
+     "Instituto Ejemplo",
+     "2022 - 2024"
+    ]
+   ]
+  ],
+  [
+   "HABILIDADES TÉCNICAS",
+   [
+    [
+     "kv",
+     "Lenguajes",
+     "C#, TypeScript, SQL"
+    ],
+    [
+     "kv",
+     "Frameworks",
+     ".NET, ASP.NET Core, Angular"
+    ],
+    [
+     "kv",
+     "Bases de datos",
+     "SQL Server"
+    ],
+    [
+     "kv",
+     "Herramientas",
+     "Git, GitHub, Jira, Visual Studio, NUnit"
+    ]
+   ]
+  ],
+  [
+   "CURSOS Y CERTIFICACIONES",
+   [
+    [
+     "b",
+     "Curso de Angular | Plataforma Ejemplo | 2024"
+    ]
+   ]
+  ],
+  [
+   "IDIOMAS",
+   [
+    [
+     "kv",
+     "Español",
+     "nativo."
+    ],
+    [
+     "kv",
+     "Inglés",
+     "intermedio (B1)."
+    ]
+   ]
+  ]
+ ],
+ "keywords": ""
+}

@@ -1,0 +1,34 @@
+{
+  "ok": true,
+  "modo": "ordenar",
+  "idioma": {
+    "cv": "es",
+    "nombre": "Español"
+  },
+  "sospechosos": [
+    "Inventado",
+    "Kubernetes",
+    "Empresa no reconocida: Banco Inventado"
+  ],
+  "perdidas": [],
+  "cambios": [
+    "Un cambio"
+  ],
+  "consejos": [
+    "Un consejo"
+  ],
+  "carpeta": "<FECHA>_<HORA>_CV_importado",
+  "carpetaVisible": "<PROYECTO>\\salidas\\<FECHA>_<HORA>_CV_importado",
+  "archivos": {
+    "pdf": "Ana_Prueba_CV.pdf",
+    "docx": "Ana_Prueba_CV.docx",
+    "md": "Ana_Prueba_CV.md",
+    "txt": "Ana_Prueba_CV.txt",
+    "tex": "Ana_Prueba_CV.tex",
+    "informe": "informe.md",
+    "json": "cv.json",
+    "paginas": [
+      "Ana_Prueba_CV_p1.png"
+    ]
+  }
+}

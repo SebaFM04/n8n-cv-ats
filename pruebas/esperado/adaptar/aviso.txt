@@ -1,0 +1,13 @@
+Desarrollador/a Backend .NET Jr.
+Empresa Inventada S.A.
+Buenos Aires, AR
+https://jobs.lever.co/inventada/1
+
+Hacemos software de turnos para clínicas. Buscamos una persona con ganas de crecer en backend, que ya haya trabajado en un equipo de desarrollo.
+Desarrollar y mantener APIs REST con C# y ASP.NET Core.
+Escribir consultas y procedimientos almacenados en SQL Server.
+Escribir pruebas unitarias y participar en las revisiones de código.
+Trabajar con Scrum en un equipo de seis personas.
+Pedimos C#, .NET, SQL Server, Git e inglés intermedio. Suma si conocés Docker, Azure, Angular o CI/CD con GitHub Actions.
+Modalidad híbrida en Buenos Aires, de lunes a viernes. Ofrecemos capacitación, cobertura médica y un plan de carrera para quien recién empieza.
+El proceso tiene una charla con el equipo, un ejercicio corto y una entrevista final. Contestamos todas las postulaciones.

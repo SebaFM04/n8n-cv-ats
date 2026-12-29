@@ -1,0 +1,104 @@
+{
+  "model": "claude-sonnet-5-5",
+  "max_tokens": 8000,
+  "output_config": {
+    "format": {
+      "type": "json_schema",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cv",
+          "informe"
+        ],
+        "properties": {
+          "cv": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "headline",
+              "sections",
+              "keywords"
+            ],
+            "properties": {
+              "headline": {
+                "type": "string"
+              },
+              "keywords": {
+                "type": "string"
+              },
+              "sections": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "minItems": 1
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "informe": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "puesto",
+              "empresa",
+              "palabras_clave_cubiertas",
+              "palabras_clave_faltantes",
+              "cambios",
+              "consejos"
+            ],
+            "properties": {
+              "puesto": {
+                "type": "string"
+              },
+              "empresa": {
+                "type": "string"
+              },
+              "palabras_clave_cubiertas": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "palabras_clave_faltantes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "cambios": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "consejos": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

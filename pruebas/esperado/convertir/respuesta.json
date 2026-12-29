@@ -1,0 +1,49 @@
+{
+  "ok": true,
+  "modo": "convertir",
+  "nombre": "ANA PRUEBA",
+  "secciones": [
+    {
+      "titulo": "PERFIL PROFESIONAL",
+      "elementos": 1
+    },
+    {
+      "titulo": "EXPERIENCIA LABORAL",
+      "elementos": 5
+    },
+    {
+      "titulo": "PROYECTOS",
+      "elementos": 5
+    },
+    {
+      "titulo": "EDUCACIÓN",
+      "elementos": 1
+    },
+    {
+      "titulo": "HABILIDADES TÉCNICAS",
+      "elementos": 4
+    },
+    {
+      "titulo": "CURSOS Y CERTIFICACIONES",
+      "elementos": 1
+    },
+    {
+      "titulo": "IDIOMAS",
+      "elementos": 2
+    }
+  ],
+  "carpeta": "<FECHA>_<HORA>_CV_convertido",
+  "carpetaVisible": "<PROYECTO>\\salidas\\<FECHA>_<HORA>_CV_convertido",
+  "archivos": {
+    "pdf": "Ana_Prueba_CV.pdf",
+    "docx": "Ana_Prueba_CV.docx",
+    "md": "Ana_Prueba_CV.md",
+    "txt": "Ana_Prueba_CV.txt",
+    "tex": "Ana_Prueba_CV.tex",
+    "informe": "informe.md",
+    "json": "cv.json",
+    "paginas": [
+      "Ana_Prueba_CV_p1.png"
+    ]
+  }
+}
