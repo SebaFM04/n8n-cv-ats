@@ -166,13 +166,14 @@ jobs:
       - name: Instalar n8n como lo hace instalar.ps1
         if: steps.guardado.outputs.cache-hit != 'true'
         shell: powershell
+        timeout-minutes: 10
         run: |
           . .\scripts\textos.ps1
           $codigo = [Management.Automation.Language.Parser]::ParseFile("$PWD\instalar.ps1", [ref]$null, [ref]$null)
           $funcion = $codigo.Find({ $args[0] -is [Management.Automation.Language.FunctionDefinitionAst] -and $args[0].Name -eq 'Instalar-Nativos' }, $true)
           . ([scriptblock]::Create($funcion.Extent.Text))
           $paquete = [regex]::Match($codigo.Extent.Text, 'n8n@[0-9.]+').Value
-          npm.cmd install -g $paquete --ignore-scripts --no-audit --no-fund --loglevel=error
+          npm.cmd install -g $paquete --ignore-scripts --no-audit --no-fund --loglevel=http # sin esto no se ve si avanza
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Instalar-Nativos (Join-Path (npm.cmd root -g).Trim() 'n8n')
           n8n.cmd --version
