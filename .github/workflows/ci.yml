@@ -183,8 +183,8 @@ jobs:
         run: |
           mkdir -p /d/n8n-global
           /c/Windows/System32/tar.exe -xzf paquetes/n8n.tar.gz -C 'D:\n8n-global'
-          npm config set prefix 'D:\n8n-global'
-          echo 'D:\n8n-global' >> "$GITHUB_PATH"
+          # Por variable: la máquina de GitHub ya trae esta puesta, y le gana a "npm config"
+          echo 'NPM_CONFIG_PREFIX=D:\n8n-global' >> "$GITHUB_ENV"
 
       # Con la misma función que usa instalar.ps1
       - name: Preparar los módulos nativos
@@ -196,8 +196,9 @@ jobs:
           $codigo = [Management.Automation.Language.Parser]::ParseFile("$PWD\instalar.ps1", [ref]$null, [ref]$null)
           $funcion = $codigo.Find({ $args[0] -is [Management.Automation.Language.FunctionDefinitionAst] -and $args[0].Name -eq 'Instalar-Nativos' }, $true)
           . ([scriptblock]::Create($funcion.Extent.Text))
-          Instalar-Nativos (Join-Path (npm.cmd root -g).Trim() 'n8n')
-          n8n.cmd --version
+          $n8n = Join-Path (npm.cmd root -g).Trim() 'n8n'
+          Instalar-Nativos $n8n
+          node "$n8n\bin\n8n" --version
           exit $LASTEXITCODE
 
       - name: Recorrido completo
