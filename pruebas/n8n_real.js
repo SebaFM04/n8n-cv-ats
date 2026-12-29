@@ -98,9 +98,20 @@ async function main() {
       await cerro;
     }
     claude.close();
+    if (servidor) revisarBase(path.join(path.dirname(p.dir), '.n8n', 'database.sqlite'));
     p.borrar();
   }
   fin();
+}
+
+// n8n anota cada corrida mientras anda. Si no hay que guardarla, la marca como borrada y la saca de la base en la limpieza siguiente
+function revisarBase(archivo) {
+  const { DatabaseSync } = require('node:sqlite');
+  const db = new DatabaseSync(archivo, { readOnly: true });
+  const cuenta = db.prepare('select count(*) total, sum(deletedAt is null) guardadas from execution_entity').get();
+  const { total, guardadas } = /** @type {any} */ (cuenta);
+  db.close();
+  ver('ninguna corrida queda guardada en la base de n8n', total > 0 && guardadas === 0, `${guardadas} de ${total}`);
 }
 
 async function pruebas(p, base, pedidos) {

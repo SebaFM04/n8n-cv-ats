@@ -260,7 +260,7 @@
 
   "error.pagina": "The page had an error: {motivo}. Reload it; if it keeps happening, let us know.",
   "error.http": "Error {n}",
-  "error.ayuda": "If it keeps happening, open http://localhost:5678 (the email and password are in acceso_n8n.txt), go to \"Executions\" and check which step failed.",
+  "error.ayuda": "If it keeps happening, close the program, open it again and try once more.",
   "error.no_termino": "It couldn't be completed: {motivo}. {ayuda}",
   "error.desconocido": "unknown error",
   "error.n8n": "n8n is not responding",

@@ -48,6 +48,15 @@ for (const n of w.nodes) {
   const avisa = n.onError === 'continueErrorOutput' ? (salidas[1] || []).length : n.onError === 'continueRegularOutput';
   if (!avisa) errores.push(`"${n.name}" puede fallar y no va a "Responder error"`);
 }
+// La oferta y el CV pasan por todos los nodos: una corrida guardada los deja copiados en la base de n8n
+const { saveDataSuccessExecution, saveDataErrorExecution, saveManualExecutions, saveExecutionProgress } = w.settings;
+if (
+  saveDataSuccessExecution !== 'none' ||
+  saveDataErrorExecution !== 'none' ||
+  saveManualExecutions !== false ||
+  saveExecutionProgress !== false
+)
+  errores.push('El flow guarda las corridas en la base de n8n');
 
 if (errores.length) {
   errores.forEach(e => console.log('ERROR ' + e));

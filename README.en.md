@@ -428,7 +428,7 @@ How the pieces fit together, and why, is in [ARQUITECTURA.md](ARQUITECTURA.md) (
 - **The page does not open or says "webhook not registered"**: in the editor (`http://localhost:5678`), open the workflow "CV adaptado a ATS" and make sure it is published.
 - **"The site blocks automatic downloads" or "asks you to sign in"**: open the posting in your browser, copy its text and paste it in the page (or save it with Ctrl+S and upload the `.html`).
 - **"I didn't find Edge or Chrome"**: install one or set the browser path in the `CV_NAVEGADOR` environment variable. You can also upload the saved page.
-- **The page shows an error**: it says which step failed. For details, open **Executions** in the editor.
+- **The page shows an error**: it says which step failed and why. **Executions** in the n8n editor stays empty: the flow does not save its runs, so your resume is not copied into the n8n database.
 - **The n8n install fails with a Visual Studio error**: the installer already avoids it. If you install n8n by hand with Node 26, use `npm install -g n8n --ignore-scripts` and see the `Instalar-Nativos` function in `instalar.ps1`.
 
 ## License

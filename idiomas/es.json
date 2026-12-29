@@ -260,7 +260,7 @@
 
   "error.pagina": "La página tuvo un error: {motivo}. Recargala; si sigue, avisá.",
   "error.http": "Error {n}",
-  "error.ayuda": "Si sigue pasando, abrí http://localhost:5678 (el mail y la clave están en acceso_n8n.txt), entrá a \"Executions\" y mirá en qué paso falló.",
+  "error.ayuda": "Si sigue pasando, cerrá el programa, abrilo de nuevo y probá otra vez.",
   "error.no_termino": "No se pudo terminar: {motivo}. {ayuda}",
   "error.desconocido": "error desconocido",
   "error.n8n": "n8n no responde",

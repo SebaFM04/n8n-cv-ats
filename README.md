@@ -429,7 +429,7 @@ Cómo encajan las piezas y por qué, en [ARQUITECTURA.md](ARQUITECTURA.md).
 - **"El sitio bloquea las descargas automáticas" o "pide iniciar sesión"**: abrí la oferta en tu navegador, copiá el texto y pegalo en la página (o guardala con Ctrl+S y subí el `.html`).
 - **"No encontré Edge ni Chrome"**: instalá uno o indicá la ruta del navegador en la variable de entorno `CV_NAVEGADOR`. También podés subir la página guardada.
 - **Windows no deja abrir `conectar.bat`**: avisa porque es un archivo bajado de internet y sin firma. Tocá "Más información" y "Ejecutar de todas formas", o abrí `iniciar_n8n.bat` en la carpeta del programa, que hace lo mismo. Su contenido está en [`scripts\navegador\conectar.bat`](scripts/navegador/conectar.bat).
-- **La página muestra un error**: dice en qué paso falló. Para ver el detalle, en el editor entrá a **Executions**.
+- **La página muestra un error**: dice en qué paso falló y por qué. En **Executions** del editor de n8n no queda nada: el flow no guarda las corridas, para que tu CV no quede copiado en su base.
 - **Falla la instalación de n8n con un error de Visual Studio**: el instalador ya lo evita. Si instalás n8n a mano con Node 26, usá `npm install -g n8n --ignore-scripts` y mirá la función `Instalar-Nativos` en `instalar.ps1`.
 
 ## Licencia

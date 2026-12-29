@@ -698,7 +698,14 @@ wf = {
     "name": "CV adaptado a ATS",
     "nodes": nodes,
     "connections": conn,
-    "settings": {"executionOrder": "v1"},
+    # Sin historial de corridas: cada una dejaba el CV y la oferta copiados en la base de n8n. Los errores los muestra la página
+    "settings": {
+        "executionOrder": "v1",
+        "saveDataSuccessExecution": "none",
+        "saveDataErrorExecution": "none",
+        "saveManualExecutions": False,
+        "saveExecutionProgress": False,
+    },
     "pinData": {},
 }
 # scripts/estado_n8n.js compara esta huella con la del flow que tiene cargado n8n
