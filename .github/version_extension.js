@@ -26,7 +26,7 @@ const cambio = git('diff', '--name-only', ultima, '--', 'extension', ':!extensio
 const n = v => v.split('.').reduce((t, x) => t * 10000 + Number(x), 0);
 if (n(actual) < n(anterior) || (cambio && n(actual) === n(anterior))) {
   console.error(
-    `::error::La extensión cambió desde ${ultima} y sigue en la ${actual}. Subí "version" en extension/manifest.json y EXTENSION_ACTUAL en web/index.html.`,
+    `::error::La extensión cambió desde ${ultima} y sigue en la ${actual}. Subí "version" en extension/manifest.json y EXTENSION_ACTUAL en web/panel.js.`,
   );
   process.exit(1);
 }

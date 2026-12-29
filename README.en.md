@@ -324,7 +324,7 @@ The number goes up according to the commit messages since the last version ([`.g
 | `[menor]` or `feat:` | MINOR, for new features | v1.4.2 to v1.5.0 |
 | None of the above | PATCH, for fixes | v1.4.2 to v1.4.3 |
 
-The extension has its own number, in `extension\manifest.json`. If anything in that folder changes, raise it there and in `EXTENSION_ACTUAL` in `web\index.html`; otherwise the pipeline fails. For Firefox, the pipeline sends it to Mozilla for signing ([`firmar_extension.js`](.github/firmar_extension.js)), stores it in the `firefox-vX.Y.Z` release and publishes on GitHub Pages the `updates.json` that Firefox checks. It needs `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` in the repo's `mozilla` environment; without them it skips signing.
+The extension has its own number, in `extension\manifest.json`. If anything in that folder changes, raise it there and in `EXTENSION_ACTUAL` in `web\panel.js`; otherwise the pipeline fails. For Firefox, the pipeline sends it to Mozilla for signing ([`firmar_extension.js`](.github/firmar_extension.js)), stores it in the `firefox-vX.Y.Z` release and publishes on GitHub Pages the `updates.json` that Firefox checks. It needs `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` in the repo's `mozilla` environment; without them it skips signing.
 
 You can also publish manually from **Actions > CI y release > Run workflow**, choosing the type.
 
@@ -377,7 +377,7 @@ How the pieces fit together, and why, is in [ARQUITECTURA.md](ARQUITECTURA.md) (
 
 | Path | Purpose |
 |---|---|
-| `web\index.html` | The web page (served by n8n at `/webhook/cv`) |
+| `web\` | The web page, in pieces. n8n joins them and serves it at `/webhook/cv` |
 | `fuente_workflow\` | Code of the workflow nodes and `assemble.py`, which builds the workflow |
 | `idiomas\` | The texts of the program, one file per language |
 | `scripts\textos.js`, `.py`, `.ps1` | Look up each text in the chosen language (page and workflow, Python, installer) |

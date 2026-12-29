@@ -1,4 +1,4 @@
-// Prueba el modelo del editor "Mi CV" (el <script id="modelo-cv"> de web/index.html):
+// Prueba el modelo del editor "Mi CV" (web/modelo_cv.js):
 // que pasar el CV al formulario y volver a Markdown no cambie nada de lo que sale en el PDF.
 // Uso: node pruebas\probar_editor_cv.js
 // Con cv_maestro.md (si existe) solo imprime OK o FALLA: nunca muestra su contenido.

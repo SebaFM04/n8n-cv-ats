@@ -1,4 +1,4 @@
-// Compara los tres lugares que leen un CV: scripts/md_parser.js, ModeloCv (web/index.html) e importar_cv.py. Cada uno tiene sus reglas
+// Compara los tres lugares que leen un CV: scripts/md_parser.js, ModeloCv (web/modelo_cv.js) e importar_cv.py. Cada uno tiene sus reglas
 // a propósito, pero tienen que coincidir en qué es un trabajo, un estudio o un proyecto y en qué es una fecha.
 // Los dos que leen ofertas (03_ats.js y extension/extraer.js) se comparan en probar_extension.js, que abre el navegador.
 // Uso: node pruebas/probar_lectores.js

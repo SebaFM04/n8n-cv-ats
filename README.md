@@ -324,7 +324,7 @@ El número sube según los mensajes de commit desde la última versión ([`.gith
 | `[menor]` o `feat:` | MENOR, para funciones nuevas | v1.4.2 a v1.5.0 |
 | Nada de lo anterior | PARCHE, para arreglos | v1.4.2 a v1.4.3 |
 
-La extensión tiene su propio número, en `extension\manifest.json`. Si cambia algo de esa carpeta hay que subirlo ahí y en `EXTENSION_ACTUAL` de `web\index.html`; si no, el pipeline falla. Para Firefox, el pipeline la manda a firmar a Mozilla ([`firmar_extension.js`](.github/firmar_extension.js)), la guarda en la release `firefox-vX.Y.Z` y publica en GitHub Pages el `updates.json` que Firefox consulta. Necesita `AMO_JWT_ISSUER` y `AMO_JWT_SECRET` en el entorno `mozilla` del repo; sin esas claves, saltea la firma.
+La extensión tiene su propio número, en `extension\manifest.json`. Si cambia algo de esa carpeta hay que subirlo ahí y en `EXTENSION_ACTUAL` de `web\panel.js`; si no, el pipeline falla. Para Firefox, el pipeline la manda a firmar a Mozilla ([`firmar_extension.js`](.github/firmar_extension.js)), la guarda en la release `firefox-vX.Y.Z` y publica en GitHub Pages el `updates.json` que Firefox consulta. Necesita `AMO_JWT_ISSUER` y `AMO_JWT_SECRET` en el entorno `mozilla` del repo; sin esas claves, saltea la firma.
 
 También se puede publicar a mano desde **Actions > CI y release > Run workflow**, eligiendo el tipo.
 
@@ -377,7 +377,7 @@ Cómo encajan las piezas y por qué, en [ARQUITECTURA.md](ARQUITECTURA.md).
 
 | Ruta | Para qué sirve |
 |---|---|
-| `web\index.html` | La página web (la sirve n8n en `/webhook/cv`) |
+| `web\` | La página web, en pedazos. n8n los junta y la sirve en `/webhook/cv` |
 | `fuente_workflow\` | Código de los nodos del flujo y `assemble.py`, que arma el workflow |
 | `idiomas\` | Los textos del programa, un archivo por idioma |
 | `scripts\textos.js`, `.py`, `.ps1` | Buscan cada texto en el idioma elegido (página y flujo, Python, instalador) |

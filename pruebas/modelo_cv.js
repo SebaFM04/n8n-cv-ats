@@ -1,11 +1,8 @@
-// El modelo del editor "Mi CV", sacado de la página: el <script id="modelo-cv"> de web/index.html, que usa la regla de scripts/comunes.js.
+// El modelo del editor "Mi CV", sacado de la página: web/modelo_cv.js, que usa la regla de scripts/comunes.js.
 const fs = require('fs');
 const path = require('path');
 
 const RAIZ = path.join(__dirname, '..');
-const html = require('../scripts/pagina.js').leerPagina();
-const codigo = (html.match(/<script id="modelo-cv">([\s\S]*?)<\/script>/) || [])[1];
-if (!codigo) throw new Error('No encontré <script id="modelo-cv"> en web/index.html');
-const comunes = fs.readFileSync(path.join(RAIZ, 'scripts', 'comunes.js'), 'utf8');
+const leer = (...ruta) => fs.readFileSync(path.join(RAIZ, ...ruta), 'utf8');
 
-module.exports = { ModeloCv: new Function(`${comunes}\n${codigo}\nreturn ModeloCv;`)() };
+module.exports = { ModeloCv: new Function(`${leer('scripts', 'comunes.js')}\n${leer('web', 'modelo_cv.js')}\nreturn ModeloCv;`)() };

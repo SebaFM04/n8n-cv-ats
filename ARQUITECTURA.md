@@ -4,7 +4,7 @@ Todo corre en la PC del usuario. n8n sirve la página, orquesta los pasos y guar
 
 ```mermaid
 flowchart LR
-  P["Página web<br>(web/index.html)"] -->|clave local| E[Obtener entradas]
+  P["Página web<br>(carpeta web/)"] -->|clave local| E[Obtener entradas]
   M[("cv_maestro.md<br>única fuente de verdad")] --> F
   E --> F["Preparar CV fuente<br>(md_parser.js)"]
   F --> A["Detectar ATS y leer la oferta<br>(ats_detector.js, cobertura.js)"]
