@@ -89,6 +89,7 @@ async function main() {
       await esperar(500);
     }
     await pruebas(p, base, pedidos);
+    await revisarBase(path.join(path.dirname(p.dir), '.n8n', 'database.sqlite'));
   } catch (e) {
     ver('la prueba terminó', false, /** @type {Error} */ (e).stack);
   } finally {
@@ -98,20 +99,28 @@ async function main() {
       await cerro;
     }
     claude.close();
-    if (servidor) revisarBase(path.join(path.dirname(p.dir), '.n8n', 'database.sqlite'));
     p.borrar();
   }
   fin();
 }
 
-// n8n anota cada corrida mientras anda. Si no hay que guardarla, la marca como borrada y la saca de la base en la limpieza siguiente
-function revisarBase(archivo) {
+// n8n anota cada corrida mientras anda. Si no hay que guardarla, la marca como borrada y la saca de la base en la limpieza siguiente.
+// Contesta el pedido antes de cerrar la corrida: por eso a la última se le da un momento
+async function revisarBase(archivo) {
   const { DatabaseSync } = require('node:sqlite');
   const db = new DatabaseSync(archivo, { readOnly: true });
-  const cuenta = db.prepare('select count(*) total, sum(deletedAt is null) guardadas from execution_entity').get();
-  const { total, guardadas } = /** @type {any} */ (cuenta);
+  const contar = () =>
+    /** @type {any} */ (db.prepare('select count(*) total, sum(deletedAt is null) guardadas from execution_entity').get());
+  const limite = Date.now() + 15000;
+  while (contar().guardadas && Date.now() < limite) await esperar(250);
+  const { total, guardadas } = contar();
+  const estados = db.prepare('select status from execution_entity where deletedAt is null').all();
   db.close();
-  ver('ninguna corrida queda guardada en la base de n8n', total > 0 && guardadas === 0, `${guardadas} de ${total}`);
+  ver(
+    'ninguna corrida queda guardada en la base de n8n',
+    total > 0 && guardadas === 0,
+    `${guardadas} de ${total}: ${JSON.stringify(estados)}`,
+  );
 }
 
 async function pruebas(p, base, pedidos) {
