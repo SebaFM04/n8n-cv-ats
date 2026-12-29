@@ -277,6 +277,8 @@
   "error.leer_cv": "I couldn't read the resume from {archivo}: it has to start with \"# Name\" and have \"## TITLE\" sections.",
   "error.cv_ejemplo": "Your master resume is still the sample one (Juana Ejemplo Pérez). Load yours in \"Edit my resume\": you can import it from a PDF or a Word file.",
   "error.claude_sin_texto": "The Claude API did not return any text: {motivo}",
+  "error.claude_incompleta": "Claude's answer arrived incomplete ({motivo}). Try again.",
+  "error.claude_rechazo": "Claude declined to answer this request. Try again or, if you uploaded the job page, paste only the text of the posting.",
   "error.claude_json": "Claude's answer is not valid JSON. Try again. It starts with: {inicio}",
   "error.guardar_archivos": "I couldn't save the resume files: {motivo}",
   "error.claude_forma": "The answer has no cv.sections.",

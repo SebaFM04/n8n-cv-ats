@@ -404,7 +404,7 @@ claude = node(
         "sendBody": True,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.body) }}",
-        "options": {"timeout": 300000},
+        "options": {"timeout": 600000},
     },
     -120,
     credentials={"httpHeaderAuth": {"id": "anthropicHeaderAuth", "name": "Anthropic API"}},

@@ -127,6 +127,13 @@ async function sinComandos() {
     ['Claude contesta algo que no es JSON', 'Perdón, no puedo ayudarte con eso.', /Perdón, no puedo/],
     ['la respuesta de Claude llega cortada', '{"cv":{"headline":"Dev","sections":[["PERFIL', /"headline":"Dev"/],
     ['Claude contesta vacío', { content: [], stop_reason: 'end_turn' }, /end_turn/],
+    [
+      'la respuesta llega al tope de tokens',
+      { content: [{ type: 'text', text: '{"cv":{"headline":"Dev"' }], stop_reason: 'max_tokens' },
+      /llegó incompleta \(max_tokens\)/,
+    ],
+    ['el razonamiento se come todos los tokens', { content: [], stop_reason: 'max_tokens' }, /llegó incompleta \(max_tokens\)/],
+    ['Claude no quiere contestar', { content: [{ type: 'text', text: 'No.' }], stop_reason: 'refusal' }, /no quiso contestar/],
     ['a la respuesta le faltan las secciones', '{"cv":{"headline":"Dev"},"informe":{}}', /./],
   ])) {
     r = await procesar(oferta, { api: claude(respuesta).api });
@@ -323,6 +330,26 @@ async function conComandos() {
   iguales('descargar: uno que no está', falla(r), [500, false, 'Leer archivo', 'No file(s) found']);
   r = await pedir(p, 'GET', 'cv/archivo', { query: { t: p.clave, carpeta: '..', nombre: 'cv_maestro.md' } });
   iguales('descargar: nada de afuera de salidas', falla(r).slice(0, 3), [500, false, 'Validar archivo pedido']);
+
+  // El esquema no deja mandar null, pero si llega no puede quedar escrito
+  const conNull = {
+    cv: {
+      headline: null,
+      sections: [
+        [
+          'PERFIL',
+          [
+            ['p', null],
+            ['p', 'Técnica en Programación.'],
+          ],
+        ],
+        ['HABILIDADES', [['kv', 'Lenguajes', null]]],
+      ],
+    },
+    informe: {},
+  };
+  r = await procesar({ modo: 'adaptar', aviso: AVISO }, { api: claude(JSON.stringify(conNull)).api });
+  iguales('un dato en null no sale escrito en el CV', [r.json.ok, /null/.test(r.json.md), /\n- *\n/.test(r.json.md)], [true, false, false]);
 
   // Convertir el maestro
   r = await procesar({ modo: 'convertir' });

@@ -21,6 +21,9 @@ const lang = idiomaValido(o.idioma.cv);
 const L = IDIOMAS[lang];
 const nombreIdioma = T(`idioma_cv.${lang}`).replace(/^./, c => c.toUpperCase());
 
+// La API corta la respuesta al llegar a max_tokens, y ahí también cuenta lo que razona. Con Claude Code no viene stop_reason
+if (resp.stop_reason === 'refusal') throw new Error(T('error.claude_rechazo'));
+if (resp.stop_reason && resp.stop_reason !== 'end_turn') throw new Error(T('error.claude_incompleta', { motivo: resp.stop_reason }));
 const texto = (resp.content || [])
   .filter(c => c.type === 'text')
   .map(c => c.text)
@@ -53,7 +56,7 @@ const conPunto = [...new Set(f.fuenteTexto.match(/(?<![A-Za-z0-9])\.[A-Z][A-Za-z
 const reponerPunto = s => conPunto.reduce((t, n) => t.replace(new RegExp(`(^|[\\s,(/])${n.slice(1)}(?![A-Za-z0-9])`, 'g'), `$1${n}`), s);
 const limpiar = s =>
   reponerPunto(
-    String(s)
+    String(s ?? '')
       .replace(/\s*—\s*/g, ', ')
       .replace(/\s*–\s*/g, ' - '),
   );
@@ -76,7 +79,10 @@ const sinRepetir = s => {
 };
 cv.sections = cv.sections.map(([t, items]) => [
   limpiar(t),
-  (items || []).map(it => it.map(limpiar)).map(it => (it[0] === 'kv' ? [it[0], it[1], sinRepetir(it[2] || '')] : it)),
+  (items || [])
+    .map(it => it.map(limpiar))
+    .filter(it => it.slice(1).some(x => x.trim()))
+    .map(it => (it[0] === 'kv' ? [it[0], it[1], sinRepetir(it[2] || '')] : it)),
 ]);
 
 const lista = a => (a && a.length ? a.map(x => `- ${x}`).join('\n') : `- ${T('informe.ninguno')}`);

@@ -277,6 +277,8 @@
   "error.leer_cv": "No pude leer el CV de {archivo}: tiene que empezar con \"# Nombre\" y tener secciones \"## TITULO\".",
   "error.cv_ejemplo": "Tu CV maestro todavía es el de ejemplo (Juana Ejemplo Pérez). Cargá el tuyo en \"Editar mi CV\": lo podés importar desde un PDF o un Word.",
   "error.claude_sin_texto": "La API de Claude no devolvió texto: {motivo}",
+  "error.claude_incompleta": "La respuesta de Claude llegó incompleta ({motivo}). Probá de nuevo.",
+  "error.claude_rechazo": "Claude no quiso contestar este pedido. Probá de nuevo o, si subiste la página de la oferta, pegá solo el texto del aviso.",
   "error.claude_json": "La respuesta de Claude no es JSON válido. Probá de nuevo. Inicio: {inicio}",
   "error.guardar_archivos": "No pude guardar los archivos del CV: {motivo}",
   "error.claude_forma": "La respuesta no tiene cv.sections.",

@@ -230,7 +230,7 @@ if (e.motor !== 'claude_code') {
   };
   const body = {
     model: o.modelo,
-    max_tokens: 8000,
+    max_tokens: 16000, // incluye lo que razona antes de contestar
     system,
     messages: [{ role: 'user', content: user }],
     output_config: { format: { type: 'json_schema', schema: paraApi(schema) } },
