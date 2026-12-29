@@ -152,6 +152,8 @@ if (window.parent !== window) document.documentElement.classList.add('en-marco')
   .ed-fila { display: flex; gap: 6px; align-items: flex-start; margin: 6px 0; }
   .ed-fila > input, .ed-fila > textarea { flex: 1; }
   .ed-fila .cat { flex: 0 0 32%; }
+  .ed-junto { display: inline-flex; align-items: center; gap: 5px; align-self: center; font-size: 12px; color: var(--suave); white-space: nowrap; cursor: pointer; }
+  @media (max-width: 600px) { .ed-fila:has(.ed-junto) { flex-wrap: wrap; } .ed-junto { order: 1; flex: 0 0 100%; } }
   .editor input[type=text], .editor textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--borde); border-radius: 7px; font: inherit; background: var(--tarjeta); color: var(--texto); }
   .ed-sec > .ed-fila input[type=text], .ed-sec > .ed-fila textarea { background: var(--fondo); }
   .editor input[type=text]:focus, .editor textarea:focus { outline: 2px solid var(--acento); outline-offset: -1px; }
@@ -405,15 +407,17 @@ const ModeloCv = (() => {
   const tipoPorTitulo = t => (RE_TIPO.find(([, re]) => re.test(t)) || ['lista'])[0];
   const blancoFinal = ls => { const r = [...ls]; while (r.length && !r[r.length - 1].trim()) r.pop(); while (r.length && !r[0].trim()) r.shift(); return r; };
 
-  // Entradas con encabezado (**Empresa** | Puesto | *fechas* o **Proyecto** | *Contexto* | Tecnologías) y viñetas
+  // Entradas con encabezado (**Empresa** | Puesto | *fechas* o **Proyecto** | *Contexto* | Tecnologías) y viñetas.
+  // El encabezado puede venir como título (### ...), igual que en md_parser
   function leerEntradas(lineas, armar) {
     const items = [];
     let actual = null;
     for (const l of lineas) {
       const t = l.trim();
       if (!t) continue;
-      if (esEncabezado(t)) {
-        const it = armar(t);
+      const titulo = t.match(/^###\s+(.*)$/);
+      if (titulo || esEncabezado(t)) {
+        const it = armar(titulo ? titulo[1] : t);
         if (!it) return null;
         actual = { ...it, vinetas: [] };
         items.push(actual);
@@ -432,7 +436,7 @@ const ModeloCv = (() => {
     const fechas = partes.filter(fechaEntrada);
     const resto = partes.filter(p => !fechas.includes(p));
     const negritas = resto.filter(esNegrita);
-    if (negritas.length !== 1 || fechas.length > 1 || !esNegrita(partes[0])) return null;
+    if (negritas.length !== 1 || fechas.length > 1) return null;
     const rango = fechas.length ? sinItalica(fechas[0]) : '';
     const r = rango.split(/\s+[-–—]\s+/);
     return {
@@ -447,10 +451,12 @@ const ModeloCv = (() => {
     const fechas = partes.filter(fechaEntrada);
     const resto = partes.filter(p => !fechas.includes(p));
     const negritas = resto.filter(esNegrita);
-    if (negritas.length !== 1 || !esNegrita(partes[0])) return null;
-    const otros = resto.filter(p => !esNegrita(p));
+    // Con ### el nombre puede venir sin negrita: es lo primero que no está en cursiva
+    const nombre = negritas.length ? negritas[0] : resto.find(p => !esItalica(p));
+    if (negritas.length > 1 || !nombre || resto.find(p => !esItalica(p)) !== nombre || /\*/.test(sinNegrita(nombre))) return null;
+    const otros = resto.filter(p => p !== nombre);
     return {
-      nombre: sinNegrita(negritas[0]),
+      nombre: sinNegrita(nombre),
       contexto: [...otros.filter(esItalica), ...fechas].map(sinItalica).join(' | '),
       tecnologias: otros.filter(p => !esItalica(p)).join(' | '),
     };
@@ -465,7 +471,7 @@ const ModeloCv = (() => {
       const partes = partir(v);
       const inst = partes.filter(esNegrita);
       const fechas = partes.filter(p => !esNegrita(p) && esFecha(p) && (esItalica(p) || /^\s*[\d(]/.test(p)));
-      if (inst.length !== 1 || fechas.length > 1 || !esNegrita(partes[0])) return null;
+      if (inst.length !== 1 || fechas.length > 1) return null;   // la institución puede ir antes o después del título
       items.push({
         institucion: sinNegrita(inst[0]),
         titulo: partes.filter(p => !esNegrita(p) && !fechas.includes(p)).join(' | '),
@@ -540,7 +546,8 @@ const ModeloCv = (() => {
       i++;
     }
     if (cabecera.length) modelo.titular = sinNegrita(cabecera.shift());
-    modelo.contacto = cabecera;
+    // Un campo por dato. "junto": en el CV va en el mismo renglón que el anterior, separado con " | "
+    modelo.contacto = cabecera.flatMap(l => l.split(/\s+[|·]\s+/).filter(x => x.trim()).map((x, k) => ({ texto: x.trim(), junto: k > 0 })));
     let sec = null;
     for (; i < lineas.length; i++) {
       if (/^##\s+/.test(lineas[i])) {
@@ -580,7 +587,16 @@ const ModeloCv = (() => {
     if (limpio(m.previo)) partes.push(String(m.previo).trim());
     if (limpio(m.nombre)) partes.push(`# ${limpio(m.nombre)}`);
     if (limpio(m.titular)) partes.push(`**${limpio(m.titular)}**`);
-    for (const c of m.contacto || []) if (limpio(c)) partes.push(limpio(c));
+    const renglones = [];
+    let nuevo = true;
+    for (const c of m.contacto || []) {
+      if (!c.junto) nuevo = true;
+      if (!limpio(c.texto)) continue;
+      if (nuevo || !renglones.length) renglones.push([]);
+      renglones[renglones.length - 1].push(limpio(c.texto));
+      nuevo = false;
+    }
+    partes.push(...renglones.map(r => r.join(' | ')));
     for (const s of m.secciones || []) {
       if (!limpio(s.titulo)) continue;
       const cuerpo = cuerpoSeccion(s);
@@ -1499,7 +1515,8 @@ function dibujarEditor() {
       ${campo('nombre', T('editor.nombre_completo'), T('editor.nombre_completo_ej'), true)}
       ${campo('titular', T('editor.titular'), T('editor.titular_ej'), true)}</div>
       <div class="ed-sub">${TH('editor.contacto')}</div>
-      ${m.contacto.map((_, k) => filaTexto(`contacto.${k}`, T('editor.contacto_ej'))).join('')}
+      ${m.contacto.map((c, k) => `<div class="ed-fila"><input type="text" data-ruta="contacto.${k}.texto" value="${esc(c.texto)}" placeholder="${TH('editor.contacto_ej')}">
+        ${k ? `<label class="ed-junto" title="${TH('editor.contacto_junto_ayuda')}"><input type="checkbox" data-ruta="contacto.${k}.junto"${c.junto ? ' checked' : ''}> ${TH('editor.contacto_junto')}</label>` : ''}${botones(`contacto.${k}`)}</div>`).join('')}
       <button type="button" class="ed-agregar" data-accion="agregar" data-ruta="contacto">${TH('editor.agregar_contacto')}</button></div>`;
   m.secciones.forEach((s, i) => {
     h += `<div class="ed-sec"><div class="ed-cab">
@@ -1540,7 +1557,7 @@ function actualizarEstadoEditor() {
 $('editor-form').addEventListener('input', e => {
   const r = e.target.dataset.ruta;
   if (!r) return;
-  escribirRuta(r, e.target.value);
+  escribirRuta(r, e.target.type === 'checkbox' ? e.target.checked : e.target.value);
   actualizarEstadoEditor();
 });
 $('editor-form').addEventListener('click', e => {
@@ -1558,7 +1575,7 @@ $('editor-form').addEventListener('click', e => {
   if (accion === 'agregar') {
     const arr = leerRuta(ruta);
     const sec = ruta.match(/^secciones\.(\d+)\.items$/);
-    arr.push(b.dataset.que === 'vineta' || /^(contacto|noTengo)$/.test(ruta) ? '' : TIPOS[ed.modelo.secciones[Number(sec[1])].tipo].nuevo());
+    arr.push(ruta === 'contacto' ? { texto: '', junto: arr.length > 0 && arr[arr.length - 1].junto } : b.dataset.que === 'vineta' || ruta === 'noTengo' ? '' : TIPOS[ed.modelo.secciones[Number(sec[1])].tipo].nuevo());
   } else {
     const ks = ruta.split('.'); const k = Number(ks.pop()); const arr = leerRuta(ks.join('.'));
     if (accion === 'borrar') {

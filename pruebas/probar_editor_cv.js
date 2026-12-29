@@ -54,6 +54,40 @@ const mr = ModeloCv.mdAModelo(raro);
 chequear('formato raro queda como texto libre', mr.secciones[0].tipo === 'libre', mr.secciones[0].tipo);
 chequear('formato raro no pierde nada', igualAlPdf(raro, ModeloCv.modeloAMd(mr)));
 
+// Los mismos datos escritos de otra forma: títulos ###, nombres sin negrita, la institución después del título
+const seccion = (titulo, cuerpo) => `# Ana\n\n**Dev**\n\n## ${titulo}\n\n${cuerpo}\n`;
+for (const [nombre, md, tipo, esperado] of [
+  ['trabajo con ###', seccion('EXPERIENCIA LABORAL', '### **Empresa** | Dev (remoto) | *08/2025 - 10/2025*\n- Algo.'), 'experiencia', { empresa: 'Empresa', puesto: 'Dev (remoto)', desde: '08/2025', hasta: '10/2025', vinetas: ['Algo.'] }],
+  ['trabajo con el puesto primero', seccion('EXPERIENCIA LABORAL', '### Dev | **Empresa** | *2024 - Actualidad*\n- Algo.'), 'experiencia', { empresa: 'Empresa', puesto: 'Dev', desde: '2024', hasta: 'Actualidad', vinetas: ['Algo.'] }],
+  ['proyecto con ### y sin negrita', seccion('PROYECTOS', '### App de turnos: reservas | C#, SQL Server | *Proyecto personal, 12/2025*\n- Algo.'), 'proyectos', { nombre: 'App de turnos: reservas', contexto: 'Proyecto personal, 12/2025', tecnologias: 'C#, SQL Server', vinetas: ['Algo.'] }],
+  ['proyecto que es solo un título', seccion('PROYECTOS', '### Otros proyectos\n- Algo.\n- Otra cosa.'), 'proyectos', { nombre: 'Otros proyectos', contexto: '', tecnologias: '', vinetas: ['Algo.', 'Otra cosa.'] }],
+  ['estudio con el título primero', seccion('EDUCACIÓN', '- Técnica en Programación (150 h) | **Instituto Ejemplo** | *2022 - 2026 (título en trámite)*'), 'educacion', { institucion: 'Instituto Ejemplo', titulo: 'Técnica en Programación (150 h)', fechas: '2022 - 2026 (título en trámite)' }],
+]) {
+  const x = ModeloCv.mdAModelo(md);
+  const s = x.secciones[0];
+  chequear(`${nombre}: se edita con el formulario`, s.tipo === tipo && s.items.length === 1 && Object.keys(esperado).every(k => JSON.stringify(s.items[0][k]) === JSON.stringify(esperado[k])), JSON.stringify(s));
+  chequear(`${nombre}: el PDF sale igual`, igualAlPdf(md, ModeloCv.modeloAMd(x)), ModeloCv.modeloAMd(x));
+}
+// Lo que no se puede ubicar en un campo sigue como texto, sin perder nada
+for (const [nombre, md] of [
+  ['estudio sin institución en negrita', seccion('EDUCACIÓN', '- Técnica en Programación | Instituto Ejemplo | *2022*')],
+  ['trabajo sin empresa en negrita', seccion('EXPERIENCIA LABORAL', '### Dev | Empresa | *2024*\n- Algo.')],
+  ['proyecto con dos negritas', seccion('PROYECTOS', '### **App** | **C#** | *2024*\n- Algo.')],
+  ['proyecto con negrita a medias', seccion('PROYECTOS', '### **App** de turnos | C#\n- Algo.')],
+]) {
+  const x = ModeloCv.mdAModelo(md);
+  chequear(`${nombre}: queda como texto y no pierde nada`, x.secciones[0].tipo === 'libre' && igualAlPdf(md, ModeloCv.modeloAMd(x)), JSON.stringify(x.secciones[0]));
+}
+
+// Contacto: un campo por dato, y en el CV siguen en su renglón
+const conContacto = '# Ana\n\n**Dev**\n\nCiudad, Provincia\n\n11 0000-0000 | ana@example.com · [linkedin.com/in/ana](https://linkedin.com/in/ana)\n\n## PERFIL\n\nHola.\n';
+const mc = ModeloCv.mdAModelo(conContacto);
+chequear('contacto: un campo por dato', mc.contacto.map(c => `${c.junto ? '+' : ''}${c.texto}`).join(' / ') === 'Ciudad, Provincia / 11 0000-0000 / +ana@example.com / +[linkedin.com/in/ana](https://linkedin.com/in/ana)', JSON.stringify(mc.contacto));
+chequear('contacto: el PDF sale igual', igualAlPdf(conContacto, ModeloCv.modeloAMd(mc)), ModeloCv.modeloAMd(mc));
+const lineas = c => mdACv(ModeloCv.modeloAMd({ ...mc, contacto: c })).cv.contact;
+chequear('contacto: separar y juntar renglones', JSON.stringify(lineas([{ texto: 'A', junto: true }, { texto: 'B', junto: true }, { texto: 'C', junto: false }])) === '["A | B","C"]');
+chequear('contacto: un campo vacío no junta lo que iba separado', JSON.stringify(lineas([{ texto: 'A', junto: false }, { texto: ' ', junto: false }, { texto: 'B', junto: true }])) === '["A","B"]');
+
 // 4) Faltan datos obligatorios
 chequear('avisa si falta el nombre', ModeloCv.problemas(ModeloCv.mdAModelo('## PERFIL\n\nHola\n'), T).some(p => /nombre/.test(p)));
 const sinEmpresa = ModeloCv.mdAModelo(base);
