@@ -144,6 +144,9 @@ for (const e of [
   'Pasante 2023',
   'Dev | Marzo 2024',
   'Dev | Verano 2023',
+  'Dev | Marzo 2025 - Actualidad',
+  'Dev | March 2025 - Present',
+  'Marketing 2025 - Actualidad',
   'Marketing 2023 | Mayo 2024',
   'Dev | 2024',
 ]) {

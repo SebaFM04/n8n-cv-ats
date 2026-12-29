@@ -60,12 +60,15 @@ function mdACv(md) {
   const esItalica = s => /^\*[^*]+\*$|^_[^_]+_$/.test(s.trim());
   const EMPIEZA_CON_MES =
     /^(ene(ro)?|feb(rero)?|mar(zo)?|abr(il)?|mayo?|jun(io)?|jul(io)?|ago(sto)?|sep(t|tiembre)?|set(iembre)?|oct(ubre)?|nov(iembre)?|dic(iembre)?|january|february|march|apr(il)?|june?|july?|aug(ust)?|september|october|november|dec(ember)?)\.?\s/i;
+  const SIGUE_HASTA_HOY = /\d{4}\s*([-–—]|\s(a|hasta|to|until)\s)\s*(la\s+)?(actual(idad)?|presente?|hoy|en curso|current|now|today)\s*$/i;
   // Las partes de un encabezado que son fechas. Un año al final ("Pasante 2023") cuenta solo si no hay una fecha clara y, en un trabajo,
   // si queda otra parte para el puesto. El editor de la página tiene la misma regla (ModeloCv en web/index.html).
   const fechasDe = (partes, esTrabajo) => {
     const conAnio = partes.filter(p => /\d{4}\s*$/.test(p));
     const claras = partes.filter(
-      p => (esFecha(p) && (esItalica(p) || /^\s*[\d(]/.test(p))) || (conAnio.includes(p) && EMPIEZA_CON_MES.test(p.trim())),
+      p =>
+        (esFecha(p) && (esItalica(p) || /^\s*[\d(]/.test(p))) ||
+        ((conAnio.includes(p) || SIGUE_HASTA_HOY.test(p)) && EMPIEZA_CON_MES.test(p.trim())),
     );
     if (claras.length) return claras;
     return esTrabajo && !partes.some(p => !esNegrita(p) && !conAnio.includes(p)) ? [] : conAnio;

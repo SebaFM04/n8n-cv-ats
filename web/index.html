@@ -431,9 +431,10 @@ const ModeloCv = (() => {
   }
   // Las mismas reglas que fechasDe y esContacto en scripts/md_parser.js
   const EMPIEZA_CON_MES = /^(ene(ro)?|feb(rero)?|mar(zo)?|abr(il)?|mayo?|jun(io)?|jul(io)?|ago(sto)?|sep(t|tiembre)?|set(iembre)?|oct(ubre)?|nov(iembre)?|dic(iembre)?|january|february|march|apr(il)?|june?|july?|aug(ust)?|september|october|november|dec(ember)?)\.?\s/i;
+  const SIGUE_HASTA_HOY = /\d{4}\s*([-–—]|\s(a|hasta|to|until)\s)\s*(la\s+)?(actual(idad)?|presente?|hoy|en curso|current|now|today)\s*$/i;
   const fechasDe = (partes, esTrabajo) => {
     const conAnio = partes.filter(p => /\d{4}\s*$/.test(p));
-    const claras = partes.filter(p => (esFecha(p) && (esItalica(p) || /^\s*[\d(]/.test(p))) || (conAnio.includes(p) && EMPIEZA_CON_MES.test(p.trim())));
+    const claras = partes.filter(p => (esFecha(p) && (esItalica(p) || /^\s*[\d(]/.test(p))) || ((conAnio.includes(p) || SIGUE_HASTA_HOY.test(p)) && EMPIEZA_CON_MES.test(p.trim())));
     if (claras.length) return claras;
     return esTrabajo && !partes.some(p => !esNegrita(p) && !conAnio.includes(p)) ? [] : conAnio;
   };

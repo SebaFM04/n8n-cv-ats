@@ -75,6 +75,17 @@ iguales('trabajo: "Marketing 2023" no empieza con un mes', trabajo('**Acme** | M
 iguales('trabajo: un mes y un año sí es la fecha', trabajo('**Acme** | Pasante 2023 | Marzo 2024'), [
   ['job', 'Pasante 2023', 'Acme', '03/2024'],
 ]);
+for (const [fecha, queda] of [
+  ['Marzo 2025 - Actualidad', '03/2025 - Actualidad'],
+  ['Marzo 2025 – Presente', '03/2025 - Presente'],
+  ['Marzo de 2025 a la actualidad', '03/2025 a la actualidad'],
+  ['March 2025 - Present', '03/2025 - Present'],
+  ['Mar. 2025 - hoy', 'Mar. 2025 - hoy'],
+])
+  iguales(`trabajo: "${fecha}" sin cursiva es la fecha`, trabajo(`**Acme** | Dev | ${fecha}`), [['job', 'Dev', 'Acme', queda]]);
+iguales('trabajo: "Marketing 2025 - Actualidad" no es una fecha', trabajo('**Acme** | Marketing 2025 - Actualidad'), [
+  ['job', 'Marketing 2025 - Actualidad', 'Acme', ''],
+]);
 iguales('trabajo: una fecha con otra forma, después del puesto', trabajo('**Acme** | Dev | Verano 2023'), [
   ['job', 'Dev', 'Acme', 'Verano 2023'],
 ]);
