@@ -27,7 +27,7 @@ const estilos = web.match(/<style>([\s\S]*?)<\/style>/)[1];
 
 const datos = { md: leer('cv_ejemplo.md'), aviso: leer('demo/aviso.txt').trim(), adaptado: JSON.parse(leer('demo/cv_adaptado.json')) };
 const motor = `
-const { sinAcentos } = ${modulo('scripts/comunes.js')};
+const { sinAcentos, esNegrita, esItalica, fechasDe, fechasDeEstudio, esContacto } = ${modulo('scripts/comunes.js')};
 const { mdACv } = ${modulo('scripts/md_parser.js')};
 const { cobertura, terminosEn, textoDeCv } = ${modulo('scripts/cobertura.js')};
 const { validarCv } = ${validador};

@@ -31,9 +31,33 @@ const textoDePagina = (bytes, tipo = '') => {
   return (juego && leer(juego)) || leer('windows-1252') || '';
 };
 
+// Qué es una fecha, una negrita o un dato de contacto en el Markdown de un CV. Lo usa md_parser.js.
+const esFecha = s => /\d{4}|actualidad|presente|en curso|present|current/i.test(s);
+const esNegrita = s => /^\*\*[^*]+\*\*:?$/.test(s.trim());
+const esItalica = s => /^\*[^*]+\*$|^_[^_]+_$/.test(s.trim());
+const EMPIEZA_CON_MES =
+  /^(ene(ro)?|feb(rero)?|mar(zo)?|abr(il)?|mayo?|jun(io)?|jul(io)?|ago(sto)?|sep(t|tiembre)?|set(iembre)?|oct(ubre)?|nov(iembre)?|dic(iembre)?|january|february|march|apr(il)?|june?|july?|aug(ust)?|september|october|november|dec(ember)?)\.?\s/i;
+const SIGUE_HASTA_HOY = /\d{4}\s*([-–—]|\s(a|hasta|to|until)\s)\s*(la\s+)?(actual(idad)?|presente?|hoy|en curso|current|now|today)\s*$/i;
+// Se ve que es una fecha por cómo está escrita: en itálica, o empieza con un número
+const fechaClara = p => esFecha(p) && (esItalica(p) || /^\s*[\d(]/.test(p));
+// Las partes de un encabezado (lo que separa la barra) que son fechas. Un año al final ("Pasante 2023") cuenta solo si no hay una fecha clara
+// y, en un trabajo, si queda otra parte para el puesto.
+const fechasDe = (partes, esTrabajo) => {
+  const conAnio = partes.filter(p => /\d{4}\s*$/.test(p));
+  const claras = partes.filter(p => fechaClara(p) || ((conAnio.includes(p) || SIGUE_HASTA_HOY.test(p)) && EMPIEZA_CON_MES.test(p.trim())));
+  if (claras.length) return claras;
+  return esTrabajo && !partes.some(p => !esNegrita(p) && !conAnio.includes(p)) ? [] : conAnio;
+};
+// En un estudio, solo las claras: "título en trámite" o "Plan 2015" son parte del título
+const fechasDeEstudio = partes => partes.filter(p => !esNegrita(p) && fechaClara(p));
+// Un mail, un teléfono o un enlace: es contacto, no titular
+const esContacto = s =>
+  !esNegrita(s) &&
+  /[^\s@]+@[^\s@]+\.[a-z]{2,}|https?:\/\/|www\.|(linkedin|github|gitlab)\.com|\+\s*\d[\d\s().-]{6,}|(\d[\s().-]*){10,}/i.test(s);
+
 // Estados de "Mis postulaciones", en orden. La página los recibe con la lista
 const ESTADOS_POSTULACION = ['generada', 'enviada', 'entrevista', 'oferta', 'rechazo'];
 
 // assemble.py busca esta línea entera para sacarla al pegar el archivo en los nodos
 // prettier-ignore
-if (typeof module !== 'undefined') module.exports = { sinAcentos, rutaWindows, fechaLocal, selloLocal, textoDePagina, ESTADOS_POSTULACION };
+if (typeof module !== 'undefined') module.exports = { sinAcentos, rutaWindows, fechaLocal, selloLocal, textoDePagina, esFecha, esNegrita, esItalica, fechasDe, fechasDeEstudio, esContacto, ESTADOS_POSTULACION };

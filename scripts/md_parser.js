@@ -1,6 +1,8 @@
 // Convierte un CV en Markdown a la estructura que usan render_pdf.py y render_docx.js.
 // Normaliza para ATS: saca el formato Markdown, deja los enlaces como texto visible,
 // pasa fechas "Agosto 2026" a "08/2026" y cambia guiones largos por guiones simples.
+const { esNegrita, esItalica, fechasDe, fechasDeEstudio, esContacto } = require('./comunes.js');
+
 function mdACv(md) {
   const MESES = {
     enero: '01',
@@ -55,29 +57,6 @@ function mdACv(md) {
         .replace(/\s+/g, ' ')
         .trim(),
     );
-  const esFecha = s => /\d{4}|actualidad|presente|en curso|present|current/i.test(s);
-  const esNegrita = s => /^\*\*[^*]+\*\*:?$/.test(s.trim());
-  const esItalica = s => /^\*[^*]+\*$|^_[^_]+_$/.test(s.trim());
-  const EMPIEZA_CON_MES =
-    /^(ene(ro)?|feb(rero)?|mar(zo)?|abr(il)?|mayo?|jun(io)?|jul(io)?|ago(sto)?|sep(t|tiembre)?|set(iembre)?|oct(ubre)?|nov(iembre)?|dic(iembre)?|january|february|march|apr(il)?|june?|july?|aug(ust)?|september|october|november|dec(ember)?)\.?\s/i;
-  const SIGUE_HASTA_HOY = /\d{4}\s*([-–—]|\s(a|hasta|to|until)\s)\s*(la\s+)?(actual(idad)?|presente?|hoy|en curso|current|now|today)\s*$/i;
-  // Las partes de un encabezado que son fechas. Un año al final ("Pasante 2023") cuenta solo si no hay una fecha clara y, en un trabajo,
-  // si queda otra parte para el puesto. El editor de la página tiene la misma regla (ModeloCv en web/index.html).
-  const fechasDe = (partes, esTrabajo) => {
-    const conAnio = partes.filter(p => /\d{4}\s*$/.test(p));
-    const claras = partes.filter(
-      p =>
-        (esFecha(p) && (esItalica(p) || /^\s*[\d(]/.test(p))) ||
-        ((conAnio.includes(p) || SIGUE_HASTA_HOY.test(p)) && EMPIEZA_CON_MES.test(p.trim())),
-    );
-    if (claras.length) return claras;
-    return esTrabajo && !partes.some(p => !esNegrita(p) && !conAnio.includes(p)) ? [] : conAnio;
-  };
-  // Un mail, un teléfono o un enlace: es contacto, no titular
-  const esContacto = s =>
-    !esNegrita(s) &&
-    /[^\s@]+@[^\s@]+\.[a-z]{2,}|https?:\/\/|www\.|(linkedin|github|gitlab)\.com|\+\s*\d[\d\s().-]{6,}|(\d[\s().-]*){10,}/i.test(s);
-
   // Comentarios HTML: se ignoran en el CV, pero <!-- NO_TENGO ... --> se usa como reglas para la IA
   let noTengo = [];
   // Algunos editores guardan con una marca invisible al principio ("UTF-8 con BOM")
@@ -162,7 +141,7 @@ function mdACv(md) {
       if (/EDUCACI|EDUCATION|FORMACI[OÓ]N ACAD/i.test(tituloSec()) && v.includes(' | ')) {
         const partes = v.split(/\s+\|\s+/);
         const inst = partes.filter(esNegrita).map(limpiar);
-        const fechasP = partes.filter(p => !esNegrita(p) && esFecha(p) && (esItalica(p) || /^\s*[\d(]/.test(p)));
+        const fechasP = fechasDeEstudio(partes);
         const titulo = partes.filter(p => !esNegrita(p) && !fechasP.includes(p)).map(limpiar);
         sec[1].push(['edu', titulo.join(' | ') || inst.shift() || '', inst.join(' | '), fechasP.map(limpiar).join(' | ')]);
       } else if (kv) {

@@ -1,6 +1,16 @@
 // Prueba scripts/comunes.js: la hora de las carpetas, las rutas de Windows, los acentos y los estados de las postulaciones.
 // Uso: node pruebas/probar_comunes.js
-const { sinAcentos, rutaWindows, fechaLocal, selloLocal, textoDePagina, ESTADOS_POSTULACION } = require('../scripts/comunes.js');
+const {
+  sinAcentos,
+  rutaWindows,
+  fechaLocal,
+  selloLocal,
+  textoDePagina,
+  fechasDe,
+  fechasDeEstudio,
+  esContacto,
+  ESTADOS_POSTULACION,
+} = require('../scripts/comunes.js');
 const { catalogos } = require('../scripts/textos_node.js');
 const { correrNodo } = require('./correr_nodo.js');
 
@@ -37,6 +47,19 @@ const ver = (nombre, ok, detalle = '') => {
     ['vacía', Buffer.from(''), '', ''],
   ]))
     ver(`letras de una página: ${que}`, textoDePagina(bytes, tipo) === esperado, textoDePagina(bytes, tipo));
+  // La regla de fechas y contacto. Los casos enteros están en probar_parser.js
+  for (const [encabezado, enTrabajo, enProyecto, enEstudio] of [
+    ['**Acme** | Dev | *2024*', '*2024*', '*2024*', '*2024*'],
+    ['**Acme** | Pasante 2023', '', 'Pasante 2023', ''],
+    ['**Acme** | Dev | Marzo 2025 - Actualidad', 'Marzo 2025 - Actualidad', 'Marzo 2025 - Actualidad', ''],
+    ['**Estudio 2000** | Dev', '', '', ''],
+  ]) {
+    const partes = encabezado.split(' | ');
+    const dio = [fechasDe(partes, true), fechasDe(partes, false), fechasDeEstudio(partes)].map(x => x.join(' | '));
+    ver(`fechas de "${encabezado}"`, dio.join('/') === [enTrabajo, enProyecto, enEstudio].join('/'), dio.join('/'));
+  }
+  ver('un mail y un teléfono son contacto', ['ana@example.com', '+54 11 0000-0000', 'github.com/ana'].every(esContacto));
+  ver('un titular no es contacto', !['Dev Jr.', '**ana@example.com**', 'Analista 2015 - 2024'].some(esContacto));
   for (const [idioma, textos] of Object.entries(catalogos()))
     ver(
       `cada estado tiene su texto (${idioma})`,

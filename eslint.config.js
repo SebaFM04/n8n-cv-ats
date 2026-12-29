@@ -19,6 +19,12 @@ const PEGADOS = [
   'fechaLocal',
   'selloLocal',
   'textoDePagina',
+  'esFecha',
+  'esNegrita',
+  'esItalica',
+  'fechasDe',
+  'fechasDeEstudio',
+  'esContacto',
   'ESTADOS_POSTULACION', // COMUNES
   'mdACv', // PARSER
   'comandos',

@@ -9,6 +9,7 @@ if (!md) {
   origenCv = 'cv_maestro.md';
 }
 
+/*COMUNES*/
 /*PARSER*/
 
 const { cv, noTengo } = mdACv(md);
