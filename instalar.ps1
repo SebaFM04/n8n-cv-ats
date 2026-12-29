@@ -142,7 +142,9 @@ if (-not (Test-Path "$Proj\cv_maestro.md")) {
 & $py "$Proj\fuente_workflow\assemble.py" "$Proj\workflow_cv_ats.json"
 if ($LASTEXITCODE -ne 0) { throw (T 'instalar.error_flujo') }
 & n8n.cmd import:workflow --input="$Proj\workflow_cv_ats.json"
+if ($LASTEXITCODE -ne 0) { throw (T 'actualizar.error_importar') }
 & n8n.cmd publish:workflow --id=cvAtsWorkflow001
+if ($LASTEXITCODE -ne 0) { throw (T 'actualizar.error_publicar') }
 
 # Para que la extension del navegador pueda abrir el programa
 & cmd.exe /c "`"$Proj\scripts\navegador\registrar.bat`""
