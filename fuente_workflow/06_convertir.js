@@ -8,11 +8,13 @@ const T = textosDe(e.lang);
 /*COMUNES*/
 /*COMANDOS*/
 /*COBERTURA*/
+/*IDIOMA*/
 
 const cv = f.cvBase;
 const regenerar = e.modo === 'regenerar';
+// Con esto los datos del PDF y del DOCX salen en el idioma del CV
+cv.lang = regenerar && e.idioma !== 'auto' ? e.idioma : detectarIdioma(f.fuenteTexto).idioma || 'es';
 if (regenerar) {
-  if (e.idioma !== 'auto') cv.lang = e.idioma;
   // Palabras clave de los metadatos: las que se ven en el CV corregido
   cv.keywords = terminosEn(textoDeCv(cv))
     .map(t => t.forma)

@@ -80,11 +80,11 @@ let md = '';
 let mdNombre = '';
 for (const [clave, info] of Object.entries(item.binary || {})) {
   const nombre = String(info.fileName || '').toLowerCase();
-  const texto = (await this.helpers.getBinaryDataBuffer(0, clave)).toString('utf8');
+  const bytes = await this.helpers.getBinaryDataBuffer(0, clave);
   if (/\.(md|markdown|txt)$/.test(nombre)) {
-    md = texto;
+    md = bytes.toString('utf8');
     mdNombre = info.fileName;
-  } else if (/\.html?$/.test(nombre) && !avisoTexto) html = texto;
+  } else if (/\.html?$/.test(nombre) && !avisoTexto) html = textoDePagina(bytes);
 }
 
 // Sin página subida, la baja scripts/descargar_pagina.js (nodo "Descargar oferta"): primero directo y,

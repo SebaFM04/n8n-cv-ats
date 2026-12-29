@@ -113,5 +113,50 @@ for (const f of [...FECHAS, ...NO_FECHAS])
     FECHAS.includes(f),
   );
 
+// ---------- La cabecera y las fechas de una entrada: el editor de la página tiene que leer lo mismo que el programa
+const cabecera = md => {
+  const { cv } = mdACv(md);
+  const m = ModeloCv.mdAModelo(md);
+  return [
+    [cv.name, cv.headline, cv.contact.join(' | ')],
+    [m.nombre, m.titular, m.contacto.map(c => c.texto).join(' | ')],
+  ].map(x => JSON.stringify(x));
+};
+for (const l of [
+  'Dev Jr.',
+  '**Dev Jr.**',
+  'ana@example.com',
+  '(+54) 11 0000-0000',
+  'github.com/ana',
+  'QA con +5 años',
+  'Analista 2015 - 2024',
+]) {
+  const [parser, editor] = cabecera(`\ufeff# Ana\n\n${l}\n\nCABA\n\n## X\n\n- y\n`);
+  ver(`cabecera "${l}"`, parser === editor && parser.includes('Ana'), `${parser} / ${editor}`);
+}
+const conCiudad = ModeloCv.mdAModelo('# Ana\n\nana@example.com\n\n## X\n\n- y\n');
+conCiudad.contacto.unshift({ texto: 'CABA', junto: false });
+conCiudad.contacto[1].junto = false;
+const guardado = mdACv(ModeloCv.modeloAMd(conCiudad)).cv;
+ver('sin titular, lo que guarda el editor no convierte la ciudad en titular', !guardado.headline && /CABA/.test(guardado.contact[0]));
+for (const e of [
+  'Pasante 2023 | *01/2024 - 02/2025*',
+  'Pasante 2023',
+  'Dev | Marzo 2024',
+  'Dev | Verano 2023',
+  'Marketing 2023 | Mayo 2024',
+  'Dev | 2024',
+]) {
+  const md = `# Ana\n\nDev\n\n## EXPERIENCIA\n\n**Acme** | ${e}\n`;
+  const [, puesto, empresa, fechas] = mdACv(md).cv.sections[0][1][0];
+  const it = ModeloCv.mdAModelo(md).secciones[0].items[0];
+  const editor = [it.puesto, it.empresa, !!it.desde];
+  ver(
+    `trabajo "${e}"`,
+    JSON.stringify([puesto, empresa, !!fechas]) === JSON.stringify(editor),
+    `${puesto}, ${empresa}, ${fechas} / ${editor}`,
+  );
+}
+
 console.log(fallas ? `${fallas} falla(s)` : 'Todo OK');
 process.exit(fallas ? 1 : 0);

@@ -5,7 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { ver, iguales, bug, fin } = require('./comprobar.js');
+const { ver, iguales, fin } = require('./comprobar.js');
 
 const SCRIPT = path.join(__dirname, '..', 'scripts', 'claude_code.js');
 const WINDOWS = process.platform === 'win32';
@@ -92,7 +92,7 @@ try {
   const entero = Buffer.from(JSON.stringify(bien({ structured_output: { cv: 'programación' } })));
   const corte = entero.indexOf(Buffer.from('ó')) + 1;
   r = correr({ partes: [entero.subarray(0, corte), entero.subarray(corte)].map(x => x.toString('base64')) });
-  bug('un acento que llega partido en dos envíos sale roto en el CV', r.texto, '{"cv":"programaci\ufffd\ufffdn"}');
+  iguales('un acento que llega partido en dos envíos sale bien', r.texto, '{"cv":"programación"}');
 
   const falla = (motivo, extra = {}) => correr({ partes: partes({ ...bien({ result: motivo }), is_error: true, ...extra }) });
   for (const [que, motivo, dice] of /** @type {[string, string, RegExp][]} */ ([

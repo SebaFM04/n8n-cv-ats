@@ -737,7 +737,9 @@ const { validarCv, terminosAjenos } = (() => {
 
     // 6) Qué cambió, línea por línea: cada una con la más parecida de tu CV
     const cambios = [];
-    const igualA = (a, b) => palabras(a).join(' ') === palabras(b).join(' ');
+    // Todas las palabras cuentan, también las cortas: "Go" agregado es un cambio. No cuentan mayúsculas ni signos
+    const enteras = s => (norm(s).match(/[a-z0-9#+]+/g) || []).join(' ');
+    const igualA = (a, b) => enteras(a) === enteras(b);
     const comparar = (donde, nuevas, fuentes) => {
       const libres = new Set(fuentes);
       nuevas.forEach((x, k) => {
@@ -752,12 +754,19 @@ const { validarCv, terminosAjenos } = (() => {
       });
       return [...libres];
     };
+    // Lo que no tiene pareja puede haber quedado adentro de otra línea: tiene que estar casi entero en una sola, y no en el nombre de
+    // un trabajo o de un proyecto. Las habilidades se reparten
+    // entre varias categorías, así que esas se buscan en todo el CV
     const quedo = raices(textoDeCv(nuevo));
+    const lineasNuevas = nuevo.sections.flatMap(([, its]) =>
+      its.filter(x => ['b', 'p', 'kv'].includes(x[0])).map(x => raices(textoItem(x))),
+    );
     const falta = (donde, restos) => {
       if (mismoIdioma)
         for (const x of restos) {
           const r = [...raices(textoItem(x))];
-          if (r.length && r.filter(w => quedo.has(w)).length / r.length < 0.6)
+          const estaEn = linea => r.filter(w => linea.has(w)).length / r.length >= 0.6;
+          if (r.length && !(x[0] === 'kv' ? [quedo] : lineasNuevas).some(estaEn))
             cambios.push({ donde, estado: 'omitida', tipo: x[0], adaptado: '', fuente: textoItem(x) });
         }
     };

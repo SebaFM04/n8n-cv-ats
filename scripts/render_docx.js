@@ -7,7 +7,8 @@ const r = (text, o = {}) => new TextRun({ text, font: FONT, size: 20, ...o });
 const kids = [];
 
 kids.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [r(c.name, { bold: true, size: 34 })] }));
-kids.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 40 }, children: [r(c.headline, { size: 21 })] }));
+if (c.headline)
+  kids.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 40 }, children: [r(c.headline, { size: 21 })] }));
 for (const line of c.contact) kids.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [r(line, { size: 19 })] }));
 
 for (const [title, items] of c.sections) {

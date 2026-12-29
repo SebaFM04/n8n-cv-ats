@@ -6,7 +6,7 @@
 const fs = require('fs');
 const http = require('http');
 const { crearProyecto, JUANA, ANA, WINDOWS } = require('./correr_flujo.js');
-const { ver, iguales, bug, referencia, fin } = require('./comprobar.js');
+const { ver, iguales, referencia, fin } = require('./comprobar.js');
 const { mdACv } = require('../scripts/md_parser.js');
 const { LEGITIMOS, aplicar } = require('./trampas.js');
 
@@ -204,10 +204,15 @@ async function sinComandos() {
   }
   referencia('errores/rechazos.json', fijo(rechazos));
 
+  // Una página guardada desde el navegador puede no estar en UTF-8
+  const enLatin1 = '<meta charset="iso-8859-1"><title>Diseñador</title><p>Buscamos una persona con inglés para clínicas</p>';
+  r = await procesar({ modo: 'detectar' }, { archivos: { oferta: { fileName: 'oferta.html', texto: Buffer.from(enLatin1, 'latin1') } } });
+  iguales('página guardada que no está en UTF-8: conserva los acentos', r.json.oferta.titulo, 'Diseñador');
+
   // Un CV con BOM: así lo guardan algunos editores ("UTF-8 con BOM")
   p.escribir('cv_maestro.md', '\ufeff' + ANA);
   r = await procesar({ ...oferta, modo: 'detectar' });
-  bug('un cv_maestro.md en "UTF-8 con BOM" no se puede leer', falla(r).slice(0, 3), [500, false, 'Preparar CV fuente']);
+  iguales('un cv_maestro.md en "UTF-8 con BOM" se lee', [r.json.ok, r.json.modo], [true, 'detectar']);
   p.escribir('cv_maestro.md', ANA);
 
   // Recién instalado: el maestro es el de ejemplo, o todavía no está
@@ -249,17 +254,17 @@ async function conComandos() {
   referencia('adaptar/pedido.txt', fijo(pedidoComoTexto(c.pedidos[0])));
   // "Qué cambió" tiene que contar todo lo que Claude quitó o agregó
   const { cambios } = adaptado.json.control;
-  bug(
-    '"Qué cambió" no dice que se quitaron una viñeta y un curso, porque sus palabras aparecen en otras partes',
+  iguales(
+    '"Qué cambió" dice que se quitaron, aunque sus palabras aparezcan en otras partes',
     ['Consultas y procedimientos almacenados en SQL Server.', 'Curso de Angular | Plataforma Ejemplo | 2024'].map(x =>
       cambios.some(y => y.estado === 'omitida' && y.fuente === x),
     ),
-    [false, false],
+    [true, true],
   );
-  bug(
-    '"Qué cambió" da por igual una línea a la que se le agregó "Go"',
+  iguales(
+    '"Qué cambió" marca una línea a la que se le agregó "Go"',
     cambios.find(x => x.adaptado === 'Lenguajes: C#, TypeScript, SQL, Go').estado,
-    'igual',
+    'reescrita',
   );
   referencia('adaptar/pedido_opciones.json', { ...c.pedidos[0], system: undefined, messages: undefined });
 
@@ -318,12 +323,17 @@ async function conComandos() {
   fs.mkdirSync(p.ruta('salidas', '2026-01-01_000000_Nula'));
   p.escribir('salidas/2026-01-01_000000_Nula/postulacion.json', 'null');
   r = await pedir(p, 'GET', 'cv/postulaciones');
-  bug('un postulacion.json que dice null deja sin lista a todas las demás', falla(r), [
-    500,
-    false,
-    'Lista de postulaciones',
-    "Cannot read properties of null (reading 'estado')",
-  ]);
+  iguales(
+    'un postulacion.json que dice null se avisa y no molesta a las demás',
+    [r.json.postulaciones.length > 0, r.json.avisos],
+    [true, ['No pude leer postulacion.json de 2026-01-01_000000_Nula.']],
+  );
+  r = await pedir(p, 'POST', 'cv/postulaciones', { campos: { carpeta: '2026-01-01_000000_Nula', estado: 'enviada' } });
+  iguales(
+    'y cambiarle el estado avisa sin pisarla',
+    [r.json.message, p.leer('salidas/2026-01-01_000000_Nula/postulacion.json')],
+    ['No pude leer postulacion.json de 2026-01-01_000000_Nula.', 'null'],
+  );
 
   // Descargar
   const pdf = fs.readFileSync(p.ruta(carpetaDe(adaptado), `${base}.pdf`));
@@ -353,10 +363,10 @@ async function conComandos() {
   const EN =
     '# Ana\n\nDeveloper\n\nana@example.com\n\n## WORK EXPERIENCE\n\n### **Acme** | Developer | *2024*\n\n- I worked with the team and built services for the company.\n';
   r = await procesar({ modo: 'convertir' }, { archivos: { cv: { fileName: 'cv.md', texto: EN } } });
-  bug(
-    'un CV en inglés convertido lleva los metadatos en español',
-    p.leer(carpetaDe(r), 'Ana_CV.tex').match(/pdfsubject=\{[^}]*\}/)?.[0],
-    'pdfsubject={Curriculum Vitae}',
+  iguales(
+    'un CV en inglés convertido lleva los metadatos en inglés',
+    [JSON.parse(p.leer(carpetaDe(r), 'cv.json')).lang, p.leer(carpetaDe(r), 'Ana_CV.tex').match(/pdfsubject=\{[^}]*\}/)?.[0]],
+    ['en', 'pdfsubject={Resume}'],
   );
 
   // Importar lo que se generó: vuelve el mismo CV y no queda ninguna copia
@@ -406,7 +416,7 @@ async function conComandos() {
     { modo: 'ordenar' },
     { api: claude(JSON.stringify({ cv: ordenado, informe: INFORME })).api, archivos: { cv: { fileName: 'cv.txt', texto: ANA } } },
   );
-  bug('ordenar: un trabajo inventado sin empresa se marca sin decir cuál es', r.json.sospechosos.at(-1), 'Empresa no reconocida: ');
+  iguales('ordenar: un trabajo inventado sin empresa se marca con el puesto', r.json.sospechosos.at(-1), 'Trabajo no reconocido: Pasante');
 
   // Descargar la oferta de una URL, servida desde acá
   const servidor = http.createServer((req, res) => {
@@ -429,16 +439,12 @@ async function conComandos() {
     const enUtf8 = claves(r);
     r = await procesar({ modo: 'adaptar', url: `http://localhost:${port}/latin1` }, { ...local, api: claude(EJEMPLO).api });
     const aviso = p.leer(carpetaDe(r), 'aviso.txt');
-    bug(
-      'una oferta que no está en UTF-8 pierde los acentos',
+    iguales(
+      'URL: una oferta que no está en UTF-8 conserva los acentos',
       aviso.match(/software de turnos para \S+/)?.[0],
-      'software de turnos para cl\ufffdnicas.',
+      'software de turnos para clínicas.',
     );
-    bug(
-      'y con ellos, palabras clave del aviso',
-      enUtf8.filter(x => !claves(r).includes(x)),
-      ['Code review', 'Inglés'],
-    );
+    iguales('URL: y las palabras clave del aviso', claves(r), enUtf8);
     r = await procesar({ modo: 'detectar', url: `http://localhost:${port}/oferta` });
     ver(
       'URL: una dirección de esta PC no se abre',
@@ -461,7 +467,7 @@ async function conComandos() {
     ['Validar CV nuevo', true],
   );
   r = await pedir(p, 'POST', 'cv/maestro', { campos: { md: '\ufeff' + NUEVO } });
-  bug('guardar un CV pegado con BOM se rechaza como si no tuviera nombre', falla(r).slice(0, 3), [500, false, 'Validar CV nuevo']);
+  iguales('guardar un CV pegado con BOM: se guarda sin la marca', [r.json.ok, p.leer('cv_maestro.md')], [true, NUEVO]);
   fs.rmSync(p.ruta('cv_maestro.md'));
   r = await pedir(p, 'POST', 'cv/maestro', { campos: { md: NUEVO } });
   iguales('guardar el CV por primera vez: no hay respaldo', r.json, { ok: true, respaldo: '' });

@@ -1,6 +1,6 @@
 // Prueba scripts/comunes.js: la hora de las carpetas, las rutas de Windows, los acentos y los estados de las postulaciones.
 // Uso: node pruebas/probar_comunes.js
-const { sinAcentos, rutaWindows, fechaLocal, selloLocal, ESTADOS_POSTULACION } = require('../scripts/comunes.js');
+const { sinAcentos, rutaWindows, fechaLocal, selloLocal, textoDePagina, ESTADOS_POSTULACION } = require('../scripts/comunes.js');
 const { catalogos } = require('../scripts/textos_node.js');
 const { correrNodo } = require('./correr_nodo.js');
 
@@ -26,6 +26,17 @@ const ver = (nombre, ok, detalle = '') => {
 
   ver('saca los acentos', sinAcentos('Ñandú Pérez Müller') === 'Nandu Perez Muller' && sinAcentos(null) === '' && sinAcentos(0) === '0');
   ver('barras de Windows', rutaWindows('C:/a b/c.md') === 'C:\\a b\\c.md');
+  const META = '<meta charset="iso-8859-1">';
+  for (const [que, bytes, tipo, esperado] of /** @type {[string, Buffer, string, string][]} */ ([
+    ['UTF-8', Buffer.from('Diseño €'), 'text/html', 'Diseño €'],
+    ['UTF-8 aunque el servidor diga otra cosa', Buffer.from('Diseño'), 'text/html; charset=iso-8859-1', 'Diseño'],
+    ['el juego que dice el servidor', Buffer.from('Diseño', 'latin1'), 'text/html; charset="ISO-8859-1"', 'Diseño'],
+    ['el juego que dice la página', Buffer.from(`${META}Diseño`, 'latin1'), '', `${META}Diseño`],
+    ['un juego que no existe', Buffer.from('Diseño', 'latin1'), 'text/html; charset=cualquiera', 'Diseño'],
+    ['sin ningún dato', Buffer.from('Diseño', 'latin1'), '', 'Diseño'],
+    ['vacía', Buffer.from(''), '', ''],
+  ]))
+    ver(`letras de una página: ${que}`, textoDePagina(bytes, tipo) === esperado, textoDePagina(bytes, tipo));
   for (const [idioma, textos] of Object.entries(catalogos()))
     ver(
       `cada estado tiene su texto (${idioma})`,

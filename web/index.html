@@ -429,11 +429,19 @@ const ModeloCv = (() => {
     }
     return items;
   }
-  const fechaEntrada = p => esFecha(p) && (esItalica(p) || /^\s*[\d(]/.test(p) || /\d{4}\s*$/.test(p));
+  // Las mismas reglas que fechasDe y esContacto en scripts/md_parser.js
+  const EMPIEZA_CON_MES = /^(ene(ro)?|feb(rero)?|mar(zo)?|abr(il)?|mayo?|jun(io)?|jul(io)?|ago(sto)?|sep(t|tiembre)?|set(iembre)?|oct(ubre)?|nov(iembre)?|dic(iembre)?|january|february|march|apr(il)?|june?|july?|aug(ust)?|september|october|november|dec(ember)?)\.?\s/i;
+  const fechasDe = (partes, esTrabajo) => {
+    const conAnio = partes.filter(p => /\d{4}\s*$/.test(p));
+    const claras = partes.filter(p => (esFecha(p) && (esItalica(p) || /^\s*[\d(]/.test(p))) || (conAnio.includes(p) && EMPIEZA_CON_MES.test(p.trim())));
+    if (claras.length) return claras;
+    return esTrabajo && !partes.some(p => !esNegrita(p) && !conAnio.includes(p)) ? [] : conAnio;
+  };
+  const esContacto = s => !esNegrita(s) && /[^\s@]+@[^\s@]+\.[a-z]{2,}|https?:\/\/|www\.|(linkedin|github|gitlab)\.com|\+\s*\d[\d\s().-]{6,}|(\d[\s().-]*){10,}/i.test(s);
 
   function armarTrabajo(t) {
     const partes = partir(t);
-    const fechas = partes.filter(fechaEntrada);
+    const fechas = fechasDe(partes, true);
     const resto = partes.filter(p => !fechas.includes(p));
     const negritas = resto.filter(esNegrita);
     if (negritas.length !== 1 || fechas.length > 1) return null;
@@ -448,7 +456,7 @@ const ModeloCv = (() => {
   }
   function armarProyecto(t) {
     const partes = partir(t);
-    const fechas = partes.filter(fechaEntrada);
+    const fechas = fechasDe(partes, false);
     const resto = partes.filter(p => !fechas.includes(p));
     const negritas = resto.filter(esNegrita);
     // Con ### el nombre puede venir sin negrita: es lo primero que no está en cursiva
@@ -525,7 +533,7 @@ const ModeloCv = (() => {
   }
 
   function mdAModelo(md) {
-    md = String(md || '').replace(/\r\n?/g, '\n');
+    md = String(md || '').replace(/^\ufeff/, '').replace(/\r\n?/g, '\n');
     const modelo = { previo: '', nombre: '', titular: '', contacto: [], secciones: [], noTengo: [], comentarios: [] };
     md = md.replace(/<!--([\s\S]*?)-->/g, (m, inner) => {
       if (/^\s*NO_TENGO/.test(inner)) {
@@ -545,7 +553,7 @@ const ModeloCv = (() => {
       if (t && !/^---+$/.test(t)) cabecera.push(t);
       i++;
     }
-    if (cabecera.length) modelo.titular = sinNegrita(cabecera.shift());
+    if (cabecera.length && !esContacto(cabecera[0])) modelo.titular = sinNegrita(cabecera.shift());
     // Un campo por dato. "junto": en el CV va en el mismo renglón que el anterior, separado con " | "
     modelo.contacto = cabecera.flatMap(l => l.split(/\s+[|·]\s+/).filter(x => x.trim()).map((x, k) => ({ texto: x.trim(), junto: k > 0 })));
     let sec = null;
@@ -596,7 +604,10 @@ const ModeloCv = (() => {
       renglones[renglones.length - 1].push(limpio(c.texto));
       nuevo = false;
     }
-    partes.push(...renglones.map(r => r.join(' | ')));
+    const contacto = renglones.map(r => r.join(' | '));
+    // Sin titular, el primer renglón tiene que verse como contacto: "CABA" solo se leería como titular
+    if (!limpio(m.titular)) while (contacto.length > 1 && !esContacto(contacto[0])) contacto.splice(0, 2, `${contacto[0]} | ${contacto[1]}`);
+    partes.push(...contacto);
     for (const s of m.secciones || []) {
       if (!limpio(s.titulo)) continue;
       const cuerpo = cuerpoSeccion(s);

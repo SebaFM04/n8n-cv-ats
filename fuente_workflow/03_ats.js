@@ -77,10 +77,15 @@ for (const m of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)
   }
 }
 
+// Etiquetas <meta>, con sus atributos en cualquier orden. El valor termina en la misma comilla con la que empieza: "L'Oréal"
+const metas = [...html.matchAll(/<meta\b((?:"[^"]*"|'[^']*'|[^'">])*)>/gi)].map(m =>
+  Object.fromEntries(
+    [...m[1].matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g)].map(a => [a[1].toLowerCase(), a[2] ?? a[3] ?? a[4]]),
+  ),
+);
 const meta = name => {
-  const r = new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]*content=["']([^"']*)["']`, 'i');
-  const m = html.match(r);
-  return m ? toText(m[1]) : '';
+  const m = metas.find(x => [x.property, x.name].some(n => String(n).toLowerCase() === name) && x.content);
+  return m ? toText(m.content) : '';
 };
 const tituloHtml = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '';
 
@@ -96,25 +101,29 @@ const primeraLinea = (
 const tituloPagina = (meta('og:title') || toText(tituloHtml) || '').trim();
 const tituloPosting = posting && posting.title ? toText(posting.title) : '';
 const titulo = pegado ? limpio(d.puesto) || primeraLinea : tituloPosting || tituloPagina;
+// En un portal, el nombre del sitio es el del portal, no el de la empresa: ahí queda vacía y la busca Claude en el aviso
+const sitio = meta('og:site_name');
+const esPortal = [...PORTALES, ...ATS_LISTA].some(x => x.nombre.toLowerCase() === sitio.toLowerCase());
 const empresa = pegado
   ? limpio(d.empresa)
-  : limpio(posting && posting.hiringOrganization && posting.hiringOrganization.name) || meta('og:site_name') || '';
+  : limpio(posting && posting.hiringOrganization && posting.hiringOrganization.name) || (esPortal ? '' : sitio);
 const descripcionPosting = posting && posting.description ? toText(posting.description) : '';
 let descripcion = pegado || descripcionPosting;
 const separador = `--- ${T('oferta.texto_pagina')} ---`;
 const cuerpo = toText((html.match(/<body[\s\S]*<\/body>/i) || [html])[0]);
 if (!pegado && descripcion.length < 600) descripcion = (descripcion + `\n\n${separador}\n` + cuerpo).trim();
+const cortada = descripcion.length > 15000;
 descripcion = descripcion.slice(0, 15000);
 
-const ubic =
-  posting && posting.jobLocation
-    ? []
-        .concat(posting.jobLocation)
-        .map(l => l.address && [l.address.addressLocality, l.address.addressCountry].filter(Boolean).join(', '))
-        .filter(Boolean)
-        .map(limpio)
-        .join(' / ')
-    : '';
+// En los datos estructurados, el país y la dirección pueden venir como texto o como { name: ... }, y la lista puede traer vacíos
+const nombreDe = x => (typeof x === 'string' ? x : (x && x.name) || '');
+const ubic = []
+  .concat((posting && posting.jobLocation) || [])
+  .map(l => l && l.address)
+  .map(a => (typeof a === 'string' ? a : a ? [nombreDe(a.addressLocality), nombreDe(a.addressCountry)].filter(Boolean).join(', ') : ''))
+  .filter(Boolean)
+  .map(limpio)
+  .join(' / ');
 
 // Frases que le hablan a una IA (o piden escribir algo puntual), a la vista o escondidas: se muestran y, si son órdenes, no van en el pedido
 const ordenes = [
@@ -127,7 +136,7 @@ if (tituloPosting && tituloPagina && !tituloPagina.toLowerCase().includes(titulo
   avisos.push(T('aviso.titulo_distinto', { pagina: tituloPagina, datos: tituloPosting }));
 if (pegado && ats.tipo !== 'ats') avisos.push(senales.length ? T('aviso.sin_ats') : d.url ? T('aviso.texto_url') : T('aviso.texto'));
 if (!posting && !pegado) avisos.push(T('aviso.sin_jobposting'));
-if (pegado.length > 15000) avisos.push(T('aviso.largo'));
+if (cortada) avisos.push(T('aviso.largo'));
 const palabrasPosting = descripcionPosting.split(/\s+/).filter(Boolean).length;
 if (descripcionPosting.length >= 300 && descripcionPosting.length < 800) avisos.push(T('aviso.corto', { n: palabrasPosting }));
 else if (!pegado && descripcion.replace(separador, '').trim().length < 800) avisos.push(T('aviso.poco_texto'));

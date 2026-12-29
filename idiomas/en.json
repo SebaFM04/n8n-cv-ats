@@ -663,6 +663,7 @@
   "informe.motor_cc": "Claude Code (your subscription)",
   "informe.motor_api": "Anthropic API",
   "informe.empresa_rara": "Company not recognized: {empresa}",
+  "informe.trabajo_raro": "Job not recognized: {puesto}",
   "informe.titulo_ordenar": "Report: resume imported and organized with Claude",
   "informe.cv_fuente": "Source resume",
   "informe.motor": "Created with",

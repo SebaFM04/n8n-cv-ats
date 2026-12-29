@@ -51,10 +51,12 @@ def main(src, out):
     s_p = ParagraphStyle("p", **base, spaceBefore=3)
     s_job = ParagraphStyle("j", fontName="CVB", fontSize=10.3, leading=13.5, spaceBefore=6)
     s_sub = ParagraphStyle("sub", fontName="CV", fontSize=10, leading=13)
-    s_b = ParagraphStyle("b", **base, leftIndent=12, bulletIndent=2, spaceBefore=1.5)
+    s_b = ParagraphStyle("b", **base, bulletFontName="CV", leftIndent=12, bulletIndent=2, spaceBefore=1.5)
     s_kv = ParagraphStyle("kv", **base, spaceBefore=1.5)
 
-    story = [Paragraph(e(cv["name"]), s_name), Paragraph(e(cv["headline"]), s_head)]
+    story = [Paragraph(e(cv["name"]), s_name)]
+    if cv["headline"]:
+        story.append(Paragraph(e(cv["headline"]), s_head))
     story += [Paragraph(e(c), s_cont) for c in cv["contact"]]
 
     for title, items in cv["sections"]:

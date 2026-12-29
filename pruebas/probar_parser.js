@@ -3,7 +3,7 @@
 // Uso: node pruebas/probar_parser.js
 const { mdACv } = require('../scripts/md_parser.js');
 const { aMarkdown } = require('../scripts/cv_a_texto.js');
-const { iguales, bug, fin } = require('./comprobar.js');
+const { iguales, fin } = require('./comprobar.js');
 
 const CABECERA = '# Ana Prueba\n\nDesarrolladora\n\nana@example.com\n\n';
 const secciones = cuerpo => /** @type {any[]} */ (mdACv(CABECERA + cuerpo).cv.sections);
@@ -34,14 +34,24 @@ iguales(
   mdACv(`${CABECERA}## X\n\n- uno\n- dos\n`.replace(/\n/g, '\r\n')).cv,
   mdACv(`${CABECERA}## X\n\n- uno\n- dos\n`).cv,
 );
-bug('sin titular, la primera línea de contacto pasa a ser el titular', cabecera('# Ana\n\nana@example.com\n\nCABA\n\n## X\n\n- y'), [
-  'Ana',
+for (const contacto of [
   'ana@example.com',
-  ['CABA'],
-]);
+  '(+54) 11 0000-0000',
+  '11 0000-0000',
+  '[LinkedIn](https://www.linkedin.com/in/ana)',
+  'CABA | a@b.com',
+])
+  iguales(`sin titular: "${contacto}" es contacto`, cabecera(`# Ana\n\n${contacto}\n\n## X\n\n- y`)[1], '');
+for (const titular of ['Dev .NET | Node.js, ASP.NET Core', 'QA con +5 años de experiencia', 'Analista 2015 - 2024'])
+  iguales(`"${titular}" es el titular`, cabecera(`# Ana\n\n${titular}\n\nCABA`)[1], titular);
 const sinTitular = { name: 'Ana', headline: '', contact: ['ana@example.com', 'CABA'], sections: [['X', [['b', 'y']]]], keywords: '' };
-bug('y al guardar un CV sin titular y volver a leerlo, cambia', cabecera(aMarkdown(sinTitular)), ['Ana', 'ana@example.com', ['CABA']]);
-bug('un archivo en "UTF-8 con BOM" se lee vacío', cabecera('\ufeff' + CABECERA), ['', '', []]);
+iguales('un CV sin titular se guarda y se vuelve a leer igual', mdACv(aMarkdown(sinTitular)).cv, sinTitular);
+iguales(
+  'y si el contacto empieza con la ciudad, queda en el mismo renglón que el mail',
+  cabecera(aMarkdown({ ...sinTitular, contact: ['CABA', 'ana@example.com', 'github.com/ana'] })),
+  ['Ana', '', ['CABA | ana@example.com', 'github.com/ana']],
+);
+iguales('un archivo en "UTF-8 con BOM" se lee igual', cabecera('\ufeff' + CABECERA), cabecera(CABECERA));
 
 // ---------- Trabajos
 const trabajo = l => items('EXPERIENCIA LABORAL', l);
@@ -57,11 +67,17 @@ iguales('trabajo: con ubicación', trabajo('**Acme** | Dev | CABA | *2024*'), [[
 iguales('trabajo: un año en el nombre de la empresa no es la fecha', trabajo('**Estudio 2000** | Dev | *2024*'), [
   ['job', 'Dev', 'Estudio 2000', '2024'],
 ]);
-bug(
-  'trabajo: un puesto que termina en un año pasa a la fecha, y la empresa queda como puesto',
-  trabajo('**Acme** | Pasante 2023 | *01/2024 - 02/2025*'),
-  [['job', 'Acme', '', 'Pasante 2023 | 01/2024 - 02/2025']],
-);
+iguales('trabajo: un año en el puesto no es la fecha', trabajo('**Acme** | Pasante 2023 | *01/2024 - 02/2025*'), [
+  ['job', 'Pasante 2023', 'Acme', '01/2024 - 02/2025'],
+]);
+iguales('trabajo: tampoco si no hay fechas', trabajo('**Acme** | Pasante 2023'), [['job', 'Pasante 2023', 'Acme', '']]);
+iguales('trabajo: "Marketing 2023" no empieza con un mes', trabajo('**Acme** | Marketing 2023'), [['job', 'Marketing 2023', 'Acme', '']]);
+iguales('trabajo: un mes y un año sí es la fecha', trabajo('**Acme** | Pasante 2023 | Marzo 2024'), [
+  ['job', 'Pasante 2023', 'Acme', '03/2024'],
+]);
+iguales('trabajo: una fecha con otra forma, después del puesto', trabajo('**Acme** | Dev | Verano 2023'), [
+  ['job', 'Dev', 'Acme', 'Verano 2023'],
+]);
 iguales('trabajo: viñetas y texto debajo', trabajo('**Acme** | Dev | *2024*\n\n- Uno\n* Dos\n+ Tres\n\nUn párrafo\nen dos renglones'), [
   ['job', 'Dev', 'Acme', '2024'],
   ['b', 'Uno'],
@@ -127,8 +143,9 @@ for (const [que, antes, despues] of [
   ['un asterisco suelto queda', '5 * 3', '5 * 3'],
 ])
   iguales(`limpieza: ${que}`, limpio(antes), despues);
-bug('limpieza: dos asteriscos sueltos se pierden', limpio('Cálculo 2 * 3 * 4'), 'Cálculo 2 3 4');
-bug('limpieza: los guiones bajos dobles de un nombre se pierden', limpio('Métodos __init__'), 'Métodos init');
+iguales('limpieza: los asteriscos de una cuenta quedan', limpio('Cálculo 2 * 3 * 4'), 'Cálculo 2 * 3 * 4');
+iguales('limpieza: los guiones bajos de un método de Python quedan', limpio('Métodos __init__'), 'Métodos __init__');
+iguales('limpieza: la negrita con guiones bajos se saca', limpio('Con __mucho__ detalle'), 'Con mucho detalle');
 
 // ---------- Secciones y comentarios
 iguales('el título de sección va en mayúsculas y las vacías se sacan', secciones('## Vacía\n\n## Otra\n\n- a'), [['OTRA', [['b', 'a']]]]);

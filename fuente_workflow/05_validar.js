@@ -91,7 +91,7 @@ if (ordenar) {
   for (const [, items] of cv.sections)
     for (const it of items)
       if (it[0] === 'job' && !norm(f.fuenteTexto).includes(norm(it[2] || it[1])))
-        sospechosos.push(T('informe.empresa_rara', { empresa: it[2] }));
+        sospechosos.push(it[2] ? T('informe.empresa_rara', { empresa: it[2] }) : T('informe.trabajo_raro', { puesto: it[1] }));
   // Que no se pierda nada: palabras del texto importado que no quedaron en el CV ordenado
   const resultado = norm(aTexto(cv));
   const vistas = new Set();

@@ -3,7 +3,7 @@
 // Uso: node pruebas/probar_oferta.js
 const { correrNodo } = require('./correr_nodo.js');
 const { ANA } = require('./correr_flujo.js');
-const { ver, iguales, bug, fin } = require('./comprobar.js');
+const { ver, iguales, fin } = require('./comprobar.js');
 
 const TEXTO = 'Buscamos una persona para desarrollar en C# y .NET, con SQL Server y Git, en un equipo que recién empieza. '
   .repeat(12)
@@ -23,13 +23,6 @@ const leer = async (html, entrada = {}) =>
   ).json;
 const oferta = async (html, entrada) => (await leer(html, entrada)).oferta;
 const conPuesto = async extra => oferta(pagina('<title>Dev Jr</title>' + datos({ ...PUESTO, ...extra })));
-const error = async p => {
-  try {
-    return await p;
-  } catch (e) {
-    return `ERROR ${/** @type {Error} */ (e).message}`;
-  }
-};
 
 (async () => {
   // ---------- Con datos estructurados
@@ -56,16 +49,16 @@ const error = async p => {
     'CABA, AR / Rosario, AR',
   );
   iguales('datos: ubicación sin dirección', (await conPuesto({ jobLocation: {} })).ubicacion, '');
-  iguales('datos: la dirección como texto se pierde', (await conPuesto({ jobLocation: { address: 'CABA' } })).ubicacion, '');
-  bug(
-    'datos: el país como objeto (lo permite schema.org) sale roto',
+  iguales('datos: la dirección como texto', (await conPuesto({ jobLocation: { address: 'CABA' } })).ubicacion, 'CABA');
+  iguales(
+    'datos: el país puede venir como objeto',
     (await conPuesto({ jobLocation: lugar('CABA', { '@type': 'Country', name: 'Argentina' }) })).ubicacion,
-    'CABA, [object Object]',
+    'CABA, Argentina',
   );
-  bug(
-    'datos: una ubicación vacía corta la detección',
-    await error(conPuesto({ jobLocation: [null] })),
-    "ERROR Cannot read properties of null (reading 'address')",
+  iguales(
+    'datos: una ubicación vacía no molesta',
+    (await conPuesto({ jobLocation: [null, { address: null }, lugar('CABA', 'AR')] })).ubicacion,
+    'CABA, AR',
   );
   iguales(
     'datos: si están rotos, sigue con los que andan',
@@ -99,8 +92,19 @@ const error = async p => {
   const etiqueta = (n, v) => `<meta property="${n}" content="${v}">`;
   o = await leer(pagina('<title>x</title>' + etiqueta('og:title', 'Dev Jr') + etiqueta('og:site_name', 'Acme')));
   iguales('sin datos: usa las etiquetas og', [o.oferta.titulo, o.oferta.empresa], ['Dev Jr', 'Acme']);
-  bug('etiquetas og: un apóstrofo corta el nombre ("L\'Oréal")', (await oferta(pagina(etiqueta('og:site_name', "L'Oréal")))).empresa, 'L');
-  bug('etiquetas og: con content adelante no se leen', (await oferta(pagina('<meta content="Acme" property="og:site_name">'))).empresa, '');
+  iguales('etiquetas og: un apóstrofo no corta el nombre', (await oferta(pagina(etiqueta('og:site_name', "L'Oréal")))).empresa, "L'Oréal");
+  iguales(
+    'etiquetas og: el nombre del portal no es la empresa',
+    (await oferta(pagina(etiqueta('og:site_name', 'Get on Board')))).empresa,
+    '',
+  );
+  for (const m of [
+    '<meta content="Acme" property="og:site_name">',
+    "<META name='og:site_name' content='Acme' />",
+    '<meta property=og:site_name content=Acme>',
+    '<meta property="og:site_name" content=""><meta property="og:site_name" content="Acme">',
+  ])
+    iguales(`etiquetas og: ${m}`, (await oferta(pagina(m))).empresa, 'Acme');
   o = await leer('');
   iguales('una página vacía no corta', [o.oferta.titulo, o.oferta.descripcion.replace(/\s+/g, ' ')], ['', '--- Texto de la página ---']);
 
@@ -113,7 +117,11 @@ const error = async p => {
     JSON.stringify(o.avisos),
   );
   o = await leer(pagina('<title>Dev Jr</title>' + datos({ ...PUESTO, description: largo })));
-  bug('una página muy larga también se corta, pero no avisa', [o.oferta.descripcion.length, o.avisos], [15000, []]);
+  iguales(
+    'una página muy larga también se corta y avisa',
+    [o.oferta.descripcion.length, o.avisos.length, /15/.test(o.avisos[0])],
+    [15000, 1, true],
+  );
 
   // ---------- Idioma del CV
   const EN = 'We are looking for a developer to join our team and build web services with C# and SQL Server for our customers. '.repeat(8);

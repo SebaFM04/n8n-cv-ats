@@ -27,9 +27,9 @@ function listar(salidas, hoy = fechaLocal(new Date())) {
     if (!fs.existsSync(archivo)) continue;
     let p;
     try {
-      p = JSON.parse(fs.readFileSync(archivo, 'utf8'));
-    } catch {
-      avisos.push(T('postu.rota', { carpeta: name }));
+      p = leerFicha(archivo, name);
+    } catch (e) {
+      avisos.push(/** @type {Error} */ (e).message);
       continue;
     }
     const texto = k => (typeof p[k] === 'string' ? p[k] : '');
@@ -55,12 +55,25 @@ function listar(salidas, hoy = fechaLocal(new Date())) {
   return { ok: true, postulaciones, avisos, estados: ESTADOS };
 }
 
+// Lanza un error si no se puede leer o si no es una ficha ("null" es JSON válido)
+function leerFicha(archivo, carpeta) {
+  /** @type {any} */
+  let p = null;
+  try {
+    p = JSON.parse(fs.readFileSync(archivo, 'utf8'));
+  } catch {
+    /* se avisa abajo */
+  }
+  if (!p || typeof p !== 'object' || Array.isArray(p)) throw new Error(T('postu.rota', { carpeta }));
+  return p;
+}
+
 function cambiar(salidas, carpeta, estado, hoy = fechaLocal(new Date())) {
   if (!CARPETA.test(carpeta)) throw new Error(T('error.carpeta'));
   if (!ESTADOS.includes(estado)) throw new Error(T('error.estado'));
   const archivo = path.join(salidas, carpeta, 'postulacion.json');
   if (!fs.existsSync(archivo)) throw new Error(T('postu.no_esta'));
-  const p = JSON.parse(fs.readFileSync(archivo, 'utf8'));
+  const p = leerFicha(archivo, carpeta);
   p.estado = estado;
   // La fecha de envío se anota la primera vez y se conserva al pasar a entrevista, oferta o rechazo
   if (estado === 'generada') p.enviada = '';

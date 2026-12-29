@@ -663,6 +663,7 @@
   "informe.motor_cc": "Claude Code (tu suscripción)",
   "informe.motor_api": "API de Anthropic",
   "informe.empresa_rara": "Empresa no reconocida: {empresa}",
+  "informe.trabajo_raro": "Trabajo no reconocido: {puesto}",
   "informe.titulo_ordenar": "Informe: CV importado y ordenado con Claude",
   "informe.cv_fuente": "CV fuente",
   "informe.motor": "Generado con",

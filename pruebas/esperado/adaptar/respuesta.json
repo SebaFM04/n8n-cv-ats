@@ -118,6 +118,13 @@
         "estado": "omitida",
         "tipo": "b",
         "adaptado": "",
+        "fuente": "Consultas y procedimientos almacenados en SQL Server."
+      },
+      {
+        "donde": "Desarrolladora Trainee, Empresa Ejemplo S.A.",
+        "estado": "omitida",
+        "tipo": "b",
+        "adaptado": "",
         "fuente": "Gestión de tareas en Jira y control de versiones con Git y GitHub."
       },
       {
@@ -143,7 +150,7 @@
       },
       {
         "donde": "HABILIDADES TÉCNICAS",
-        "estado": "igual",
+        "estado": "reescrita",
         "tipo": "kv",
         "adaptado": "Lenguajes: C#, TypeScript, SQL, Go",
         "fuente": "Lenguajes: C#, TypeScript, SQL"
@@ -182,6 +189,13 @@
         "tipo": "kv",
         "adaptado": "",
         "fuente": "Bases de datos: SQL Server"
+      },
+      {
+        "donde": "Lista",
+        "estado": "omitida",
+        "tipo": "b",
+        "adaptado": "",
+        "fuente": "Curso de Angular | Plataforma Ejemplo | 2024"
       }
     ],
     "mismoIdioma": true,

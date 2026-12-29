@@ -5,7 +5,9 @@ const config = { proyecto: '__CARPETA_PROYECTO__' };
 /*TOKEN*/
 const T = validarToken($input.first().json);
 const form = $input.first().json.body || $input.first().json;
-const md = String(form.md || '').replace(/\r\n?/g, '\n');
+const md = String(form.md || '')
+  .replace(/^\ufeff/, '')
+  .replace(/\r\n?/g, '\n');
 
 /*COMUNES*/
 /*PARSER*/

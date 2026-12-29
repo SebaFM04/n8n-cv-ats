@@ -38,13 +38,16 @@ function mdACv(md) {
     if (/^[^\s]+\.[^\s]+$/.test(texto)) return texto; // el texto ya es una dirección
     return url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
   };
+  // Nombres que llevan los guiones bajos: no son negrita
+  const METODOS_PYTHON =
+    /^(init|main|name|new|del|call|str|repr|len|eq|hash|iter|next|enter|exit|getitem|setitem|getattr|setattr|dict|file|all|doc|slots)$/;
   const limpiar = s =>
     fechas(
       String(s)
         .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, t, u) => enlace(t, u))
         .replace(/\*\*([^*]+)\*\*/g, '$1')
-        .replace(/__([^_]+)__/g, '$1')
-        .replace(/(^|[^*\w])\*([^*]+)\*/g, '$1$2')
+        .replace(/__([^_]+)__/g, (m, t) => (METODOS_PYTHON.test(t) ? m : t))
+        .replace(/(^|[^*\w])\*(?!\s)([^*]*[^*\s])\*/g, '$1$2') // con espacios adentro no es itálica: "2 * 3 * 4"
         .replace(/(^|\s)_([^_]+)_/g, '$1$2')
         .replace(/`([^`]+)`/g, '$1')
         .replace(/\s*[—–]\s*/g, ' - ')
@@ -55,9 +58,27 @@ function mdACv(md) {
   const esFecha = s => /\d{4}|actualidad|presente|en curso|present|current/i.test(s);
   const esNegrita = s => /^\*\*[^*]+\*\*:?$/.test(s.trim());
   const esItalica = s => /^\*[^*]+\*$|^_[^_]+_$/.test(s.trim());
+  const EMPIEZA_CON_MES =
+    /^(ene(ro)?|feb(rero)?|mar(zo)?|abr(il)?|mayo?|jun(io)?|jul(io)?|ago(sto)?|sep(t|tiembre)?|set(iembre)?|oct(ubre)?|nov(iembre)?|dic(iembre)?|january|february|march|apr(il)?|june?|july?|aug(ust)?|september|october|november|dec(ember)?)\.?\s/i;
+  // Las partes de un encabezado que son fechas. Un año al final ("Pasante 2023") cuenta solo si no hay una fecha clara y, en un trabajo,
+  // si queda otra parte para el puesto. El editor de la página tiene la misma regla (ModeloCv en web/index.html).
+  const fechasDe = (partes, esTrabajo) => {
+    const conAnio = partes.filter(p => /\d{4}\s*$/.test(p));
+    const claras = partes.filter(
+      p => (esFecha(p) && (esItalica(p) || /^\s*[\d(]/.test(p))) || (conAnio.includes(p) && EMPIEZA_CON_MES.test(p.trim())),
+    );
+    if (claras.length) return claras;
+    return esTrabajo && !partes.some(p => !esNegrita(p) && !conAnio.includes(p)) ? [] : conAnio;
+  };
+  // Un mail, un teléfono o un enlace: es contacto, no titular
+  const esContacto = s =>
+    !esNegrita(s) &&
+    /[^\s@]+@[^\s@]+\.[a-z]{2,}|https?:\/\/|www\.|(linkedin|github|gitlab)\.com|\+\s*\d[\d\s().-]{6,}|(\d[\s().-]*){10,}/i.test(s);
 
   // Comentarios HTML: se ignoran en el CV, pero <!-- NO_TENGO ... --> se usa como reglas para la IA
   let noTengo = [];
+  // Algunos editores guardan con una marca invisible al principio ("UTF-8 con BOM")
+  md = String(md).replace(/^\ufeff/, '');
   md = md.replace(/<!--([\s\S]*?)-->/g, (m, inner) => {
     if (/^\s*NO_TENGO/.test(inner)) {
       noTengo = inner
@@ -78,14 +99,14 @@ function mdACv(md) {
     i++;
   }
 
-  // Encabezado: primera línea = titular, el resto hasta la primera sección = contacto
+  // Encabezado: primera línea = titular (si no es un dato de contacto), el resto hasta la primera sección = contacto
   const cabecera = [];
   while (i < lines.length && !/^##\s+/.test(lines[i])) {
-    if (lines[i].trim() && !/^---+$/.test(lines[i].trim())) cabecera.push(limpiar(lines[i]));
+    if (lines[i].trim() && !/^---+$/.test(lines[i].trim())) cabecera.push(lines[i].trim());
     i++;
   }
-  if (cabecera.length) cv.headline = cabecera.shift();
-  cv.contact = cabecera;
+  if (cabecera.length && !esContacto(cabecera[0])) cv.headline = limpiar(cabecera.shift());
+  cv.contact = cabecera.map(limpiar);
 
   let sec = null;
   let parrafo = [];
@@ -97,9 +118,10 @@ function mdACv(md) {
 
   const encabezadoEntrada = raw => {
     const partes = raw.split(/\s+\|\s+/);
-    const fechasP = partes.filter(p => esFecha(p) && (esItalica(p) || /^\s*[\d(]/.test(p) || /\d{4}\s*$/.test(p)));
+    const esTrabajo = /EXPERIENCIA|EXPERIENCE|TRABAJO|EMPLEO/i.test(tituloSec());
+    const fechasP = fechasDe(partes, esTrabajo);
     const resto = partes.filter(p => !fechasP.includes(p));
-    if (/EXPERIENCIA|EXPERIENCE|TRABAJO|EMPLEO/i.test(tituloSec())) {
+    if (esTrabajo) {
       const empresa = resto.filter(esNegrita).map(limpiar);
       const otros = resto.filter(p => !esNegrita(p)).map(limpiar);
       const puesto = otros.join(' | ') || empresa.shift() || '';

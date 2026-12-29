@@ -73,6 +73,9 @@ const limite = setTimeout(
   },
   6 * 60 * 1000,
 );
+// Una letra con acento ocupa dos bytes y puede llegar partida entre dos envíos: setEncoding la espera entera
+hijo.stdout.setEncoding('utf8');
+hijo.stderr.setEncoding('utf8');
 hijo.stdout.on('data', d => {
   out += d;
 });

@@ -14,6 +14,7 @@ const net = require('net');
 const dns = require('dns').promises;
 const { spawn } = require('child_process');
 const { textosDe, idiomaPedido } = require('./textos_node.js');
+const { textoDePagina } = require('./comunes.js');
 
 const T = textosDe(idiomaPedido());
 
@@ -114,7 +115,7 @@ async function descargaDirecta(url) {
     await exigirPublica(url);
     const r = await fetch(url, { headers: HEADERS, redirect: 'manual', signal: AbortSignal.timeout(20000) });
     const destino = r.status >= 300 && r.status < 400 && r.headers.get('location');
-    if (!destino) return { html: await r.text(), estado: r.status };
+    if (!destino) return { html: textoDePagina(Buffer.from(await r.arrayBuffer()), r.headers.get('content-type') || ''), estado: r.status };
     url = new URL(destino, url).href;
     if (!/^https?:/i.test(url)) throw new Error(T('descarga.redirige_raro'));
   }
@@ -182,6 +183,9 @@ function conNavegador(url, navegador) {
     } catch (e) {
       return terminar({ html: '', error: e.message });
     }
+    // Una letra con acento ocupa dos bytes y puede llegar partida entre dos envíos: setEncoding la espera entera
+    hijo.stdout.setEncoding('utf8');
+    hijo.stderr.setEncoding('utf8');
     hijo.stdout.on('data', d => {
       out += d;
     });

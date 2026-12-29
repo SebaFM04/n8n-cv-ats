@@ -18,6 +18,7 @@ const PEGADOS = [
   'rutaWindows',
   'fechaLocal',
   'selloLocal',
+  'textoDePagina',
   'ESTADOS_POSTULACION', // COMUNES
   'mdACv', // PARSER
   'comandos',

@@ -8,7 +8,7 @@ const { execFileSync } = require('child_process');
 const { mdACv } = require('../scripts/md_parser.js');
 const { aTexto } = require('../scripts/cv_a_texto.js');
 const { python, ANA, RAIZ } = require('./correr_flujo.js');
-const { ver, iguales, bug, fin } = require('./comprobar.js');
+const { ver, iguales, fin } = require('./comprobar.js');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cv salidas '));
 const correr = (programa, ...args) => execFileSync(programa, args, { encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 });
@@ -98,7 +98,7 @@ try {
       pdf.embebidas > 0 && pdf.embebidas === pdf.unicode,
       `${pdf.embebidas} embebidas, ${pdf.unicode} con Unicode`,
     );
-    bug(`${nombre} PDF: las viñetas usan Helvetica, que no va adentro del archivo`, pdf.letras_sin_incluir, ['•']);
+    iguales(`${nombre} PDF: ninguna letra usa una fuente que no va adentro del archivo`, pdf.letras_sin_incluir, []);
     ver(
       `${nombre} PDF: hojas A4`,
       pdf.paginas.every(p => p.tamano.join() === '595,842'),
