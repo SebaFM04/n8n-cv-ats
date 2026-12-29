@@ -163,6 +163,26 @@ const fuente = (modo, md, maestro) =>
   for (const [que, f] of Object.entries(sinClave))
     ver(`sin la clave local no se puede: ${que}`, /no salió de la página/.test(await error(f())));
 
+  // Lista propia de ATS: agregar uno no puede borrar los que había, aunque el archivo esté roto o no se pueda leer
+  const guardarAts = (texto, leido = {}) =>
+    correrNodo('Actualizar mi lista de ATS', {
+      json: leido,
+      binarios: texto === null ? {} : { data: { fileName: 'ats_propios.json', texto } },
+      nodos: { 'Pedido de mi lista de ATS': { body: { nombre: 'Nuevo ATS', dominio: 'nuevo-ats.com' } } },
+    });
+  const nombresDe = x => JSON.parse(x.binary.data.texto).map(a => a.nombre);
+  const VIEJO = { nombre: 'Viejo ATS', dominios: ['viejo-ats.com'], tips: '', perfil: 'estandar' };
+  ver('agregar un ATS conserva los que había', nombresDe(await guardarAts(JSON.stringify([VIEJO]))).join() === 'Nuevo ATS,Viejo ATS');
+  ver('sin ats_propios.json empieza una lista nueva', nombresDe(await guardarAts(null, { error: 'No file(s) found' })).join() === 'Nuevo ATS');
+  for (const [que, texto, leido] of [
+    ['roto', '[{"nombre": "Viejo ATS",'],
+    ['vacío', ''],
+    ['que no es una lista', '{"nombre":"Viejo ATS"}'],
+    ['con un ATS sin dominios', '[{"nombre":"Viejo ATS"}]'],
+    ['que n8n no pudo leer', null, { error: 'You are not authorized to read the file' }],
+  ])
+    ver(`ats_propios.json ${que}: avisa y no guarda`, /No guardé nada/.test(await error(guardarAts(texto, leido))));
+
   const pagina = host =>
     correrNodo('Preparar página', {
       binarios: { data: { fileName: 'index.html', texto: "const TOKEN = '__TOKEN__';" } },

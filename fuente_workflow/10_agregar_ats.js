@@ -16,12 +16,18 @@ const tips = String(form.tips || '')
   .trim();
 const perfil = PERFILES[form.perfil] && form.perfil !== 'portal' ? form.perfil : 'estandar';
 
+// Si el archivo no existe se empieza una lista nueva. Si está y no se puede leer bien, se frena: guardar encima borraría lo que había
 let lista = [];
+const leido = $input.first();
 try {
-  const it = $input.first();
-  if (it.binary && it.binary.data) lista = JSON.parse((await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8'));
+  if (leido.binary && leido.binary.data) {
+    lista = JSON.parse((await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8'));
+    if (!Array.isArray(lista) || normalizarPropios(lista).length !== lista.length) throw new Error(T('mis_ats.otra_forma'));
+  } else if (leido.json.error && !/No file\(s\) found/i.test(String(leido.json.error.message || leido.json.error))) {
+    throw new Error(String(leido.json.error.message || leido.json.error));
+  }
 } catch (e) {
-  lista = [];
+  throw new Error(T('mis_ats.no_guarde', { motivo: String(e.message).slice(0, 120) }));
 }
 lista = normalizarPropios(lista).map(({ nombre, dominios, tips, perfil }) => ({ nombre, dominios, tips, perfil }));
 const mismoNombre = a => a.nombre.toLowerCase() === nombre.toLowerCase();

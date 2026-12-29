@@ -245,7 +245,9 @@
   "mis_ats.ya_en_lista": "{dominio} is already in your list as {nombre}.",
   "mis_ats.actualice": "I updated {nombre} in your list.",
   "mis_ats.agregue": "I added {nombre} ({dominio}) to your list. The next detection will recognize it.",
-  "mis_ats.archivo_roto": "ats_propios.json has an error: {motivo}. If you save a new ATS, the file is rebuilt.",
+  "mis_ats.archivo_roto": "ats_propios.json has an error: {motivo}. Until you fix it I can't use your list or save changes. If you don't need it, delete the file.",
+  "mis_ats.no_guarde": "I didn't save anything, to avoid erasing your list: ats_propios.json is in the program folder, but I couldn't read it ({motivo}). Fix it or, if you don't need it, delete it.",
+  "mis_ats.otra_forma": "it is not a list of ATS with a name and domains",
 
   "problema.nombre": "Your name is missing.",
   "problema.secciones": "The resume needs at least one section.",

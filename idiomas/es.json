@@ -245,7 +245,9 @@
   "mis_ats.ya_en_lista": "{dominio} ya está en tu lista como {nombre}.",
   "mis_ats.actualice": "Actualicé {nombre} en tu lista.",
   "mis_ats.agregue": "Agregué {nombre} ({dominio}) a tu lista. La próxima detección lo reconoce.",
-  "mis_ats.archivo_roto": "ats_propios.json tiene un error: {motivo}. Si guardás un ATS nuevo, el archivo se rehace.",
+  "mis_ats.archivo_roto": "ats_propios.json tiene un error: {motivo}. Hasta que lo corrijas no puedo usar tu lista ni guardar cambios. Si no la necesitás, borrá el archivo.",
+  "mis_ats.no_guarde": "No guardé nada para no borrar tu lista: ats_propios.json está en la carpeta del programa, pero no lo pude leer ({motivo}). Corregilo o, si no lo necesitás, borralo.",
+  "mis_ats.otra_forma": "no es una lista de ATS con nombre y dominios",
 
   "problema.nombre": "Falta tu nombre.",
   "problema.secciones": "El CV necesita al menos una sección.",
