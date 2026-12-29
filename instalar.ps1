@@ -86,20 +86,24 @@ Write-Host "OK: docx"
 
 # 4) n8n
 Paso (T 'instalar.n8n')
+$paquete = 'n8n@2.50.12'   # Version fija: es la que se probo con este flow
 $n8nOk = $false
 if (Tiene n8n) { try { $v = & n8n.cmd --version; $n8nOk = ($LASTEXITCODE -eq 0 -and $v) } catch { $n8nOk = $false } }
 if (-not $n8nOk) {
     # Se instala con --ignore-scripts: @confluentinc/kafka-javascript (nodo Kafka, que el flow no usa)
     # no trae binario para Node 26 y, sin Visual Studio, hace fallar toda la instalacion.
     # Despues se corren solo los scripts de los modulos nativos que hacen falta.
-    # Version fija: es la que se probo con este flow.
-    & npm.cmd install -g n8n@2.50.12 --ignore-scripts --no-audit --no-fund --loglevel=error
+    & npm.cmd install -g $paquete --ignore-scripts --no-audit --no-fund --loglevel=error
     if ($LASTEXITCODE -ne 0) { throw (T 'instalar.fallo_n8n') }
     $n8nDir = Join-Path (& npm.cmd root -g).Trim() 'n8n'
     Instalar-Nativos $n8nDir
     RecargarPath
 }
-Write-Host "OK: n8n $(& n8n.cmd --version)"
+$v = "$(& n8n.cmd --version)".Trim()
+Write-Host "OK: n8n $v"
+# Un n8n que ya estaba no se cambia: puede tener otros flows
+$probada = $paquete.Split('@')[1]
+if ($v -ne $probada) { Write-Host (T 'instalar.n8n_otra' @{ version = $v; probada = $probada }) -ForegroundColor Yellow }
 
 # Misma configuracion que iniciar_n8n.bat
 $env:NODES_EXCLUDE = '[]'
@@ -125,6 +129,7 @@ if (-not $key -and $yaEsta) {
     try {
         [IO.File]::WriteAllText($tmp, (ConvertTo-Json -InputObject $cred -Depth 5))
         & n8n.cmd import:credentials --input="$tmp"
+        if ($LASTEXITCODE -ne 0) { throw (T 'instalar.fallo_key') }
     } finally {
         Remove-Item $tmp -Force -ErrorAction SilentlyContinue
         $key = $null
