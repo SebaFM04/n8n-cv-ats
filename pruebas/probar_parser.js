@@ -138,22 +138,14 @@ vuelveIgual('EXPERIENCIA', '**Acme** | Pasante 2024', ['job', 'Pasante 2024', 'A
 vuelveIgual('EXPERIENCIA', '**Estudio 2000** | Dev | *2024*', ['job', 'Dev', 'Estudio 2000', '2024']);
 vuelveIgual('EXPERIENCIA', '**Estudio 2000**', ['job', 'Estudio 2000', '', '']);
 vuelveIgual('EDUCACIÓN', '- **Instituto 2000** | Plan 2015 | *2020*', ['edu', 'Plan 2015', 'Instituto 2000', '2020']);
-bug('proyecto: un nombre que termina en un año pasa al contexto', dosVeces('PROYECTOS', '**TP Final 2025**'), [
-  ['proj', 'TP Final 2025', ''],
-  ['proj', '', 'TP Final 2025'],
-]);
-bug('proyecto: y la tecnología queda como nombre', dosVeces('PROYECTOS', '**TP Final 2025** | *Académico* | C#'), [
-  ['proj', 'TP Final 2025 | C#', 'Académico'],
-  ['proj', 'C#', 'Académico | TP Final 2025'],
-]);
-bug('proyecto: con ### ya se pierde en la primera lectura', dosVeces('PROYECTOS', '### TP Final 2025'), [
-  ['proj', '', 'TP Final 2025'],
-  ['proj', '', 'TP Final 2025'],
-]);
-bug('proyecto: lo mismo si el nombre empieza con un número', dosVeces('PROYECTOS', '**2048 Game** | C#'), [
-  ['proj', '2048 Game | C#', ''],
-  ['proj', 'C#', '2048 Game'],
-]);
+vuelveIgual('PROYECTOS', '**TP Final 2025**', ['proj', 'TP Final 2025', '']);
+vuelveIgual('PROYECTOS', '**TP Final 2025** | *Académico* | C#', ['proj', 'TP Final 2025 | C#', 'Académico']);
+vuelveIgual('PROYECTOS', '### TP Final 2025', ['proj', 'TP Final 2025', '']);
+vuelveIgual('PROYECTOS', '### TP Final 2025 | C# | Marzo 2024', ['proj', 'TP Final 2025 | C#', '03/2024']);
+vuelveIgual('PROYECTOS', '**2048 Game** | C#', ['proj', '2048 Game | C#', '']);
+vuelveIgual('PROYECTOS', '### Marzo 2024 | App', ['proj', 'App', '03/2024']);
+vuelveIgual('PROYECTOS', '### Verano 2023 | App', ['proj', 'App', 'Verano 2023']);
+vuelveIgual('PROYECTOS', '### 08/2025 - Actualidad | App', ['proj', 'App', '08/2025 - Actualidad']);
 bug('trabajo: con dos fechas, el puesto vuelve con un asterisco', dosVeces('EXPERIENCIA', '**Acme** | 2024 Intern | *2023*'), [
   ['job', 'Acme', '', '2024 Intern | 2023'],
   ['job', 'Acme | *2024 Intern', '', '2023*'],

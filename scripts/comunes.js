@@ -42,9 +42,16 @@ const EMPIEZA_CON_MES =
 const SIGUE_HASTA_HOY = /\d{4}\s*([-–—]|\s(a|hasta|to|until)\s)\s*(la\s+)?(actual(idad)?|presente?|hoy|en curso|current|now|today)\s*$/i;
 // Se ve que es una fecha por cómo está escrita: en itálica, o empieza con un número
 const fechaClara = p => esFecha(p) && (esItalica(p) || /^\s*[\d(]/.test(p));
+// Todo lo que dice es una fecha: "2024", "Marzo 2024", "Verano 2023", "08/2025 - Actualidad"
+const PALABRA_DE_FECHA =
+  /^(de|a|al|la|hasta|to|until|actual(idad)?|presente?|hoy|en|curso|current|now|today|verano|otoño|invierno|primavera|summer|fall|autumn|winter|spring)$/i;
+const soloFecha = p => /\d/.test(p) && (p.match(/\p{L}+/gu) || []).every(x => PALABRA_DE_FECHA.test(x) || EMPIEZA_CON_MES.test(`${x} `));
 // Las partes de un encabezado (lo que separa la barra) que son fechas. Un año al final ("Pasante 2023") cuenta solo si no hay una fecha clara
 // y, en un trabajo, si queda otra parte para el puesto.
+// En lo demás, el nombre nunca es la fecha: "TP Final 2025" o "2048 Game". Es la parte en negrita o, si no hay, la primera que puede serlo.
 const fechasDe = (partes, esTrabajo) => {
+  const nombre = esTrabajo || partes.some(esNegrita) ? null : partes.find(p => !esItalica(p) && !soloFecha(p));
+  partes = partes.filter(p => p !== nombre);
   const conAnio = partes.filter(p => /\d{4}\s*$/.test(p));
   const claras = partes.filter(p => fechaClara(p) || ((conAnio.includes(p) || SIGUE_HASTA_HOY.test(p)) && EMPIEZA_CON_MES.test(p.trim())));
   if (claras.length) return claras;
