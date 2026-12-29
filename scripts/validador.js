@@ -491,6 +491,9 @@ const { validarCv, terminosAjenos } = (() => {
     return corregidos;
   }
 
+  const rojo = (tipo, texto) => ({ nivel: 'rojo', tipo, texto });
+  const amarillo = (tipo, texto) => ({ nivel: 'amarillo', tipo, texto });
+
   // Lo que dice el CV fuente, ya preparado para comparar
   function leerFuente({ cvBase, fuenteTexto, langFuente, terminosEn }) {
     const visibleFuente = [cvBase.headline, ...cvBase.sections.flatMap(([t, items]) => [t, ...items.map(textoItem)])].join('\n');
@@ -543,13 +546,9 @@ const { validarCv, terminosAjenos } = (() => {
     };
     const niegaFuente = oraciones(visibleFuente).filter(x => NIEGA.test(norm(x)));
 
-    const revisar = (texto, { entrada, fuente, numeros, titular = false, perfil = false }) => {
+    // Tecnologías y nombres que tu CV no tiene, y los de NO_TENGO
+    const deTerminos = (texto, { titular }) => {
       const motivos = [];
-      const rojo = (tipo, t) => motivos.push({ nivel: 'rojo', tipo, texto: t });
-      const amarillo = (tipo, t) => motivos.push({ nivel: 'amarillo', tipo, texto: t });
-      const n = norm(texto);
-      const nf = norm(fuente);
-
       const encontrados = terminosAjenos({
         textos: texto.split('\n'),
         fuente: todaFuente,
@@ -560,15 +559,19 @@ const { validarCv, terminosAjenos } = (() => {
       const suave = x => !x.fuerte && (titular || tienePalabra(ofertaNorm, x.palabra));
       const ajenos = encontrados.filter(x => !suave(x)).map(x => x.palabra);
       const suaves = encontrados.filter(suave).map(x => x.palabra);
-      if (suaves.length) amarillo('del_aviso', T('control.del_aviso', { palabras: suaves.join(', ') }));
-      for (const w of vedadas) if (tienePalabra(n, w) && !ajenos.some(x => norm(x) === norm(w))) ajenos.push(w);
+      if (suaves.length) motivos.push(amarillo('del_aviso', T('control.del_aviso', { palabras: suaves.join(', ') })));
+      for (const w of vedadas) if (tienePalabra(norm(texto), w) && !ajenos.some(x => norm(x) === norm(w))) ajenos.push(w);
       if (ajenos.length) {
-        rojo('termino', T('control.no_esta', { palabras: ajenos.join(', ') }));
+        motivos.push(rojo('termino', T('control.no_esta', { palabras: ajenos.join(', ') })));
         for (const w of ajenos) if (!sospechosos.some(x => norm(x) === norm(w))) sospechosos.push(w);
       }
-
+      return motivos;
+    };
+    // "3 años de experiencia" y cualquier otro número
+    const deNumeros = (texto, { entrada, numeros }) => {
+      const motivos = [];
       const anios = aniosDe(texto, lang).filter(a => !aniosCv.has(a.valor));
-      if (anios.length) rojo('anios', T('control.no_dice', { palabras: anios.map(a => a.texto).join('", "') }));
+      if (anios.length) motivos.push(rojo('anios', T('control.no_dice', { palabras: anios.map(a => a.texto).join('", "') })));
       const nums = numerosDe(texto, lang).filter(
         x =>
           !numeros.has(x.valor) &&
@@ -578,52 +581,78 @@ const { validarCv, terminosAjenos } = (() => {
       const contados = entrada ? [] : nums.filter(x => cuentas.has(x.valor));
       const sinRespaldo = nums.filter(x => !contados.includes(x));
       if (sinRespaldo.length)
-        rojo(
-          'numero',
-          T(entrada ? 'control.numero_entrada' : 'control.numero', { numeros: [...new Set(sinRespaldo.map(x => x.texto))].join(', ') }),
+        motivos.push(
+          rojo(
+            'numero',
+            T(entrada ? 'control.numero_entrada' : 'control.numero', { numeros: [...new Set(sinRespaldo.map(x => x.texto))].join(', ') }),
+          ),
         );
-      if (contados.length) amarillo('cuenta', T('control.cuenta', { numeros: [...new Set(contados.map(x => x.texto))].join(', ') }));
-
+      if (contados.length)
+        motivos.push(amarillo('cuenta', T('control.cuenta', { numeros: [...new Set(contados.map(x => x.texto))].join(', ') })));
+      return motivos;
+    };
+    // Un idioma que no hablás o con más nivel
+    const deIdiomas = texto => {
+      const motivos = [];
       for (const [lengua, niveles] of nivelesDe(texto.split('\n'))) {
         const tuyos = nivelesCv.get(lengua);
         if (!tuyos) {
-          if (niveles.size) rojo('idioma', T('control.idioma', { idioma: T(`lengua.${lengua}`) }));
+          if (niveles.size) motivos.push(rojo('idioma', T('control.idioma', { idioma: T(`lengua.${lengua}`) })));
           continue;
         }
         const vale = new Set([...tuyos, ...[...tuyos].flatMap(x => EQUIVALE[x] || [])]);
         const de = [...niveles].filter(x => !vale.has(x));
         if (de.length)
-          rojo(
-            'idioma',
-            T('control.nivel', {
-              nivel: de.map(x => nivelVisible(x, T)).join(', '),
-              tuyo: [...tuyos].map(x => nivelVisible(x, T)).join(', ') || T('control.sin_nivel'),
-            }),
+          motivos.push(
+            rojo(
+              'idioma',
+              T('control.nivel', {
+                nivel: de.map(x => nivelVisible(x, T)).join(', '),
+                tuyo: [...tuyos].map(x => nivelVisible(x, T)).join(', ') || T('control.sin_nivel'),
+              }),
+            ),
           );
       }
-
+      return motivos;
+    };
+    // Semi senior, líder, licenciado: cargos y títulos que tu CV no dice
+    const deCargos = (texto, { titular, perfil }) => {
+      const motivos = [];
+      const n = norm(texto);
       if (titular || perfil)
         for (const [nombre, re, enPerfil] of SENIORITY) {
           if ((titular || enPerfil) && re.test(n) && !re.test(norm(visibleFuente)))
-            rojo('seniority', T('control.seniority', { cargo: T(`seniority.${nombre}`) }));
+            motivos.push(rojo('seniority', T('control.seniority', { cargo: T(`seniority.${nombre}`) })));
         }
       for (const [nombre, re] of TITULOS)
-        if (re.test(n) && !re.test(fuenteNorm)) rojo('titulo', T('control.titulo', { titulo: T(`titulo.${nombre}`) }));
-
+        if (re.test(n) && !re.test(fuenteNorm)) motivos.push(rojo('titulo', T('control.titulo', { titulo: T(`titulo.${nombre}`) })));
+      return motivos;
+    };
+    // Algo tuyo, pero de otro trabajo o proyecto
+    const deMovidos = (texto, { entrada, fuente }) => {
+      const motivos = [];
       if (entrada) {
         const propios = new Set(terminosEn(fuente).map(t => t.nombre));
         const movidos = terminosEn(texto)
           .filter(t => !propios.has(t.nombre) && deLaFuente.has(t.nombre))
           .map(t => t.forma);
-        if (movidos.length) amarillo('movido', T('control.movido', { palabras: movidos.join(', ') }));
+        if (movidos.length) motivos.push(amarillo('movido', T('control.movido', { palabras: movidos.join(', ') })));
       }
-      for (const x of oraciones(texto))
-        if (NIEGA.test(norm(x)) && !niegaFuente.some(y => !mismoIdioma || parecido(x, y) >= 0.5))
-          rojo('negacion', T('control.negacion', { texto: x }));
-      const verbos = VERBOS.filter(([, re]) => re.test(n) && !re.test(entrada ? nf : fuenteNorm)).map(([v]) => v);
-      if (verbos.length) amarillo('liderazgo', T('control.verbos', { verbos: verbos.map(v => T(`verbo.${v}`)).join(', ') }));
       return motivos;
     };
+    // "No tengo...", "lideré": lo que cambia el sentido
+    const deSentido = (texto, { entrada, fuente }) => {
+      const motivos = [];
+      const n = norm(texto);
+      for (const x of oraciones(texto))
+        if (NIEGA.test(norm(x)) && !niegaFuente.some(y => !mismoIdioma || parecido(x, y) >= 0.5))
+          motivos.push(rojo('negacion', T('control.negacion', { texto: x })));
+      const verbos = VERBOS.filter(([, re]) => re.test(n) && !re.test(entrada ? norm(fuente) : fuenteNorm)).map(([v]) => v);
+      if (verbos.length) motivos.push(amarillo('liderazgo', T('control.verbos', { verbos: verbos.map(v => T(`verbo.${v}`)).join(', ') })));
+      return motivos;
+    };
+    // de: { entrada, fuente, numeros, titular, perfil }. entrada: es un trabajo, proyecto o estudio, y fuente es la suya
+    const revisar = (texto, de) => [deTerminos, deNumeros, deIdiomas, deCargos, deMovidos, deSentido].flatMap(f => f(texto, de));
     return { revisar, respaldo, sospechosos };
   }
 
