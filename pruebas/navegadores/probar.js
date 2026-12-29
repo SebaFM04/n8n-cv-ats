@@ -394,17 +394,19 @@ async function firefox() {
         await hasta(async () => /iniciar_n8n\.bat/.test(await mensaje()), 12000),
         await mensaje(),
       );
-      s = await levantar({ puerto, idioma, flowViejo: true });
-      await nav.panel(() => {
-        document.getElementById('reintentar').click();
-      });
-      ver(
-        'página nueva con un flow viejo: dice que hay que reiniciarlo, no se queda esperando',
-        (await hasta(() => nav.marco(() => /falta reiniciarlo[\s\S]*needs a restart/.test(document.body.innerText)), 12000)) &&
-          (await hasta(() => nav.panel(() => !document.getElementById('pagina').classList.contains('oculta')), 5000)),
-        await mensaje(),
-      );
-      await s.cerrar();
+      for (const flowViejo of ['textos', 'pedazos']) {
+        s = await levantar({ puerto, idioma, flowViejo });
+        await nav.panel(() => {
+          document.getElementById('reintentar').click();
+        });
+        ver(
+          `página nueva con un flow viejo (sin los ${flowViejo}): dice que hay que reiniciarlo, no se queda esperando`,
+          (await hasta(() => nav.marco(() => /falta reiniciarlo[\s\S]*needs a restart/.test(document.body.innerText)), 12000)) &&
+            (await hasta(() => nav.panel(() => !document.getElementById('pagina').classList.contains('oculta')), 5000)),
+          await mensaje(),
+        );
+        await s.cerrar();
+      }
       s = await levantar({ puerto, idioma });
       await nav.panel(() => {
         document.getElementById('reintentar').click();

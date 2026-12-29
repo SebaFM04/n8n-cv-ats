@@ -8,6 +8,9 @@ extension/
 # Es una plantilla que completa assemble.py ("= /*CATALOGOS*/;"), no JavaScript válido
 fuente_workflow/textos.js
 
+# Los pedazos de la página, como los demás HTML
+web/
+
 node_modules/
 salidas/
 _obsoleto/

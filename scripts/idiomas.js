@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { catalogos, textosDe, deVentana, CARPETA, CODIGO } = require('./textos_node.js');
 const { ESTADOS_POSTULACION } = require('./comunes.js');
+const { leerPagina } = require('./pagina.js');
 
 const RAIZ = path.join(__dirname, '..');
 const LOCALES = path.join(RAIZ, 'extension', '_locales');
@@ -228,9 +229,7 @@ function armarPagina({ idioma = 'auto', tema = 'auto', token = 'ejemplo', todos 
     __COMUNES_JS__: fs.readFileSync(path.join(__dirname, 'comunes.js'), 'utf8'),
     __IDIOMAS__: JSON.stringify(todos).replace(/</g, '\\u003c'),
   };
-  return fs
-    .readFileSync(path.join(RAIZ, 'web', 'index.html'), 'utf8')
-    .replace(/__(?:TEMA|IDIOMA|TOKEN|TEXTOS_JS|COMUNES_JS|IDIOMAS)__/g, k => poner[k]);
+  return leerPagina().replace(/__(?:TEMA|IDIOMA|TOKEN|TEXTOS_JS|COMUNES_JS|IDIOMAS)__/g, k => poner[k]);
 }
 // Respuestas inventadas, con el control y la detección de verdad: así se ven todos los textos sin n8n ni Claude
 function respuestaDe(ruta, metodo, campos, T) {

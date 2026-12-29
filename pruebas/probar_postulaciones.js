@@ -102,7 +102,7 @@ const B = '2026-01-12_100000_Otra_Dev';
     );
 
     // CSV de la página
-    const web = fs.readFileSync(path.join(RAIZ, 'web', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
+    const web = require('../scripts/pagina.js').leerPagina().replace(/\r\n/g, '\n');
     const csv = new Function(
       'T',
       `${web.match(/^const fechaCorta = .*$/m)[0]}\n${web.match(/^function postulacionesACsv[\s\S]*?^}$/m)[0]}\nreturn postulacionesACsv;`,

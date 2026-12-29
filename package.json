@@ -26,7 +26,6 @@
     "@types/chrome": "0.3.10",
     "@types/node": "26.6.12",
     "eslint": "10.17.0",
-    "eslint-plugin-html": "8.2.1",
     "globals": "17.15.1",
     "npm-run-all2": "9.1.0",
     "prettier": "3.10.3",

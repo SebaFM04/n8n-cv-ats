@@ -89,7 +89,7 @@ async function sinComandos() {
     r.estado === 200 &&
       r.encabezados['cache-control'] === 'no-store' &&
       pagina.includes(p.clave) &&
-      !/__(TOKEN|TEMA|IDIOMAS|TEXTOS_JS|COMUNES_JS)__/.test(pagina) &&
+      !/__(TOKEN|TEMA|IDIOMAS|TEXTOS_JS|COMUNES_JS)__|__WEB_\w/.test(pagina) &&
       pagina.includes('const esContacto = '),
   );
   r = await pedir(p, 'GET', 'cv', { query: {}, host: 'otro.example.com' });

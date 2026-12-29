@@ -1,7 +1,7 @@
 // Reglas de ESLint. Los errores que ya estaban quedaron en eslint-suppressions.json: solo frenan los nuevos.
 const js = require('@eslint/js');
 const globals = require('globals');
-const html = require('eslint-plugin-html');
+const { leerPedazo, PEDAZO } = require('./scripts/pagina.js');
 
 const solo = (nombres, valor = 'readonly') => Object.fromEntries(nombres.map(n => [n, valor]));
 
@@ -71,6 +71,47 @@ const nodoDeN8n = {
   postprocess: ([mensajes]) => mensajes.map(m => (m.line === 1 ? { ...m, column: Math.max(1, m.column - INICIO.length) } : m)),
 };
 
+// La página entera, con los pedazos de la carpeta web en su lugar: sus scripts comparten los nombres, así que se miran todos juntos.
+// Lo que no es JavaScript queda en blanco. Cada mensaje dice en qué archivo y renglón está de verdad
+let origen = [];
+const pagina = {
+  meta: { name: 'pagina' },
+  preprocess: html => {
+    let enScript = false;
+    const renglones = [];
+    origen = [];
+    const sumar = (texto, archivo, n) => {
+      const abre = texto.match(/^<script[^>]*>/);
+      if (abre) enScript = true;
+      const cierra = enScript && texto.includes('</script>');
+      renglones.push(enScript ? texto.replace(/^<script[^>]*>/, x => ' '.repeat(x.length)).replace('</script>', '') : '');
+      origen.push([archivo, n]);
+      if (cierra) enScript = false;
+    };
+    html.split(/\r?\n/).forEach((r, i) => {
+      const [, pedazo] = r.match(new RegExp(`^${PEDAZO.source}$`)) || [];
+      if (!pedazo) return sumar(r, 'index.html', i + 1);
+      leerPedazo(pedazo)
+        .split(/\r?\n/)
+        .forEach((x, k) => sumar(x, pedazo, k + 1));
+    });
+    return [renglones.join('\n')];
+  },
+  postprocess: ([mensajes]) =>
+    mensajes.map(m => {
+      const [archivo, line] = origen[m.line - 1] || ['index.html', 1];
+      return {
+        ...m,
+        line,
+        endLine: undefined,
+        endColumn: undefined,
+        fix: undefined,
+        suggestions: undefined,
+        message: `web/${archivo}:${line} ${m.message}`,
+      };
+    }),
+};
+
 module.exports = [
   {
     ignores: [
@@ -80,6 +121,7 @@ module.exports = [
       '_site/',
       'prueba_demo/',
       'pruebas/ats/',
+      'web/*.js', // se miran con web/index.html, que es donde se juntan
       '**/*.html',
       '!web/index.html',
       'fuente_workflow/textos.js', // plantilla que completa assemble.py, no es JavaScript válido
@@ -121,7 +163,7 @@ module.exports = [
   },
   {
     files: ['web/index.html'],
-    plugins: { html },
+    processor: pagina,
     languageOptions: {
       sourceType: 'script',
       globals: {

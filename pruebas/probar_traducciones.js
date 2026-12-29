@@ -9,6 +9,7 @@ const { spawnSync } = require('child_process');
 const Textos = require('../scripts/textos.js');
 const { catalogos, textosDe } = require('../scripts/textos_node.js');
 const { revisar, locales, clavesDe, PLURALES } = require('../scripts/idiomas.js');
+const { leerPagina } = require('../scripts/pagina.js');
 const { armado, correrNodo, RAIZ } = require('./correr_nodo.js');
 
 let fallas = 0;
@@ -41,7 +42,7 @@ const { es, en } = catalogos();
       .filter(f => re.test(f))
       .map(f => `${dir}/${f}`);
   const fuentes = [
-    'web/index.html',
+    ...de('web', /\.(html|js)$/),
     'demo/plantilla.html',
     'demo/armar.js',
     'instalar.ps1',
@@ -214,6 +215,10 @@ const { es, en } = catalogos();
     binarios: { data: { fileName: 'index.html', texto: leer('web/index.html') } },
     nodos: { 'Página web': { headers: { host: 'localhost:5678' } } },
     extra: [
+      ...fs
+        .readdirSync(path.join(RAIZ, 'web'))
+        .filter(x => x !== 'index.html')
+        .map(x => [x, leer(`web/${x}`)]),
       ['textos.js', leer('scripts/textos.js')],
       ['es.json', leer('idiomas/es.json')],
       ['pt.json', con({ [k]: "</script> $& $' {palabras}" })],
@@ -228,12 +233,12 @@ const { es, en } = catalogos();
     Object.keys(puestos).join() === 'es,pt' &&
       /data-idioma="pt"/.test(html) &&
       /data-tema="oscuro"/.test(html) &&
-      !/__[A-Z_]+__/.test(html),
+      !/__[A-Z_]+__|__WEB_/.test(html),
   );
   ver(
     'un texto no puede cerrar el script ni alterar la página',
     puestos.pt[k] === "</script> $& $' {palabras}" &&
-      (html.match(/<\/script>/g) || []).length === (leer('web/index.html').match(/<\/script>/g) || []).length,
+      (html.match(/<\/script>/g) || []).length === (leerPagina().match(/<\/script>/g) || []).length,
   );
   const correr = (...a) => {
     const r = spawnSync(process.execPath, a, { cwd: RAIZ, encoding: 'utf8' });

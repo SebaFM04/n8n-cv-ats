@@ -21,7 +21,7 @@ const ver = (nombre, ok, detalle = '') => {
 
 // ---------- Manifest: los permisos que se prometen en el README, ni uno más
 const manifest = JSON.parse(fs.readFileSync(path.join(RAIZ, 'extension', 'manifest.json'), 'utf8'));
-const web = fs.readFileSync(path.join(RAIZ, 'web', 'index.html'), 'utf8');
+const web = require('../scripts/pagina.js').leerPagina();
 ver(
   'pide solo los permisos acordados',
   manifest.permissions.join() === 'activeTab,scripting,contextMenus,sidePanel' &&

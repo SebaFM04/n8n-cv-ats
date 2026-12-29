@@ -15,7 +15,7 @@ if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host))
       ),
     )('error.host'),
   );
-// "Leer página" trae index.html, textos.js, comunes.js, un archivo por idioma y, si existe, preferencias.json (lo escribe 22_tema.js)
+// "Leer página" trae la carpeta web, textos.js, comunes.js, un archivo por idioma y, si existe, preferencias.json (lo escribe 22_tema.js)
 const leidos = $input.all();
 const leer = async i => (i < 0 ? '' : (await this.helpers.getBinaryDataBuffer(i, 'data')).toString('utf8').replace(/^\ufeff/, ''));
 const buscar = nombre => leidos.findIndex(x => x.binary.data.fileName === nombre);
@@ -46,5 +46,15 @@ const poner = {
   __COMUNES_JS__: await leer(buscar('comunes.js')),
   __IDIOMAS__: JSON.stringify(idiomas).replace(/</g, '\\u003c'),
 };
-const html = (await leer(buscar('index.html'))).replace(/__(?:TEMA|IDIOMA|TOKEN|TEXTOS_JS|COMUNES_JS|IDIOMAS)__/g, k => poner[k]);
+// index.html dice con __WEB_<archivo>__ dónde va cada pedazo de la carpeta web (scripts/pagina.js hace lo mismo). Van primero, porque
+// adentro tienen los otros marcadores. Si falta uno queda el marcador, y la página avisa que hay que reiniciar el programa
+const pedazos = {};
+for (let i = 0; i < leidos.length; i++) pedazos[`__WEB_${leidos[i].binary.data.fileName}__`] = i;
+let entera = await leer(buscar('index.html'));
+for (const k of entera.match(/__WEB_[a-z_]+\.(?:js|css)__/g) || [])
+  if (k in pedazos) {
+    const pedazo = (await leer(pedazos[k])).replace(/\r?\n$/, '');
+    entera = entera.replace(k, () => pedazo);
+  }
+const html = entera.replace(/__(?:TEMA|IDIOMA|TOKEN|TEXTOS_JS|COMUNES_JS|IDIOMAS)__/g, k => poner[k]);
 return [{ json: {}, binary: { data: await this.helpers.prepareBinaryData(Buffer.from(html, 'utf8'), 'index.html', 'text/html') } }];

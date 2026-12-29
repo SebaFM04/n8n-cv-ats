@@ -1,5 +1,5 @@
 // Arma la demo web (una sola página, sin pedidos a ningún lado) con el código real del proyecto: scripts\, los estilos y las
-// tarjetas de web\index.html, el banco de trampas y el CV de ejemplo. Así la demo muestra siempre lo mismo que hace el flujo.
+// tarjetas de la página (carpeta web), el banco de trampas y el CV de ejemplo. Así la demo muestra siempre lo mismo que hace el flujo.
 // Uso: node demo/armar.js [carpeta de salida]   (por defecto _site)
 const fs = require('fs');
 const path = require('path');
@@ -7,9 +7,9 @@ const vm = require('vm');
 
 const RAIZ = path.join(__dirname, '..');
 const leer = ruta => fs.readFileSync(path.join(RAIZ, ruta), 'utf8').replace(/\r\n/g, '\n');
-const web = leer('web/index.html');
 const { catalogos } = require('../scripts/textos_node.js');
 const { clavesDe } = require('../scripts/idiomas.js');
+const web = require('../scripts/pagina.js').leerPagina().replace(/\r\n/g, '\n');
 
 // Cada script queda en su propia función, con sus nombres aislados
 // Lo de comunes.js lo traen con require, que en el navegador no existe: va una sola vez, al principio del motor
@@ -20,7 +20,7 @@ const validador = `(() => { ${sinRequire('scripts/validador.js').replace(/\nif \
 // Las tarjetas de resultados son las de la página real: si cambian de nombre, esto corta y avisa
 const funcion = nombre => {
   const m = web.match(new RegExp(`^function ${nombre}\\([\\s\\S]*?^}$`, 'm')) || web.match(new RegExp(`^const ${nombre} = .*;$`, 'm'));
-  if (!m) throw new Error(`No encontré "${nombre}" en web/index.html`);
+  if (!m) throw new Error(`No encontré "${nombre}" en la carpeta web`);
   return m[0];
 };
 const estilos = web.match(/<style>([\s\S]*?)<\/style>/)[1];
