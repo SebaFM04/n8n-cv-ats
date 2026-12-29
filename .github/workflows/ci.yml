@@ -127,7 +127,7 @@ jobs:
   n8n:
     name: n8n de verdad
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     defaults:
       run:
         shell: bash
@@ -147,11 +147,25 @@ jobs:
           npm ci --omit=dev
           python -m pip install --quiet -r requirements.txt
 
-      # Con el npm install de siempre se queda colgado más de 15 minutos. Como instalar.ps1: sin los scripts de los paquetes,
-      # y después solo los módulos que hacen falta, con su misma función y su misma versión
+      # n8n son unos 2.200 paquetes y en Windows tarda muchos minutos: va en el disco D:, que es más rápido, y queda guardado
+      # para las corridas siguientes. Se instala de nuevo si cambia instalar.ps1, que es de donde salen la versión y la forma
+      - name: Carpeta de n8n
+        run: |
+          npm config set prefix 'D:\n8n-global'
+          npm config set cache 'D:\npm-cache'
+          echo 'D:\n8n-global' >> "$GITHUB_PATH"
+
+      - name: Buscar n8n ya instalado
+        id: guardado
+        uses: actions/cache/restore@v6
+        with:
+          path: D:\n8n-global
+          key: n8n-${{ runner.os }}-node24-${{ hashFiles('instalar.ps1') }}
+
+      # Como instalar.ps1: sin los scripts de los paquetes, y después solo los módulos que hacen falta, con su misma función
       - name: Instalar n8n como lo hace instalar.ps1
+        if: steps.guardado.outputs.cache-hit != 'true'
         shell: powershell
-        timeout-minutes: 12
         run: |
           . .\scripts\textos.ps1
           $codigo = [Management.Automation.Language.Parser]::ParseFile("$PWD\instalar.ps1", [ref]$null, [ref]$null)
@@ -163,6 +177,13 @@ jobs:
           Instalar-Nativos (Join-Path (npm.cmd root -g).Trim() 'n8n')
           n8n.cmd --version
           exit $LASTEXITCODE
+
+      - name: Guardar n8n para la próxima
+        if: steps.guardado.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: D:\n8n-global
+          key: ${{ steps.guardado.outputs.cache-primary-key }}
 
       - name: Recorrido completo
         run: node pruebas/n8n_real.js
